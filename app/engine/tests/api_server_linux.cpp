@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
     sb.add("Applaudissements", tone(300, 1.0)); sb.add("Klaxon", tone(880, 0.3)); sb.add("Jingle long", tone(523, 6.0));
     static SoundboardPath pH = sb.makePath(), pS = sb.makePath();
     std::thread([] { std::vector<float> mix(480); for (;;) { std::fill(mix.begin(), mix.end(), 0.f); sb.renderStrip(pH, true, mix.data(), mix.size()); std::fill(mix.begin(), mix.end(), 0.f); sb.renderStrip(pS, false, mix.data(), mix.size()); std::this_thread::sleep_for(std::chrono::milliseconds(10)); } }).detach();
-    static const api::UiPage ui{soriq::ui::kHtml, soriq::ui::kCsp};
+    static const api::UiPage ui{soriq::ui::kHtml, soriq::ui::kCsp, soriq::ui::kHtmlEn, soriq::ui::kCspEn};
     std::vector<api::Source> srcs;
     static std::atomic<double> micLevel{0.003};   // réglable pendant le test : GET /test/level?v=0.02 (uniquement dans ce serveur de test)
     srcs.push_back({"Microphone (fifine SC3)", &s0, [] { return 0.01; }, &fx0, [] { return micLevel.load(); }});

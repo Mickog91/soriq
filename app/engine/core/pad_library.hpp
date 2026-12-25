@@ -3,6 +3,7 @@
 // devient un pad à chaud. Renommer / retirer un pad renomme / supprime son fichier. Au lancement suivant, le dossier est relu (pad_loader.hpp).
 // Portable (std::filesystem), testé sous Linux avec de vrais fichiers.
 #pragma once
+#include "lang.hpp"
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -56,33 +57,33 @@ inline std::filesystem::path padFilePath(const std::string& folder, const std::s
 inline PadOp addPadFromWav(Soundboard& sb, const std::string& folder, const std::string& rawName, const std::string& bytes) {
     namespace fs = std::filesystem;
     PadOp r;
-    if (folder.empty()) { r.error = "Pas de dossier de sons."; return r; }
+    if (folder.empty()) { r.error = TR("Pas de dossier de sons.", "No sounds folder."); return r; }
     std::string base = cleanPadName(rawName); if (base.empty()) base = "Son";
-    if (bytes.empty()) { r.error = "Fichier vide."; return r; }
-    if (bytes.size() > kMaxPadFileBytes) { r.error = "Fichier trop gros (plus de 100 Mo)."; return r; }
+    if (bytes.empty()) { r.error = TR("Fichier vide.", "Empty file."); return r; }
+    if (bytes.size() > kMaxPadFileBytes) { r.error = TR("Fichier trop gros (plus de 100 Mo).", "File too large (over 100 MB)."); return r; }
     WavResult w = loadWavMono48k(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
-    if (!w.ok) { r.error = "Son illisible : " + w.error; return r; }
-    if (sb.count() >= Soundboard::kMaxPads) { r.error = "64 pads au maximum : retire-en un d'abord."; return r; }
+    if (!w.ok) { r.error = TR("Son illisible : ", "Unreadable sound: ") + w.error; return r; }
+    if (sb.count() >= Soundboard::kMaxPads) { r.error = TR("64 pads au maximum : retire-en un d'abord.", "64 pads maximum: remove one first."); return r; }
     const std::string name = uniquePadName(sb, base);
     std::error_code ec; fs::create_directories(fs::u8path(folder), ec);
     const fs::path file = padFilePath(folder, name);
-    { std::ofstream out(file, std::ios::binary | std::ios::trunc); out.write(bytes.data(), static_cast<std::streamsize>(bytes.size())); if (!out) { r.error = "Impossible d'écrire le son dans le dossier de sons."; std::error_code e2; fs::remove(file, e2); return r; } }
+    { std::ofstream out(file, std::ios::binary | std::ios::trunc); out.write(bytes.data(), static_cast<std::streamsize>(bytes.size())); if (!out) { r.error = TR("Impossible d'écrire le son dans le dossier de sons.", "Cannot write the sound to the sounds folder."); std::error_code e2; fs::remove(file, e2); return r; } }
     const int id = sb.add(name, std::move(w.mono));
-    if (id < 0) { std::error_code e2; fs::remove(file, e2); r.error = "Impossible d'ajouter ce son (vide, ou 64 pads au maximum)."; return r; }
+    if (id < 0) { std::error_code e2; fs::remove(file, e2); r.error = TR("Impossible d'ajouter ce son (vide, ou 64 pads au maximum).", "Cannot add this sound (empty, or 64 pads maximum)."); return r; }
     r.ok = true; r.id = id; r.name = name; return r;
 }
 
 inline PadOp renamePad(Soundboard& sb, const std::string& folder, std::size_t id, const std::string& rawName) {
     namespace fs = std::filesystem;
     PadOp r; r.id = static_cast<int>(id);
-    if (!sb.has(id)) { r.error = "Pad inconnu."; return r; }
-    std::string base = cleanPadName(rawName); if (base.empty()) { r.error = "Nom vide."; return r; }
+    if (!sb.has(id)) { r.error = TR("Pad inconnu.", "Unknown pad."); return r; }
+    std::string base = cleanPadName(rawName); if (base.empty()) { r.error = TR("Nom vide.", "Empty name."); return r; }
     const std::string old = sb.nameOf(id);
     if (base == old) { r.ok = true; r.name = old; return r; }
     const std::string name = uniquePadName(sb, base, static_cast<int>(id));
     if (!folder.empty()) {
         std::error_code ec; const fs::path from = padFilePath(folder, old), to = padFilePath(folder, name);
-        if (fs::exists(from, ec)) { fs::rename(from, to, ec); if (ec) { r.error = "Impossible de renommer le fichier du son."; return r; } }
+        if (fs::exists(from, ec)) { fs::rename(from, to, ec); if (ec) { r.error = TR("Impossible de renommer le fichier du son.", "Cannot rename the sound file."); return r; } }
     }
     sb.rename(id, name);
     r.ok = true; r.name = name; return r;
@@ -91,11 +92,11 @@ inline PadOp renamePad(Soundboard& sb, const std::string& folder, std::size_t id
 inline PadOp removePad(Soundboard& sb, const std::string& folder, std::size_t id) {
     namespace fs = std::filesystem;
     PadOp r; r.id = static_cast<int>(id);
-    if (!sb.has(id)) { r.error = "Pad inconnu."; return r; }
+    if (!sb.has(id)) { r.error = TR("Pad inconnu.", "Unknown pad."); return r; }
     const std::string name = sb.nameOf(id);
     if (!folder.empty()) {
         std::error_code ec; const fs::path file = padFilePath(folder, name);
-        if (fs::exists(file, ec)) { fs::remove(file, ec); if (ec) { r.error = "Impossible de supprimer le fichier du son."; return r; } }
+        if (fs::exists(file, ec)) { fs::remove(file, ec); if (ec) { r.error = TR("Impossible de supprimer le fichier du son.", "Cannot delete the sound file."); return r; } }
     }
     sb.remove(id);
     r.ok = true; r.name = name; return r;

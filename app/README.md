@@ -9,6 +9,20 @@ La console de mixage simple pour streamers : retour casque sans décalage, VST3 
 | `engine/tests/` | tests du noyau | passent sous Linux (g++ 13) |
 | `spike0/` | programme Windows de mesure de la latence réelle (WASAPI) | **compile** (mingw-w64) ; **jamais lancé** sur un vrai PC |
 
+## Langues (français, anglais)
+
+Le français reste la langue d'écriture. L'anglais est ajouté ainsi :
+
+- **Page** : `engine/ui/en.json` associe chaque texte français à sa traduction. `engine/tools/ui_en.js` fabrique la page anglaise et s'arrête en listant les textes non traduits.
+- **Moteur, menu, messages** : `TR("français", "English")` (ou `TRW` pour les chaînes Windows), voir `engine/core/lang.hpp`.
+- **Installeur** : `LangString` dans `installer/soriq.nsi`.
+
+Après un changement de `ui/index.html` ou de `ui/en.json` :
+
+```bash
+cd engine && (cd tools && npm ci) && python3 tools/embed_ui.py   # réécrit core/ui_page.hpp, les deux langues
+```
+
 ## Tests du noyau
 
 ```bash

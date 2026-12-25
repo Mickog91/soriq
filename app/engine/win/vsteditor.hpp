@@ -1,6 +1,7 @@
 // Partie Windows de l'hébergement VST3 (v0.18) : fenêtre du plugin, examen dans un processus à part, dossiers habituels, fil « principal VST3 ».
 // NON TESTÉ sur Windows (écrit sans PC Windows sous la main : compile avec mingw, à essayer chez Mike). Tout le reste (hôte, rack, API) est testé sous Linux avec de vrais plugins.
 #pragma once
+#include "../core/lang.hpp"
 #include <windows.h>
 #include <shlobj.h>
 #include <cstdio>
@@ -38,26 +39,26 @@ inline std::vector<std::string> defaultDirs() {
 // Examen d'un plugin dans un processus à part : « soriq_engine.exe --vst-probe CHEMIN MODE INDEX NOM FICHIER_RÉSULTAT x ».
 // Un plugin qui plante, se fige ou ouvre une fenêtre d'erreur ne touche ni le moteur ni le stream : on arrête le processus d'examen au bout de 20 s.
 inline std::string probe(const std::string& path, int mode, int effect, const std::string& effName, std::string& out, int timeoutMs = 20000) {
-    wchar_t exe[MAX_PATH * 2]; if (!GetModuleFileNameW(nullptr, exe, (DWORD)(MAX_PATH * 2))) return "examen impossible";
-    wchar_t tmpDir[MAX_PATH]; if (!GetTempPathW(MAX_PATH, tmpDir)) return "examen impossible";
+    wchar_t exe[MAX_PATH * 2]; if (!GetModuleFileNameW(nullptr, exe, (DWORD)(MAX_PATH * 2))) return TR("examen impossible", "cannot check the plugin");
+    wchar_t tmpDir[MAX_PATH]; if (!GetTempPathW(MAX_PATH, tmpDir)) return TR("examen impossible", "cannot check the plugin");
     static std::atomic<int> counter{0};
     const std::wstring outFile = std::wstring(tmpDir) + L"soriq-probe-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(counter++) + L".txt";
     DeleteFileW(outFile.c_str());
     const std::string nm = effName.empty() ? "-" : settings::enc(effName);
     std::wstring cmd = L"\"" + std::wstring(exe) + L"\" --vst-probe \"" + widen(path) + L"\" " + std::to_wstring(mode) + L" " + std::to_wstring(effect) + L" " + widen(nm) + L" \"" + outFile + L"\" x";
     STARTUPINFOW si{}; si.cb = sizeof si; PROCESS_INFORMATION pi{};
-    if (!CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return "impossible de lancer l'examen du plugin";
+    if (!CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return TR("impossible de lancer l'examen du plugin", "cannot start checking the plugin");
     std::string res;
     if (WaitForSingleObject(pi.hProcess, (DWORD)timeoutMs) != WAIT_OBJECT_0) {
         TerminateProcess(pi.hProcess, 1); WaitForSingleObject(pi.hProcess, 2000);
-        res = "le plugin ne répond pas (plus de " + std::to_string(timeoutMs / 1000) + " s) : abandonné, le moteur n'a pas été touché";
+        res = TR("le plugin ne répond pas (plus de ", "the plugin is not responding (over ") + std::to_string(timeoutMs / 1000) + TR(" s) : abandonné, le moteur n'a pas été touché", " s): abandoned, the engine was not affected");
     } else {
         DWORD code = 1; GetExitCodeProcess(pi.hProcess, &code);
-        if (code != 0) res = "ce plugin plante dès son chargement : refusé (examiné à part, le moteur n'a pas été touché)";
+        if (code != 0) res = TR("ce plugin plante dès son chargement : refusé (examiné à part, le moteur n'a pas été touché)", "this plugin crashes as soon as it loads: refused (checked separately, the engine was not affected)");
     }
     CloseHandle(pi.hProcess); CloseHandle(pi.hThread);
     if (!res.empty()) { DeleteFileW(outFile.c_str()); return res; }
-    std::string txt; if (!vst::readFile(narrow(outFile), txt, 1 << 20)) return "résultat d'examen illisible";
+    std::string txt; if (!vst::readFile(narrow(outFile), txt, 1 << 20)) return TR("résultat d'examen illisible", "unreadable check result");
     DeleteFileW(outFile.c_str());
     if (txt.compare(0, 4, "ERR\t") == 0) { std::string msg = txt.substr(4); while (!msg.empty() && (msg.back() == '\n' || msg.back() == '\r')) msg.pop_back(); return msg; }
     out = txt; return "";
@@ -107,8 +108,8 @@ public:
         auto it = wins_.find(slot);
         if (it != wins_.end()) { ShowWindow(it->second.hwnd, SW_SHOW); SetForegroundWindow(it->second.hwnd); return ""; }
         S::IPtr<S::IPlugView> view = inst->createView();
-        if (!view) return "ce plugin n'a pas de fenêtre de réglages : utilise les réglages de la page";
-        if (view->isPlatformTypeSupported(S::kPlatformTypeHWND) != S::kResultTrue) return "la fenêtre de ce plugin n'est pas compatible Windows : utilise les réglages de la page";
+        if (!view) return TR("ce plugin n'a pas de fenêtre de réglages : utilise les réglages de la page", "this plugin has no settings window: use the settings on the page");
+        if (view->isPlatformTypeSupported(S::kPlatformTypeHWND) != S::kResultTrue) return TR("la fenêtre de ce plugin n'est pas compatible Windows : utilise les réglages de la page", "this plugin’s window is not compatible with Windows: use the settings on the page");
         S::ViewRect vr{}; if (view->getSize(&vr) != S::kResultOk || vr.getWidth() < 16 || vr.getHeight() < 16) { vr = S::ViewRect{0, 0, 600, 400}; }
         registerClass();
         const bool resizable = view->canResize() == S::kResultTrue;
@@ -116,12 +117,12 @@ public:
         RECT rc{0, 0, vr.getWidth(), vr.getHeight()}; AdjustWindowRect(&rc, style, FALSE);
         const std::wstring title = widen(inst->info().name + " — Soriq");
         HWND h = CreateWindowExW(0, L"SoriqVstEditor", title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT, rc.right - rc.left, rc.bottom - rc.top, nullptr, nullptr, GetModuleHandleW(nullptr), this);
-        if (!h) return "impossible d'ouvrir la fenêtre du plugin";
+        if (!h) return TR("impossible d'ouvrir la fenêtre du plugin", "cannot open the plugin window");
         Win w; w.hwnd = h; w.view = view; w.slot = slot; wins_.emplace(slot, w);
         Win& ref = wins_[slot]; ref.frame.hwnd = h; ref.frame.view = view.get();
         SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)(intptr_t)(slot + 1));
         view->setFrame(&ref.frame);
-        if (view->attached((void*)h, S::kPlatformTypeHWND) != S::kResultOk) { close(slot); return "le plugin a refusé d'ouvrir sa fenêtre : utilise les réglages de la page"; }
+        if (view->attached((void*)h, S::kPlatformTypeHWND) != S::kResultOk) { close(slot); return TR("le plugin a refusé d'ouvrir sa fenêtre : utilise les réglages de la page", "the plugin refused to open its window: use the settings on the page"); }
         ShowWindow(h, SW_SHOW); SetForegroundWindow(h);
         return "";
     }

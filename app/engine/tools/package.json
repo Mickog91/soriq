@@ -1,0 +1,6 @@
+{
+  "name": "soriq-ui-tools",
+  "private": true,
+  "description": "Fabrique la version anglaise de l’interface (tools/ui_en.js)",
+  "devDependencies": { "acorn": "8.15.0" }
+}

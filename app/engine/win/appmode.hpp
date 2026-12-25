@@ -6,6 +6,7 @@
 //   - une seule instance : relancer Soriq ré-ouvre simplement la fenêtre.
 // Inclus par soriq_engine.cpp (même unité de compilation : utilise gStop, gQuitRequested, gAppMode, engineMain…).
 #pragma once
+#include "../core/lang.hpp"
 #include <algorithm>
 #include <fstream>
 #include <sstream>
@@ -51,16 +52,16 @@ static bool writeDefaultIni(const std::string& path, IMMDeviceEnumerator* en) {
     for (const auto& r : rens) if (lowerStr(r.name).find("cable in") != std::string::npos) { stream = r.name; cable = true; break; }
     if (stream.empty()) stream = head;
     std::ostringstream o;
-    o << "# Soriq : réglages de démarrage.\n"
+    o << TR("# Soriq : réglages de démarrage.\n"
          "# Remplace les noms ci-dessous (un morceau du nom suffit s'il est unique), enregistre le fichier,\n"
          "# puis quitte Soriq (icône de la zone de notification > Quitter) et relance-le.\n#\n"
-         "# micro   : ton micro\n# casque  : la sortie où tu t'écoutes\n# stream  : la sortie lue par ton logiciel de stream (en général « CABLE Input »)\n\n";
+         "# micro   : ton micro\n# casque  : la sortie où tu t'écoutes\n# stream  : la sortie lue par ton logiciel de stream (en général « CABLE Input »)\n\n", "# Soriq: startup settings.\n# Replace the names below (part of the name is enough if it is unique), save the file,\n# then quit Soriq (notification area icon > Quit) and launch it again.\n#\n# micro   : your mic\n# casque  : the output you listen on\n# stream  : the output read by your streaming software (usually “CABLE Input”)\n\n");
     o << "micro=" << mic << "\ncasque=" << head << "\nstream=" << stream << "\n\n";
-    if (!cable) o << "# Attention : aucun câble virtuel « CABLE Input » détecté. Le stream est réglé sur la même sortie que le casque ;\n"
-                     "# installe un câble virtuel puis remplace la ligne « stream= » par son nom.\n\n";
-    o << "# Entrées supplémentaires à ouvrir au lancement (une ligne par source) :\n# source=Nom de l'entrée\n\n"
+    if (!cable) o << TR("# Attention : aucun câble virtuel « CABLE Input » détecté. Le stream est réglé sur la même sortie que le casque ;\n"
+                     "# installe un câble virtuel puis remplace la ligne « stream= » par son nom.\n\n", "# Warning: no “CABLE Input” virtual cable detected. The stream is set to the same output as the headphones;\n# install a virtual cable, then put its name on the “stream=” line.\n\n");
+    o << TR("# Entrées supplémentaires à ouvrir au lancement (une ligne par source) :\n# source=Nom de l'entrée\n\n"
          "port=17900\n\n# Ouvrir la fenêtre au lancement de Soriq (1 = oui, 0 = non : seule l'icône de la zone de notification apparaît) :\nouvrir_fenetre=1\n\n# Dossier des sons du soundboard (par défaut : le dossier « sons » à côté de Soriq.exe ; on y ajoute des sons depuis la page Soundboard) :\n# sons=C:\\Users\\toi\\Sons\n\n"
-         "# Périphériques détectés au premier lancement\n# Entrées :\n";
+         "# Périphériques détectés au premier lancement\n# Entrées :\n", "# Extra inputs to open at launch (one line per source):\n# source=Input name\n\nport=17900\n\n# Open the window when Soriq launches (1 = yes, 0 = no: only the notification area icon shows):\nouvrir_fenetre=1\n\n# Soundboard sounds folder (default: the “sons” folder next to Soriq.exe; sounds are added from the Soundboard page):\n# sons=C:\\Users\\you\\Sounds\n\n# Devices detected at first launch\n# Inputs:\n");
     for (const auto& c : caps) o << "#   " << c.name << "\n";
     o << "# Sorties :\n";
     for (const auto& r : rens) o << "#   " << r.name << "\n";
@@ -195,13 +196,13 @@ static NOTIFYICONDATAW trayData() {
 }
 static void trayMenu(HWND hw) {
     HMENU m = CreatePopupMenu();
-    AppendMenuW(m, MF_STRING, ID_OPEN, L"Ouvrir Soriq");
-    AppendMenuW(m, MF_STRING, ID_AUDIO, L"Redémarrer l’audio");
+    AppendMenuW(m, MF_STRING, ID_OPEN, TRW(L"Ouvrir Soriq", L"Open Soriq"));
+    AppendMenuW(m, MF_STRING, ID_AUDIO, TRW(L"Redémarrer l’audio", L"Restart audio"));
     AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(m, MF_STRING | (autostartOn() ? MF_CHECKED : 0), ID_AUTOSTART, L"Lancer avec Windows");
-    AppendMenuW(m, MF_STRING, ID_FOLDER, L"Ouvrir le dossier de Soriq");
+    AppendMenuW(m, MF_STRING | (autostartOn() ? MF_CHECKED : 0), ID_AUTOSTART, TRW(L"Lancer avec Windows", L"Start with Windows"));
+    AppendMenuW(m, MF_STRING, ID_FOLDER, TRW(L"Ouvrir le dossier de Soriq", L"Open the Soriq folder"));
     AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(m, MF_STRING, ID_QUIT, L"Quitter Soriq");
+    AppendMenuW(m, MF_STRING, ID_QUIT, TRW(L"Quitter Soriq", L"Quit Soriq"));
     SetMenuDefaultItem(m, ID_OPEN, FALSE);
     POINT p; GetCursorPos(&p);
     SetForegroundWindow(hw);                                  // sans ça, le menu ne se ferme pas quand on clique ailleurs
@@ -241,8 +242,8 @@ static DWORD WINAPI trayThread(LPVOID arg) {
     Shell_NotifyIconW(NIM_ADD, &nid);
     if (balloon) {                                            // une seule fois par lancement : Windows 11 range les nouvelles icônes dans le menu « ^ »
         nid.uFlags = NIF_INFO; nid.dwInfoFlags = NIIF_INFO;
-        wcsncpy(nid.szInfoTitle, L"Soriq tourne", 63);
-        wcsncpy(nid.szInfo, L"Clic droit sur l’icône pour ouvrir ou quitter.", 255);
+        wcsncpy(nid.szInfoTitle, TRW(L"Soriq tourne", L"Soriq is running"), 63);
+        wcsncpy(nid.szInfo, TRW(L"Clic droit sur l’icône pour ouvrir ou quitter.", L"Right-click the icon to open or quit."), 255);
         Shell_NotifyIconW(NIM_MODIFY, &nid);
     }
     MSG m; while (GetMessageW(&m, nullptr, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); }
@@ -284,55 +285,55 @@ static std::string configJson() {
     const std::string of = iniFirst(cfg, "ouvrir_fenetre"); const int port = std::atoi(iniFirst(cfg, "port").c_str());
     return "{\"micro\":\"" + http::jsonEscape(iniFirst(cfg, "micro")) + "\",\"casque\":\"" + http::jsonEscape(iniFirst(cfg, "casque")) + "\",\"stream\":\"" + http::jsonEscape(iniFirst(cfg, "stream")) + "\",\"stream2\":\"" + http::jsonEscape(iniFirst(cfg, "stream2")) +
            "\",\"port\":" + std::to_string(port > 0 ? port : 17900) + ",\"auto_open\":" + (of == "0" ? "false" : "true") + ",\"autostart\":" + (autostartOn() ? "true" : "false") + ",\"assistant_fait\":" + (iniFirst(cfg, "assistant") == "1" ? "true" : "false") +
-           ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"version\":\"0.64\"}";
+           ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"version\":\"0.65\"}";
 }
 static std::string configSet(const std::map<std::string, std::string>& q) {
     std::vector<std::string> caps, rens; listNames(caps, rens);
     std::string text = readFileText(gIniPath);
     struct Dev { const char* key; const char* label; const std::vector<std::string>* list; };
-    const Dev devs[3] = {{"micro", "Micro", &caps}, {"casque", "Sortie casque", &rens}, {"stream", "Sortie stream", &rens}};
+    const Dev devs[3] = {{"micro", TR("Micro", "Mic"), &caps}, {"casque", TR("Sortie casque", "Headphone output"), &rens}, {"stream", TR("Sortie stream", "Voice chat output"), &rens}};
     for (const Dev& d : devs) {
         auto it = q.find(d.key); if (it == q.end()) continue;
         const std::string v = trimStr(it->second);
-        if (v.empty() || v.size() > 200) return std::string(d.label) + " : nom vide ou trop long.";
-        for (unsigned char c : v) if (c < 0x20) return std::string(d.label) + " : caractères interdits.";
+        if (v.empty() || v.size() > 200) return std::string(d.label) + TR(" : nom vide ou trop long.", " : empty or too long name.");
+        for (unsigned char c : v) if (c < 0x20) return std::string(d.label) + TR(" : caractères interdits.", " : forbidden characters.");
         if (!caps.empty() || !rens.empty()) {
             const int n = matchCount(*d.list, v);
-            if (n != 1) return std::string(d.label) + " : « " + v + " » " + (n == 0 ? "n'existe pas." : "correspond à plusieurs périphériques.");
+            if (n != 1) return std::string(d.label) + TR(" : « ", " : “ ") + v + TR(" » ", " ” ") + (n == 0 ? TR("n'existe pas.", "does not exist.") : TR("correspond à plusieurs périphériques.", "matches several devices."));
         }
         text = soriq::ini::setKey(text, d.key, v);
     }
     { auto it = q.find("stream2"); if (it != q.end()) {      // 2e sortie stream (OBS) : facultative, vide = désactivée
         const std::string v = trimStr(it->second);
-        if (v.size() > 200) return "Sortie live : nom trop long.";
-        for (unsigned char c : v) if (c < 0x20) return "Sortie live : caractères interdits.";
+        if (v.size() > 200) return TR("Sortie live : nom trop long.", "Stream output: name too long.");
+        for (unsigned char c : v) if (c < 0x20) return TR("Sortie live : caractères interdits.", "Stream output: forbidden characters.");
         if (!v.empty() && (!caps.empty() || !rens.empty())) {
             const int n = matchCount(rens, v);
-            if (n != 1) return "Sortie live : « " + v + " » " + (n == 0 ? "n'existe pas." : "correspond à plusieurs périphériques.");
+            if (n != 1) return TR("Sortie live : « ", "Stream output: “ ") + v + TR(" » ", " ” ") + (n == 0 ? TR("n'existe pas.", "does not exist.") : TR("correspond à plusieurs périphériques.", "matches several devices."));
         }
         auto st = q.find("stream"); const std::string other = trimStr(st != q.end() ? st->second : iniFirst(readIni(gIniPath), "stream"));
         auto hd = q.find("casque"); const std::string head = trimStr(hd != q.end() ? hd->second : iniFirst(readIni(gIniPath), "casque"));
-        if (!v.empty() && (lowerStr(v) == lowerStr(other) || lowerStr(v) == lowerStr(head))) return "Sortie live : choisis un autre périphérique que le stream et le casque (un 2e câble virtuel).";
+        if (!v.empty() && (lowerStr(v) == lowerStr(other) || lowerStr(v) == lowerStr(head))) return TR("Sortie live : choisis un autre périphérique que le stream et le casque (un 2e câble virtuel).", "Stream output: pick a device other than the voice chat and headphone outputs (a 2nd virtual cable).");
         text = soriq::ini::setKey(text, "stream2", v); } }
     { auto it = q.find("port"); if (it != q.end()) {
         const int p = std::atoi(it->second.c_str());
-        if (p < 1024 || p > 65535 || std::to_string(p) != trimStr(it->second)) return "Port : un nombre entre 1024 et 65535.";
+        if (p < 1024 || p > 65535 || std::to_string(p) != trimStr(it->second)) return TR("Port : un nombre entre 1024 et 65535.", "Port: a number between 1024 and 65535.");
         text = soriq::ini::setKey(text, "port", std::to_string(p)); } }
     { auto it = q.find("auto_open"); if (it != q.end()) {
-        if (it->second != "0" && it->second != "1") return "Ouverture de la fenêtre : 0 ou 1.";
+        if (it->second != "0" && it->second != "1") return TR("Ouverture de la fenêtre : 0 ou 1.", "Open window: 0 or 1.");
         text = soriq::ini::setKey(text, "ouvrir_fenetre", it->second); } }
     { auto it = q.find("assistant_fait"); if (it != q.end()) {
-        if (it->second != "0" && it->second != "1") return "Assistant : 0 ou 1.";
+        if (it->second != "0" && it->second != "1") return TR("Assistant : 0 ou 1.", "Wizard: 0 or 1.");
         text = soriq::ini::setKey(text, "assistant", it->second); } }
     bool setAuto = false, autoVal = false;
     { auto it = q.find("autostart"); if (it != q.end()) {
-        if (it->second != "0" && it->second != "1") return "Démarrage avec Windows : 0 ou 1.";
+        if (it->second != "0" && it->second != "1") return TR("Démarrage avec Windows : 0 ou 1.", "Start with Windows: 0 or 1.");
         setAuto = true; autoVal = it->second == "1"; } }
     if (text != readFileText(gIniPath)) {
         std::ofstream f(gIniPath, std::ios::binary | std::ios::trunc);
-        if (!f) return "Impossible d'écrire soriq.ini (dossier en lecture seule ?).";
+        if (!f) return TR("Impossible d'écrire soriq.ini (dossier en lecture seule ?).", "Cannot write soriq.ini (read-only folder?).");
         f << text; f.close();
-        if (!f) return "Écriture de soriq.ini incomplète.";
+        if (!f) return TR("Écriture de soriq.ini incomplète.", "soriq.ini was not fully written.");
     }
     if (setAuto) setAutostart(autoVal);
     return std::string();
@@ -377,7 +378,10 @@ static int appMainInner() {
     IMMDeviceEnumerator* en = nullptr;
     HR(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(&en)));
 
+    // langue : « langue=fr|en » dans soriq.ini si l’utilisateur a choisi, sinon celle de Windows (français, ou anglais pour toutes les autres)
     Ini cfg = readIni(iniPath);
+    { const std::string l = lower(iniFirst(cfg, "langue"));
+      soriq::lang::gEnglish = l == "en" || (l != "fr" && PRIMARYLANGID(GetUserDefaultUILanguage()) != LANG_FRENCH); }
     if (!cfg.exists) {
         if (!writeDefaultIni(iniPath, en)) std::printf("Impossible d'écrire %s (dossier en lecture seule ?).\n", iniPath.c_str());
         cfg = readIni(iniPath);
@@ -389,6 +393,9 @@ static int appMainInner() {
     if (ea.pads.empty()) ea.pads = exeDir() + "sons";            // par défaut : le dossier « sons » à côté de Soriq.exe (on y ajoute des sons depuis la page Soundboard)
     { const int p = std::atoi(iniFirst(cfg, "port").c_str()); if (p > 0 && p < 65536) ea.apiPort = p; }
     gUiPort = ea.apiPort; gIniPath = iniPath;
+    gSaveLanguage = [](bool english) {
+        const std::string text = soriq::ini::setKey(readFileText(gIniPath), "langue", english ? "en" : "fr");
+        std::ofstream f(gIniPath, std::ios::binary | std::ios::trunc); if (f) f << text; };
     gAppConfigGet = [] { return configJson(); }; gAppConfigSet = [](const std::map<std::string, std::string>& q) { return configSet(q); };
     const bool silent = silentLaunch();
     const bool openWindow = iniFirst(cfg, "ouvrir_fenetre") != "0" && !silent;
@@ -409,10 +416,10 @@ static int appMainInner() {
     safeRelease(en); CoUninitialize();
     std::fflush(stdout);
     if (rc != 0 && !gQuitRequested.load() && !gRestartRequested.load()) {
-        std::string msg = "Soriq n’a pas pu démarrer.\n\n";
+        std::string msg = TR("Soriq n’a pas pu démarrer.\n\n", "Soriq could not start.\n\n");
         const std::string tail = logTail(logPath, 700);
         if (!tail.empty()) msg += tail + "\n\n";
-        msg += "Vérifie les noms de périphériques dans :\n" + iniPath;
+        msg += TR("Vérifie les noms de périphériques dans :\n", "Check the device names in:\n") + iniPath;
         MessageBoxW(nullptr, wide8(msg).c_str(), L"Soriq", MB_OK | MB_ICONERROR);
     }
     if (mtx) CloseHandle(mtx);
@@ -427,10 +434,10 @@ static void appFatalNotice() {
     using namespace appmode;
     std::fflush(stdout);
     const std::string logPath = exeDir() + "soriq.log";
-    std::string msg = "Soriq s’est arrêté de façon inattendue.\n\n";
+    std::string msg = TR("Soriq s’est arrêté de façon inattendue.\n\n", "Soriq stopped unexpectedly.\n\n");
     const std::string tail = logTail(logPath, 800);
     if (!tail.empty()) msg += tail + "\n\n";
-    msg += "Journal complet :\n" + logPath;
+    msg += TR("Journal complet :\n", "Full log:\n") + logPath;
     MessageBoxW(nullptr, wide8(msg).c_str(), L"Soriq", MB_OK | MB_ICONERROR);
 }
 static int appMain() {

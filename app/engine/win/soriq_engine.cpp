@@ -155,6 +155,7 @@ static const char* gThrottleMsg = "";
 static std::atomic<bool> gRestartRequested{false};   // la page (ou le deck) a demandé « Redémarrer le moteur audio » : le moteur s'arrête proprement, puis se relance lui-même
 static std::atomic<bool> gQuitRequested{false};        // mode application : « Quitter » dans le menu de la zone de notification
 static bool (*gWindowMaximize)() = nullptr;                  // renseigné par le mode application (appmode.hpp) : agrandit la fenêtre de l'interface
+static std::function<void(bool)> gSaveLanguage;   // mode application : écrit « langue= » dans soriq.ini
 static bool gAppMode = false;                                // mode application : pas de console visible, réglages dans soriq.ini
 static std::function<std::string()> gAppConfigGet;                                                    // mode application : lecture des réglages de démarrage (JSON)
 static std::function<std::string(const std::map<std::string, std::string>&)> gAppConfigSet;   // … et écriture (soriq.ini, démarrage avec Windows)
@@ -250,7 +251,7 @@ static std::wstring widen(const std::string& s) {
 }
 static std::string hexHr(HRESULT h) { char b[24]; std::snprintf(b, sizeof b, "0x%08lX", (unsigned long)h); return b; }
 static std::string friendlyName(IMMDevice* d) {
-    std::string name = "(sans nom)"; IPropertyStore* ps = nullptr;
+    std::string name = TR("(sans nom)", "(no name)"); IPropertyStore* ps = nullptr;
     if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, &ps)) && ps) {
         PROPVARIANT v; PropVariantInit(&v);
         if (SUCCEEDED(ps->GetValue(PKEY_Device_FriendlyName, &v)) && v.vt == VT_LPWSTR) name = narrow(v.pwszVal);
@@ -438,26 +439,26 @@ static std::vector<api::Candidate> listAppSessions() {
 
 static std::string finishDyn(DynCap& d) {
     d.event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-    HRESULT h = d.client->SetEventHandle(d.event); if (FAILED(h)) return "SetEventHandle a échoué (" + hexHr(h) + ")";
-    h = d.client->GetService(__uuidof(IAudioCaptureClient), reinterpret_cast<void**>(&d.cap)); if (FAILED(h)) return "GetService a échoué (" + hexHr(h) + ")";
+    HRESULT h = d.client->SetEventHandle(d.event); if (FAILED(h)) return TR("SetEventHandle a échoué (", "SetEventHandle failed (") + hexHr(h) + ")";
+    h = d.client->GetService(__uuidof(IAudioCaptureClient), reinterpret_cast<void**>(&d.cap)); if (FAILED(h)) return TR("GetService a échoué (", "GetService failed (") + hexHr(h) + ")";
     return "";
 }
 
 // Périphérique d'entrée en partagé : le format du mixage Windows s'il est en 48 kHz flottant, sinon Windows convertit pour nous (AUTOCONVERTPCM).
 static std::string openDeviceCapture(IMMDevice* dev, DynCap& d) {
     auto activate = [&](IAudioClient** c) { return dev->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, reinterpret_cast<void**>(c)); };
-    HRESULT h = activate(&d.client); if (FAILED(h) || !d.client) return "ce périphérique ne s'ouvre pas (" + hexHr(h) + ") : est-il utilisé en exclusif par un autre programme ?";
+    HRESULT h = activate(&d.client); if (FAILED(h) || !d.client) return TR("ce périphérique ne s'ouvre pas (", "this device will not open (") + hexHr(h) + TR(") : est-il utilisé en exclusif par un autre programme ?", "): is another program using it in exclusive mode?");
     REFERENCE_TIME defP = 0, minP = 0; d.client->GetDevicePeriod(&defP, &minP);
     WAVEFORMATEX* mix = nullptr; h = d.client->GetMixFormat(&mix);
     h = E_FAIL;
     if (mix && isFloat(mix) && mix->nSamplesPerSec == 48000) { h = d.client->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, defP, 0, mix, nullptr); d.ch = mix->nChannels; d.isFloat = true; }
     if (mix) CoTaskMemFree(mix);
     if (FAILED(h)) {
-        closeDyn(d); h = activate(&d.client); if (FAILED(h) || !d.client) return "ce périphérique ne s'ouvre pas (" + hexHr(h) + ")";
+        closeDyn(d); h = activate(&d.client); if (FAILED(h) || !d.client) return TR("ce périphérique ne s'ouvre pas (", "this device will not open (") + hexHr(h) + ")";
         WAVEFORMATEX f{}; f.wFormatTag = WAVE_FORMAT_IEEE_FLOAT; f.nChannels = 2; f.nSamplesPerSec = 48000; f.wBitsPerSample = 32; f.nBlockAlign = 8; f.nAvgBytesPerSec = 48000 * 8;
         h = d.client->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK | 0x80000000u /*AUTOCONVERTPCM*/ | 0x08000000u /*SRC_DEFAULT_QUALITY*/, defP, 0, &f, nullptr);
         d.ch = 2; d.isFloat = true;
-        if (FAILED(h)) { closeDyn(d); return "ce périphérique refuse le format 48 kHz (" + hexHr(h) + ")"; }
+        if (FAILED(h)) { closeDyn(d); return TR("ce périphérique refuse le format 48 kHz (", "this device refuses the 48 kHz format (") + hexHr(h) + ")"; }
     }
     const std::string e = finishDyn(d); if (!e.empty()) closeDyn(d);
     return e;
@@ -491,10 +492,10 @@ static std::string activateProcessClient(DWORD pid, IAudioClient** out) {
     PROPVARIANT pv; PropVariantInit(&pv); pv.vt = VT_BLOB; pv.blob.cbSize = sizeof p; pv.blob.pBlobData = reinterpret_cast<BYTE*>(&p);
     ActivateHandler* hd = new ActivateHandler(); IActivateAudioInterfaceAsyncOperation* op = nullptr;
     const HRESULT h = ActivateAudioInterfaceAsync(L"VAD\\Process_Loopback", __uuidof(IAudioClient), &pv, hd, &op);
-    if (FAILED(h)) { hd->Release(); return "Windows refuse de capter une application seule : il faut Windows 10 version 2004 ou plus récent (" + hexHr(h) + ")"; }
+    if (FAILED(h)) { hd->Release(); return TR("Windows refuse de capter une application seule : il faut Windows 10 version 2004 ou plus récent (", "Windows refuses to capture a single app: Windows 10 version 2004 or later is needed (") + hexHr(h) + ")"; }
     const DWORD w = WaitForSingleObject(hd->ev, 5000); safeRelease(op);
-    if (w != WAIT_OBJECT_0) { hd->Release(); return "Windows n'a pas répondu à temps"; }
-    if (FAILED(hd->result) || !hd->client) { const HRESULT r = hd->result; hd->Release(); return "Windows n'a pas pu capter cette application (" + hexHr(r) + ") : est-elle toujours lancée ?"; }
+    if (w != WAIT_OBJECT_0) { hd->Release(); return TR("Windows n'a pas répondu à temps", "Windows did not answer in time"); }
+    if (FAILED(hd->result) || !hd->client) { const HRESULT r = hd->result; hd->Release(); return TR("Windows n'a pas pu capter cette application (", "Windows could not capture this app (") + hexHr(r) + TR(") : est-elle toujours lancée ?", "): is it still running?"); }
     *out = hd->client; hd->client = nullptr; hd->Release(); return "";
 }
 static std::string openProcessCapture(DWORD pid, DynCap& d) {
@@ -517,7 +518,7 @@ static std::string openProcessCapture(DWORD pid, DynCap& d) {
         const std::string c = hexHr(h); if (codes.find(c) == std::string::npos) codes += (codes.empty() ? "" : ", ") + c;
         closeDyn(d);
     }
-    return "Windows refuse le format de capture de cette application (codes essayés : " + codes + ")";
+    return TR("Windows refuse le format de capture de cette application (codes essayés : ", "Windows refuses the capture format of this app (codes tried: ") + codes + ")";
 }
 
 // Fil de capture d'une source ajoutée à chaud. Il redécoupe tout ce qui arrive en blocs de 480 images (10 ms) pour l'horloge de dérive, et,
@@ -587,7 +588,7 @@ static void apiServer(std::vector<api::Source>* srcs, MasterParams* master, Soun
         std::thread([c, srcs, master, sb, token, dir, mx] {
             DWORD to = 2000; setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&to), sizeof to);
             const std::string raw = http::readRaw([c](char* b, size_t cap) { return (int)recv(c, b, (int)cap, 0); }, token);   // en-têtes, et le corps seulement pour l'envoi d'un son (jeton vérifié avant)
-            static const api::UiPage ui{soriq::ui::kHtml, soriq::ui::kCsp};
+            static const api::UiPage ui{soriq::ui::kHtml, soriq::ui::kCsp, soriq::ui::kHtmlEn, soriq::ui::kCspEn};
             api::Response r = api::handle(http::parse(raw), *srcs, token, gOutHead.load(), gOutStream.load(), master, sb, &ui, dir, mx);
             const std::string out = api::serialize(r);
             send(c, out.data(), (int)out.size(), 0);
@@ -635,16 +636,16 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     ObsFeed obsFeed;
     if (!ea.obs.empty()) {
         oi = resolveEndpoint(rens, -1, ea.obs, "Live");
-        if (oi < 0) obsError = "périphérique introuvable ou ambigu : vérifie le nom dans Réglages";
-        else if (oi == si) obsError = "c'est la même sortie que le stream : choisis un deuxième câble virtuel";
-        else if (oi == hi) obsError = "c'est la sortie du casque : choisis un deuxième câble virtuel";
+        if (oi < 0) obsError = TR("périphérique introuvable ou ambigu : vérifie le nom dans Réglages", "device not found or ambiguous: check the name in Settings");
+        else if (oi == si) obsError = TR("c'est la même sortie que le stream : choisis un deuxième câble virtuel", "this is the same output as the voice chat: pick a second virtual cable");
+        else if (oi == hi) obsError = TR("c'est la sortie du casque : choisis un deuxième câble virtuel", "this is the headphone output: pick a second virtual cable");
         else {
             gHrThrows = true;
             try {
                 openStream(os, rens[oi].dev, false, 0);
-                if (!isFloat(os.fmt) || os.fmt->nSamplesPerSec != 48000) { closeStream(os); obsError = "ce périphérique n'est pas en 48 kHz flottant (format Windows)"; }
+                if (!isFloat(os.fmt) || os.fmt->nSamplesPerSec != 48000) { closeStream(os); obsError = TR("ce périphérique n'est pas en 48 kHz flottant (format Windows)", "this device is not in 48 kHz float (Windows format)"); }
                 else { obsOk = true; obsNameReal = rens[oi].name; }
-            } catch (const HrFail& f) { closeStream(os); obsError = "Windows a refusé d'ouvrir ce périphérique (" + hexHr((HRESULT)f.hr) + ")"; }
+            } catch (const HrFail& f) { closeStream(os); obsError = TR("Windows a refusé d'ouvrir ce périphérique (", "Windows refused to open this device (") + hexHr((HRESULT)f.hr) + ")"; }
             gHrThrows = false;
         }
         if (obsOk) std::printf("OBS (2e sortie stream, partagé) : %s\n", obsNameReal.c_str());
@@ -717,6 +718,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     if (sb.size() > 0 || !ea.pads.empty()) { apiSrcs.push_back({"Soundboard", &sb.sends, [&sb] { return sb.peak(); }, nullptr}); apiMap.push_back(nullptr); }
 
     api::Directory dir; dir.padsDir = ea.pads; dir.restartEngine = [] { gRestartRequested = true; }; dir.micName = caps[ci].name; dir.headName = rens[hi].name; dir.streamName = rens[si].name; dir.obsName = obsOk ? obsNameReal : std::string(); dir.obsError = obsError; api::AutoAdd autoAdd; autoadd::Policy autoPolicy; dir.autoAdd = &autoAdd;
+    if (gAppMode) { dir.saveLanguage = gSaveLanguage; }
     if (gAppMode) { dir.quitEngine = [] { gQuitRequested = true; }; dir.appConfig = gAppConfigGet; dir.appConfigSet = gAppConfigSet; }
     dir.restartAudio = [] { int idle = 0; if (gArState.compare_exchange_strong(idle, 1) || gArState.load() >= 2) { gArState = 1; gSoftRestartRequested = true; } };   // une demande déjà en cours n'en lance pas une deuxième
     dir.audioRestartStatus = [] { return audioRestartJson(); };
@@ -779,11 +781,11 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     };
     // Branche (ou rebranche) une piste d'application sur un processus : l'ancien fil de capture s'arrête, la capture du nouveau processus démarre. Texte vide = fait.
     auto attachApp = [&](Source* p, DWORD pid) -> std::string {
-        if (pid == GetCurrentProcessId()) return "Soriq ne peut pas capter sa propre sortie";
+        if (pid == GetCurrentProcessId()) return TR("Soriq ne peut pas capter sa propre sortie", "Soriq cannot capture its own output");
         p->stopCap.store(true); if (p->capThread.joinable()) p->capThread.join(); p->stopCap.store(false);
         closeDyn(p->dc); p->dc = DynCap{};
         std::string e = openProcessCapture(pid, p->dc);
-        if (e.empty()) { const HRESULT h = p->dc.client->Start(); if (FAILED(h)) { closeDyn(p->dc); p->dc = DynCap{}; e = "le démarrage de la capture a échoué (" + hexHr(h) + ")"; } }
+        if (e.empty()) { const HRESULT h = p->dc.client->Start(); if (FAILED(h)) { closeDyn(p->dc); p->dc = DynCap{}; e = TR("le démarrage de la capture a échoué (", "starting the capture failed (") + hexHr(h) + ")"; } }
         p->capThread = std::thread(dynCaptureLoop, p, sr);               // sans capture, le fil continue de fournir du silence : la piste reste saine
         if (e.empty()) { p->key = std::to_string((unsigned long)pid); p->iconUri = exeIconUri(processExePath(pid)); p->offline.store(false); }
         return e;
@@ -792,29 +794,29 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         ComScope com;
         std::string key = keyIn;                                          // une application : on capte la racine de son arbre de processus, quel que soit le processus qu'on a cliqué
         if (kind == "app") { ProcView pv; const DWORD p0 = (DWORD)std::strtoul(keyIn.c_str(), nullptr, 10), r0 = pv.root(p0); if (r0 && r0 != p0) key = std::to_string((unsigned long)r0); }
-        if (gSlotCount.load(std::memory_order_acquire) >= kMaxSlots) return "trop de sources ajoutées depuis le lancement du moteur : relance-le";
-        if (aliveKey(kind, key)) return "cette source est déjà ajoutée";
+        if (gSlotCount.load(std::memory_order_acquire) >= kMaxSlots) return TR("trop de sources ajoutées depuis le lancement du moteur : relance-le", "too many sources added since the engine started: restart it");
+        if (aliveKey(kind, key)) return TR("cette source est déjà ajoutée", "this source is already added");
         auto s = std::make_unique<Source>(); s->kind = kind; s->key = key; s->removable = true; std::string name = nameIn;
         if (kind == "app") {
             const DWORD pid = (DWORD)std::strtoul(key.c_str(), nullptr, 10);
-            if (pid == GetCurrentProcessId()) return "Soriq ne peut pas capter sa propre sortie";
+            if (pid == GetCurrentProcessId()) return TR("Soriq ne peut pas capter sa propre sortie", "Soriq cannot capture its own output");
             const std::string exe = processExeName(pid);
-            if (exe.empty()) return "cette application n'existe plus : clique sur « Actualiser la liste »";
+            if (exe.empty()) return TR("cette application n'existe plus : clique sur « Actualiser la liste »", "this app no longer exists: click “Refresh list”");
             if (name.empty()) name = exe;
             s->iconUri = exeIconUri(processExePath(pid));
             const std::string e = openProcessCapture(pid, s->dc); if (!e.empty()) return e;
         } else {
-            if (key == micId) return "c'est déjà ton micro";
+            if (key == micId) return TR("c'est déjà ton micro", "this is already your mic");
             IMMDeviceEnumerator* en = nullptr; IMMDevice* dev = nullptr;
-            if (!createEnumerator(&en)) return "Windows n'a pas répondu";
+            if (!createEnumerator(&en)) return TR("Windows n'a pas répondu", "Windows did not answer");
             const HRESULT h = en->GetDevice(widen(key).c_str(), &dev); safeRelease(en);
-            if (FAILED(h) || !dev) return "périphérique introuvable : clique sur « Actualiser la liste »";
+            if (FAILED(h) || !dev) return TR("périphérique introuvable : clique sur « Actualiser la liste »", "device not found: click “Refresh list”");
             IMMEndpoint* ep = nullptr; EDataFlow fl = eRender; DWORD st = 0;
             if (SUCCEEDED(dev->QueryInterface(__uuidof(IMMEndpoint), reinterpret_cast<void**>(&ep))) && ep) ep->GetDataFlow(&fl);
             safeRelease(ep); dev->GetState(&st);
-            if (fl != eCapture || st != DEVICE_STATE_ACTIVE) { safeRelease(dev); return "ce n'est pas une entrée audio disponible"; }
+            if (fl != eCapture || st != DEVICE_STATE_ACTIVE) { safeRelease(dev); return TR("ce n'est pas une entrée audio disponible", "this is not an available audio input"); }
             const std::string fn = friendlyName(dev);
-            if (isStreamLoopback(streamName, fn) || (!obsNameReal.empty() && isStreamLoopback(obsNameReal, fn))) { safeRelease(dev); return "cette entrée est la sortie du câble où part ton stream : l'ajouter ferait une boucle (le stream se réécouterait lui-même)"; }
+            if (isStreamLoopback(streamName, fn) || (!obsNameReal.empty() && isStreamLoopback(obsNameReal, fn))) { safeRelease(dev); return TR("cette entrée est la sortie du câble où part ton stream : l'ajouter ferait une boucle (le stream se réécouterait lui-même)", "this input is the output of the cable your voice chat goes to: adding it would create a loop (the chat would hear itself)"); }
             if (name.empty()) name = fn;
             const std::string e = openDeviceCapture(dev, s->dc); safeRelease(dev); if (!e.empty()) return e;
         }
@@ -822,7 +824,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         initSource(*s);
         Source* p = s.get();
         const HRESULT hs0 = p->dc.client->Start();
-        if (FAILED(hs0)) { closeDyn(p->dc); return "le démarrage de la capture a échoué (" + hexHr(hs0) + ")"; }
+        if (FAILED(hs0)) { closeDyn(p->dc); return TR("le démarrage de la capture a échoué (", "starting the capture failed (") + hexHr(hs0) + ")"; }
         if (kind == "app") retireStaleApp(api::lowerAscii(processExeName((DWORD)std::strtoul(key.c_str(), nullptr, 10))));   // une piste gardée en historique pour ce programme : ses réglages passent à la nouvelle
         publishSource(std::move(s), key);
         if (!settingsPath.empty() && settingsStore.applyTo(apiSrcs.size() - 1, apiSrcs, intTok, &master, &sb)) std::printf("\nRéglages retrouvés pour : %s\n", p->name.c_str());
@@ -832,20 +834,20 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     // « Basculer » : la source application capte un autre processus de son programme (ses réglages restent), parce que c'est lui qui joue maintenant.
     dir.retarget = [&](size_t id, const std::string& keyIn) -> std::string {
         ComScope com;
-        if (id >= apiMap.size() || !apiMap[id] || apiMap[id]->kind != "app" || apiMap[id]->removed.load()) return "source inconnue";
+        if (id >= apiMap.size() || !apiMap[id] || apiMap[id]->kind != "app" || apiMap[id]->removed.load()) return TR("source inconnue", "unknown source");
         Source* p = apiMap[id];
-        ProcView pv; DWORD pid = (DWORD)std::strtoul(keyIn.c_str(), nullptr, 10); if (!pid) return "numéro de processus invalide";
+        ProcView pv; DWORD pid = (DWORD)std::strtoul(keyIn.c_str(), nullptr, 10); if (!pid) return TR("numéro de processus invalide", "invalid process number");
         const DWORD r = pv.root(pid); if (r) pid = r;
         const std::string key = std::to_string((unsigned long)pid);
         if (p->key == key && !p->offline.load()) return "";
-        if (aliveKey("app", key)) return "ce processus est déjà capté par une autre source";
-        if (processExeName(pid).empty()) return "cette application n'existe plus : elle s'est fermée";
+        if (aliveKey("app", key)) return TR("ce processus est déjà capté par une autre source", "this process is already captured by another source");
+        if (processExeName(pid).empty()) return TR("cette application n'existe plus : elle s'est fermée", "this app no longer exists: it has closed");
         const std::string e = attachApp(p, pid);
         if (e.empty()) { p->otherKey.clear(); p->otherName.clear(); p->otherStreak = 0; apiSrcs[id].hasIcon = !p->iconUri.empty(); std::printf("\nSource basculée : %s (processus %s)\n", p->name.c_str(), key.c_str()); }
         return e;
     };
     dir.remove = [&](size_t id) -> std::string {
-        if (id >= apiMap.size() || !apiMap[id] || !apiMap[id]->removable) return "source inconnue";
+        if (id >= apiMap.size() || !apiMap[id] || !apiMap[id]->removable) return TR("source inconnue", "unknown source");
         Source* p = apiMap[id];
         retireSource(p);
         std::printf("\nSource retirée : %s\n", p->name.c_str());
@@ -1149,13 +1151,13 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         struct Snap { UINT32 buf, per; int ch, bits; };
         auto snapOf = [](const Stream& st, const ExclFmt* f) { return Snap{st.bufferFrames, st.periodFrames, f ? f->ch : 0, f ? f->bits : 0}; };
         auto same = [](const Snap& a, const Snap& b) { return a.buf == b.buf && a.per == b.per && a.ch == b.ch && a.bits == b.bits; };
-        if (!gGate.pause(gateParticipants, 3000, gStop)) return "les fils audio n'ont pas répondu à temps";
+        if (!gGate.pause(gateParticipants, 3000, gStop)) return TR("les fils audio n'ont pas répondu à temps", "the audio threads did not answer in time");
         const Snap oldH = snapOf(hs, &hf), oldS = snapOf(ss, nullptr), oldO = snapOf(os, nullptr);
         std::vector<Snap> oldSrc; for (const auto& r : reopen) oldSrc.push_back(snapOf(r.s->cs, r.excl ? &r.s->cf : nullptr));
         safeRelease(headClock); headClockFreq = 0;
         auto closeAll = [&] { closeStream(hs); closeStream(ss); if (obsOk) closeStream(os); for (auto& r : reopen) closeStream(r.s->cs); };
         closeAll();
-        std::string err = "aucune tentative";
+        std::string err = TR("aucune tentative", "no attempt");
         for (int attempt = 0; attempt < 6 && !err.empty(); ++attempt) {      // un périphérique exclusif met parfois un instant à se libérer
             Sleep(attempt == 0 ? 120 : 250);
             gHrThrows = true;
@@ -1169,13 +1171,13 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
                 if (!isFloat(ss.fmt) || ss.fmt->nSamplesPerSec != 48000) throw HrFail{0x88890008UL};
                 if (obsOk) { openStream(os, rens[oi].dev, false, 0); if (!isFloat(os.fmt) || os.fmt->nSamplesPerSec != 48000) throw HrFail{0x88890008UL}; }
                 err.clear();
-            } catch (const HrFail& f) { err = "Windows a refusé de rouvrir un flux audio (" + hexHr((HRESULT)f.hr) + ")"; closeAll(); }
+            } catch (const HrFail& f) { err = TR("Windows a refusé de rouvrir un flux audio (", "Windows refused to reopen an audio stream (") + hexHr((HRESULT)f.hr) + ")"; closeAll(); }
             gHrThrows = false;
         }
         if (!err.empty()) return err;
         bool sameFormat = same(oldH, snapOf(hs, &hf)) && same(oldS, snapOf(ss, nullptr)) && (!obsOk || same(oldO, snapOf(os, nullptr)));
         for (size_t i = 0; i < reopen.size(); ++i) sameFormat = sameFormat && same(oldSrc[i], snapOf(reopen[i].s->cs, reopen[i].excl ? &reopen[i].s->cf : nullptr));
-        if (!sameFormat) return "le format audio a changé (fréquence ou taille de tampon) : relance complète nécessaire";
+        if (!sameFormat) return TR("le format audio a changé (fréquence ou taille de tampon) : relance complète nécessaire", "the audio format changed (sample rate or buffer size): a full restart is needed");
         // état des files : producteurs rouverts → horloge à zéro ; toutes les sources (même ajoutées à chaud, dont la capture n'a pas bougé) → file vidée et estimation recalée
         for (auto& r : reopen) { r.s->clkH->reset(); r.s->clkS->reset(); }
         const size_t nSl = gSlotCount.load(std::memory_order_acquire); const double tNow = qpcNowSeconds();
@@ -1192,7 +1194,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
             BYTE* d0 = nullptr; HR(hs.ren->GetBuffer(hs.bufferFrames, &d0)); HR(hs.ren->ReleaseBuffer(hs.bufferFrames, AUDCLNT_BUFFERFLAGS_SILENT));
             for (auto& r : reopen) HR(r.s->cs.client->Start());
             HR(hs.client->Start()); HR(ss.client->Start()); if (obsOk) HR(os.client->Start());
-        } catch (const HrFail& f) { gHrThrows = false; return "Windows a refusé de redémarrer un flux audio (" + hexHr((HRESULT)f.hr) + ")"; }
+        } catch (const HrFail& f) { gHrThrows = false; return TR("Windows a refusé de redémarrer un flux audio (", "Windows refused to restart an audio stream (") + hexHr((HRESULT)f.hr) + ")"; }
         gHrThrows = false;
         gGate.resume();
         return "";

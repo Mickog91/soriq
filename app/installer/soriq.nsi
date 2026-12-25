@@ -3,7 +3,7 @@
 ; soriq-reglages.txt) sont écrits à côté du programme, donc le dossier doit rester inscriptible.
 Unicode true
 !ifndef VERSION
-  !define VERSION "0.64"
+  !define VERSION "0.65"
 !endif
 !ifndef EXE
   !define EXE "Soriq.exe"
@@ -33,11 +33,14 @@ BrandingText "Soriq ${VERSION}"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "welcome.bmp"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "welcome.bmp"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Soriq.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Lancer Soriq"
+!define MUI_FINISHPAGE_RUN_TEXT "$(RunText)"
 !define MUI_WELCOMEPAGE_TITLE "Soriq"
-!define MUI_WELCOMEPAGE_TEXT "La console de mixage simple pour streamers : retour casque sans décalage, VST3 et soundboard.$\r$\n$\r$\nClique sur Suivant pour installer."
+!define MUI_WELCOMEPAGE_TEXT "$(WelcomeText)"
+; Image d'accueil avec le slogan anglais quand l'installeur parle anglais.
+!define MUI_CUSTOMFUNCTION_GUIINIT EnglishArt
+!define MUI_CUSTOMFUNCTION_UNGUIINIT un.EnglishArt
 !insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_LICENSE "LICENCE.txt"
+!insertmacro MUI_PAGE_LICENSE "$(LicenseFile)"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishShow
@@ -72,16 +75,44 @@ Function FinishShow
   IntOp $8 $8 + 4
   SendMessage $mui.FinishPage.Run ${WM_SETTEXT} 0 "STR:"
   System::Call 'user32::SetWindowPos(p $mui.FinishPage.Run, p 0, i $2, i $3, i $6, i $6, i 0x14)'
-  ${NSD_CreateLabel} 0 0 10u 10u "Lancer Soriq"
+  ${NSD_CreateLabel} 0 0 10u 10u "$(RunText)"
   Pop $RunLabel
   ${NSD_AddStyle} $RunLabel 0x300
   SetCtlColors $RunLabel "${MUI_TEXTCOLOR}" "${MUI_BGCOLOR}"
   System::Call 'user32::SetWindowPos(p $RunLabel, p 0, i $8, i $3, i $7, i $6, i 0x14)'
   ${NSD_OnClick} $RunLabel RunLabelClick
 FunctionEnd
+; Deux langues, choisies d'après celle de Windows (comme l'application) : français, sinon anglais (la première de la liste).
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "French"
+LicenseLangString LicenseFile ${LANG_ENGLISH} "LICENCE-EN.txt"
+LicenseLangString LicenseFile ${LANG_FRENCH} "LICENCE.txt"
+LangString RunText ${LANG_ENGLISH} "Launch Soriq"
+LangString RunText ${LANG_FRENCH} "Lancer Soriq"
+LangString WelcomeText ${LANG_ENGLISH} "The simple mixing console for streamers: lag-free headphone monitoring, VST3 and soundboard.$\r$\n$\r$\nClick Next to install."
+LangString WelcomeText ${LANG_FRENCH} "La console de mixage simple pour streamers : retour casque sans décalage, VST3 et soundboard.$\r$\n$\r$\nClique sur Suivant pour installer."
+LangString StillRunning ${LANG_ENGLISH} "Soriq is still open. Quit it (notification area icon > Quit Soriq), then continue."
+LangString StillRunning ${LANG_FRENCH} "Soriq est encore ouvert. Quitte-le (icône de la zone de notification > Quitter Soriq), puis continue."
+LangString UninstallName ${LANG_ENGLISH} "Uninstall Soriq"
+LangString UninstallName ${LANG_FRENCH} "Désinstaller Soriq"
+
+Function EnglishArt
+  ${If} $LANGUAGE == ${LANG_ENGLISH}
+    File "/oname=$PLUGINSDIR\modern-wizard.bmp" "welcome-en.bmp"
+  ${EndIf}
+FunctionEnd
+Function un.EnglishArt
+  ${If} $LANGUAGE == ${LANG_ENGLISH}
+    File "/oname=$PLUGINSDIR\modern-wizard.bmp" "welcome-en.bmp"
+  ${EndIf}
+FunctionEnd
 
 VIProductVersion "${VERSION}.0.0"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "Soriq"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "MickoG."
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "Soriq: the simple mixing console for streamers"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "MickoG."
 VIAddVersionKey /LANG=${LANG_FRENCH} "ProductName" "Soriq"
 VIAddVersionKey /LANG=${LANG_FRENCH} "CompanyName" "MickoG."
 VIAddVersionKey /LANG=${LANG_FRENCH} "FileDescription" "Soriq : la console de mixage simple pour streamers"
@@ -96,7 +127,7 @@ VIAddVersionKey /LANG=${LANG_FRENCH} "LegalCopyright" "MickoG."
     Sleep 3000
     FindWindow $0 "SoriqTray" ""
     ${If} $0 != 0
-      MessageBox MB_ICONEXCLAMATION|MB_OK "Soriq est encore ouvert. Quitte-le (icône de la zone de notification > Quitter Soriq), puis continue."
+      MessageBox MB_ICONEXCLAMATION|MB_OK "$(StillRunning)"
     ${EndIf}
   ${EndIf}
 !macroend
@@ -131,12 +162,19 @@ Section "Soriq" SecMain
     RMDir "$LOCALAPPDATA\Programs\Kanalo"
   ${EndIf}
   File "/oname=Soriq.exe" "${EXE}"
-  File "LICENCE.txt"
+  ${If} $LANGUAGE == ${LANG_ENGLISH}
+    File "/oname=LICENCE.txt" "LICENCE-EN.txt"
+  ${Else}
+    File "LICENCE.txt"
+  ${EndIf}
   File "LICENCES-TIERS.txt"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\Soriq"
   CreateShortcut "$SMPROGRAMS\Soriq\Soriq.lnk" "$INSTDIR\Soriq.exe"
-  CreateShortcut "$SMPROGRAMS\Soriq\Désinstaller Soriq.lnk" "$INSTDIR\Uninstall.exe"
+  ; Le nom du raccourci suit la langue : on retire les deux avant de recréer le bon.
+  Delete "$SMPROGRAMS\Soriq\Désinstaller Soriq.lnk"
+  Delete "$SMPROGRAMS\Soriq\Uninstall Soriq.lnk"
+  CreateShortcut "$SMPROGRAMS\Soriq\$(UninstallName).lnk" "$INSTDIR\Uninstall.exe"
   CreateShortcut "$DESKTOP\Soriq.lnk" "$INSTDIR\Soriq.exe"
   WriteRegStr HKCU "Software\Soriq" "InstallDir" "$INSTDIR"
   ; Démarrage avec Windows : activé à la première installation, SANS fenêtre (--silencieux : seulement l'icône près de l'horloge).
@@ -170,6 +208,7 @@ Section "Uninstall"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\Soriq\Soriq.lnk"
   Delete "$SMPROGRAMS\Soriq\Désinstaller Soriq.lnk"
+  Delete "$SMPROGRAMS\Soriq\Uninstall Soriq.lnk"
   RMDir "$SMPROGRAMS\Soriq"
   Delete "$DESKTOP\Soriq.lnk"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Soriq"

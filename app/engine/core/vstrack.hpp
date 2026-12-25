@@ -7,6 +7,7 @@
 //     Si un plugin plante quand même le moteur, un repère écrit avant le chargement l'indique au lancement suivant : il n'est PAS rechargé tout seul.
 // Portable : testé sous Linux avec de vrais plugins VST3 (compilés depuis le SDK de Steinberg).
 #pragma once
+#include "lang.hpp"
 #include <chrono>
 #include <condition_variable>
 #include <deque>
@@ -48,7 +49,7 @@ inline int probeMain(const std::string& path, int mode, int effect, const std::s
     if (!m) txt = "ERR\t" + cleanLine(err) + "\n";
     else {
         const auto fx = m->effects();
-        if (fx.empty()) txt = "ERR\taucun effet audio dans ce fichier\n";
+        if (fx.empty()) txt = TR("ERR\taucun effet audio dans ce fichier\n", "ERR\tno audio effect in this file\n");
         else if (mode == 1) { for (size_t i = 0; i < fx.size(); ++i) txt += "E\t" + std::to_string(i) + "\t" + cleanLine(fx[i].name) + "\t" + cleanLine(fx[i].vendor) + "\t" + cleanLine(fx[i].sub) + "\n"; }
         else {
             auto in = Instance::create(m, selectEffect(fx, effect, effName), sr, "", err);
@@ -123,7 +124,7 @@ public:
             std::error_code ec; fs::remove(pathFromUtf8(markerPath()), ec);
             const size_t t = marker.find('\t'); crashSlot_ = t == std::string::npos ? -1 : std::atoi(marker.substr(0, t).c_str()); crashPath_ = t == std::string::npos ? marker : marker.substr(t + 1);
             while (!crashPath_.empty() && (crashPath_.back() == '\n' || crashPath_.back() == '\r')) crashPath_.pop_back();
-            std::lock_guard<std::mutex> l(ctlMx_); notice_ = "Le plugin « " + stemOf(crashPath_) + " » a fait planter le moteur au dernier lancement : il n'a pas été rechargé. Tu peux réessayer ou le retirer.";
+            std::lock_guard<std::mutex> l(ctlMx_); notice_ = TR("Le plugin « ", "The plugin “ ") + stemOf(crashPath_) + TR(" » a fait planter le moteur au dernier lancement : il n'a pas été rechargé. Tu peux réessayer ou le retirer.", " ” crashed the engine at the last launch: it was not reloaded. You can try again or remove it.");
         }
         struct Todo { int slot; uint64_t gen; std::string path, effName; int eff; std::string state; };
         std::vector<Todo> todo;
@@ -143,7 +144,7 @@ public:
                     s.on = f[2] == "1"; s.head = f[3] == "1";
                     std::lock_guard<std::mutex> l(ctlMx_);
                     s.path = path; s.effName = settings::dec(f[5]); s.effIndex = std::max(0, std::min(999, std::atoi(f[6].c_str()))); s.file = stemOf(path); s.name = s.effName.empty() ? s.file : s.effName;
-                    if (n == crashSlot_ || path == crashPath_) { s.state = "error"; s.error = "a fait planter le moteur au dernier lancement : pas rechargé"; s.crashed = true; }
+                    if (n == crashSlot_ || path == crashPath_) { s.state = "error"; s.error = TR("a fait planter le moteur au dernier lancement : pas rechargé", "crashed the engine at the last launch: not reloaded"); s.crashed = true; }
                     else { s.state = "loading"; s.gen++; Todo t{n, s.gen, path, s.effName, s.effIndex, ""}; std::string bin; if (readFile(statePath(n), bin)) t.state = bin; todo.push_back(t); }
                 }
             }
@@ -190,10 +191,10 @@ public:
         return j + "]}";
     }
     std::string classesJson(const std::string& path, std::string& err) override {
-        const std::string p = known(path); if (p.empty()) { err = "ce fichier n'est pas dans la liste des plugins"; return ""; }
+        const std::string p = known(path); if (p.empty()) { err = TR("ce fichier n'est pas dans la liste des plugins", "this file is not in the plugin list"); return ""; }
         std::string out, e;
         if (o_.prober) e = o_.prober(p, 1, 0, "", out);
-        else { bool ok = call<std::string>([this, p, &out]() -> std::string { std::string er; auto m = Module::load(p, er); if (!m) return er; const auto fx = m->effects(); for (size_t i = 0; i < fx.size(); ++i) out += "E\t" + std::to_string(i) + "\t" + cleanLine(fx[i].name) + "\t" + cleanLine(fx[i].vendor) + "\t" + cleanLine(fx[i].sub) + "\n"; return ""; }, e); if (!ok) e = "le moteur VST3 est occupé, réessaie dans un instant"; }
+        else { bool ok = call<std::string>([this, p, &out]() -> std::string { std::string er; auto m = Module::load(p, er); if (!m) return er; const auto fx = m->effects(); for (size_t i = 0; i < fx.size(); ++i) out += "E\t" + std::to_string(i) + "\t" + cleanLine(fx[i].name) + "\t" + cleanLine(fx[i].vendor) + "\t" + cleanLine(fx[i].sub) + "\n"; return ""; }, e); if (!ok) e = TR("le moteur VST3 est occupé, réessaie dans un instant", "the VST3 engine is busy, try again in a moment"); }
         if (!e.empty()) { err = e; return ""; }
         std::string j = "{\"classes\":["; bool first = true; size_t at = 0;
         while (at < out.size()) {
@@ -206,43 +207,43 @@ public:
         return j + "]}";
     }
     std::string load(int slot, const std::string& path, int effect, const std::string& effectName) override {
-        if (slot < 0 || slot >= kN) return "emplacement inconnu";
-        const std::string p = known(path); if (p.empty()) return "ce plugin n'est pas dans la liste (ajoute son dossier, ou actualise la liste)";
+        if (slot < 0 || slot >= kN) return TR("emplacement inconnu", "unknown slot");
+        const std::string p = known(path); if (p.empty()) return TR("ce plugin n'est pas dans la liste (ajoute son dossier, ou actualise la liste)", "this plugin is not in the list (add its folder, or refresh the list)");
         uint64_t g;
         { std::lock_guard<std::mutex> l(ctlMx_); Slot& s = slots_[slot]; g = ++s.gen; s.state = "loading"; s.error.clear(); s.crashed = false; s.path = p; s.effIndex = effect; s.effName = effectName; s.file = stemOf(p); s.name = effectName.empty() ? s.file : effectName; s.vendor.clear(); s.hasEditor = false; s.nParams = 0; s.latency = 0; s.headReady = false; notice_.clear(); }
         post([this, slot, g, p, effect, effectName] { doLoad(slot, g, p, effect, effectName, ""); });
         return "";
     }
     std::string clear(int slot) override {
-        if (slot < 0 || slot >= kN) return "emplacement inconnu";
+        if (slot < 0 || slot >= kN) return TR("emplacement inconnu", "unknown slot");
         { std::lock_guard<std::mutex> l(ctlMx_); Slot& s = slots_[slot]; ++s.gen; s.state = "empty"; s.error.clear(); s.path.clear(); s.name.clear(); s.file.clear(); s.vendor.clear(); s.effName.clear(); s.effIndex = 0; s.crashed = false; s.hasEditor = false; s.nParams = 0; s.latency = 0; s.headReady = false; s.editorOpen = false; notice_.clear(); }
         post([this, slot] { unloadSlot(slot); std::error_code ec; fs::remove(pathFromUtf8(statePath(slot)), ec); slots_[slot].savedState.clear(); saveConfig(); });
         return "";
     }
     std::string retry(int slot) override {
-        if (slot < 0 || slot >= kN) return "emplacement inconnu";
+        if (slot < 0 || slot >= kN) return TR("emplacement inconnu", "unknown slot");
         std::string p, en; int ei; uint64_t g;
-        { std::lock_guard<std::mutex> l(ctlMx_); Slot& s = slots_[slot]; if (s.path.empty()) return "emplacement vide"; if (s.state == "loading") return ""; p = s.path; en = s.effName; ei = s.effIndex; g = ++s.gen; s.state = "loading"; s.error.clear(); s.crashed = false; notice_.clear(); }
+        { std::lock_guard<std::mutex> l(ctlMx_); Slot& s = slots_[slot]; if (s.path.empty()) return TR("emplacement vide", "empty slot"); if (s.state == "loading") return ""; p = s.path; en = s.effName; ei = s.effIndex; g = ++s.gen; s.state = "loading"; s.error.clear(); s.crashed = false; notice_.clear(); }
         post([this, slot, g, p, ei, en] { std::string st; readFile(statePath(slot), st); doLoad(slot, g, p, ei, en, st); });
         return "";
     }
     std::string setOn(int slot, int v) override {
-        if (slot < 0 || slot >= kN) return "emplacement inconnu";
+        if (slot < 0 || slot >= kN) return TR("emplacement inconnu", "unknown slot");
         Slot& s = slots_[slot]; s.on = v == 2 ? !s.on.load() : v == 1;
         post([this, slot] { updateActive(slot); saveConfig(); });
         return "";
     }
     std::string setHead(int slot, int v) override {
-        if (slot < 0 || slot >= kN) return "emplacement inconnu";
+        if (slot < 0 || slot >= kN) return TR("emplacement inconnu", "unknown slot");
         Slot& s = slots_[slot]; s.head = v == 2 ? !s.head.load() : v == 1;
         post([this, slot] { if (slots_[slot].head.load()) ensureHead(slot); else dropHead(slot); updateActive(slot); saveConfig(); });
         return "";
     }
     std::string paramsJson(int slot, std::string& err) override {
-        if (slot < 0 || slot >= kN) { err = "emplacement inconnu"; return ""; }
+        if (slot < 0 || slot >= kN) { err = TR("emplacement inconnu", "unknown slot"); return ""; }
         struct R { std::string err, json; } r;
         const bool ok = call<R>([this, slot]() -> R {
-            R o; Instance* in = slots_[slot].inst[0].get(); if (!in) { o.err = "aucun plugin chargé dans cet emplacement"; return o; }
+            R o; Instance* in = slots_[slot].inst[0].get(); if (!in) { o.err = TR("aucun plugin chargé dans cet emplacement", "no plugin loaded in this slot"); return o; }
             o.json = "{\"params\":[";
             size_t n = 0;
             for (const ParamDesc& p : in->params()) {
@@ -253,48 +254,48 @@ public:
             }
             o.json += "]}"; return o;
         }, r);
-        if (!ok) { err = "le moteur VST3 est occupé, réessaie dans un instant"; return ""; }
+        if (!ok) { err = TR("le moteur VST3 est occupé, réessaie dans un instant", "the VST3 engine is busy, try again in a moment"); return ""; }
         if (!r.err.empty()) { err = r.err; return ""; }
         return r.json;
     }
     std::string setParam(int slot, unsigned id, double v) override {
-        if (slot < 0 || slot >= kN) return "emplacement inconnu";
+        if (slot < 0 || slot >= kN) return TR("emplacement inconnu", "unknown slot");
         std::string r;
         const bool ok = call<std::string>([this, slot, id, v]() -> std::string {
-            Slot& s = slots_[slot]; Instance* in = s.inst[0].get(); if (!in) return "aucun plugin chargé dans cet emplacement";
-            if (!in->setParam(id, v)) return "réglage inconnu pour ce plugin";
+            Slot& s = slots_[slot]; Instance* in = s.inst[0].get(); if (!in) return TR("aucun plugin chargé dans cet emplacement", "no plugin loaded in this slot");
+            if (!in->setParam(id, v)) return TR("réglage inconnu pour ce plugin", "unknown setting for this plugin");
             in->pushToController(id, v);
             if (s.inst[1]) s.inst[1]->setParam(id, v);
             stateDirty_ = true; return "";
         }, r);
-        return ok ? r : "le moteur VST3 est occupé, réessaie dans un instant";
+        return ok ? r : TR("le moteur VST3 est occupé, réessaie dans un instant", "the VST3 engine is busy, try again in a moment");
     }
     std::string editor(int slot, bool open) override {
-        if (slot < 0 || slot >= kN) return "emplacement inconnu";
-        if (!editorHook) return "la fenêtre du plugin n'est pas disponible dans cette version : utilise les réglages de la page";
+        if (slot < 0 || slot >= kN) return TR("emplacement inconnu", "unknown slot");
+        if (!editorHook) return TR("la fenêtre du plugin n'est pas disponible dans cette version : utilise les réglages de la page", "the plugin window is not available in this version: use the settings on the page");
         std::string r;
         const bool ok = call<std::string>([this, slot, open]() -> std::string {
-            Slot& s = slots_[slot]; Instance* in = s.inst[0].get(); if (!in) return "aucun plugin chargé dans cet emplacement";
-            if (open && !in->hasEditor()) return "ce plugin n'a pas de fenêtre de réglages : utilise les réglages de la page";
+            Slot& s = slots_[slot]; Instance* in = s.inst[0].get(); if (!in) return TR("aucun plugin chargé dans cet emplacement", "no plugin loaded in this slot");
+            if (open && !in->hasEditor()) return TR("ce plugin n'a pas de fenêtre de réglages : utilise les réglages de la page", "this plugin has no settings window: use the settings on the page");
             const std::string e = editorHook(slot, in, open);
             { std::lock_guard<std::mutex> l(ctlMx_); s.editorOpen = open && e.empty(); }
             return e;
         }, r);
-        return ok ? r : "le moteur VST3 est occupé, réessaie dans un instant";
+        return ok ? r : TR("le moteur VST3 est occupé, réessaie dans un instant", "the VST3 engine is busy, try again in a moment");
     }
     std::string folder(const std::string& path, bool add) override {
         std::error_code ec;
         {
             std::lock_guard<std::mutex> l(ctlMx_);
             if (add) {
-                if (!fs::is_directory(pathFromUtf8(path), ec)) return "ce dossier n'existe pas";
-                if ((int)userDirs_.size() >= kMaxUserDirs) return "trop de dossiers ajoutés (" + std::to_string(kMaxUserDirs) + " au maximum)";
-                for (const std::string& d : o_.defaultDirs) if (d == path) return "ce dossier est déjà exploré";
-                for (const std::string& d : userDirs_) if (d == path) return "ce dossier est déjà ajouté";
+                if (!fs::is_directory(pathFromUtf8(path), ec)) return TR("ce dossier n'existe pas", "this folder does not exist");
+                if ((int)userDirs_.size() >= kMaxUserDirs) return TR("trop de dossiers ajoutés (", "too many folders added (") + std::to_string(kMaxUserDirs) + " au maximum)";
+                for (const std::string& d : o_.defaultDirs) if (d == path) return TR("ce dossier est déjà exploré", "this folder is already searched");
+                for (const std::string& d : userDirs_) if (d == path) return TR("ce dossier est déjà ajouté", "this folder is already added");
                 userDirs_.push_back(path);
             } else {
                 auto it = std::find(userDirs_.begin(), userDirs_.end(), path);
-                if (it == userDirs_.end()) return "ce dossier n'est pas dans ta liste (les dossiers habituels ne se retirent pas)";
+                if (it == userDirs_.end()) return TR("ce dossier n'est pas dans ta liste (les dossiers habituels ne se retirent pas)", "this folder is not in your list (the usual folders cannot be removed)");
                 userDirs_.erase(it);
             }
         }
@@ -381,7 +382,7 @@ private:
         std::unique_ptr<Instance> in; int idx = 0;
         if (mod) { const auto fx = mod->effects(); idx = selectEffect(fx, effIdx, effName); in = Instance::create(mod, idx, o_.sampleRate, state, err); }
         { std::error_code ec; fs::remove(pathFromUtf8(markerPath()), ec); }
-        if (!in) { setError(i, gen, err.empty() ? "chargement impossible" : err); saveConfig(); return; }
+        if (!in) { setError(i, gen, err.empty() ? TR("chargement impossible", "cannot load") : err); saveConfig(); return; }
         if (stale(i, gen)) return;
         Slot& s = slots_[i];
         in->onUserEdit = [this, i](uint32_t id, double v) { Slot& sl = slots_[i]; if (sl.inst[1]) sl.inst[1]->setParam(id, v); stateDirty_ = true; };

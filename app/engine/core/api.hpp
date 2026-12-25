@@ -3,6 +3,7 @@
 // une requête venant d'une page web est refusée : en-tête Origin, Host ou Sec-Fetch-Site qui ne viennent pas de la page du moteur lui-même.
 // v0.7 : le moteur sert aussi sa propre page (GET /) ; seule cette page, chargée depuis 127.0.0.1 ou localhost, a le droit d'avoir un Origin.
 #pragma once
+#include "lang.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -73,6 +74,7 @@ struct Directory {
     std::function<bool(const std::string& exe)> forgetWaiting;   // oublie l'une d'elles (vrai si elle attendait)
     std::function<bool()> windowMaximize;                        // agrandit la fenêtre de l'interface (vrai si elle a été trouvée)
     VstControl* vst = nullptr;                        // nul : pas d'hébergement VST3 dans ce moteur
+    std::function<void(bool english)> saveLanguage;   // nul : le choix de langue ne vaut que jusqu’à l’arrêt du moteur ; sinon il est enregistré (soriq.ini)
     std::function<void()> quitEngine;                 // nul : pas de bouton « Quitter » (moteur lancé en ligne de commande) ; sinon demande l'arrêt complet de Soriq
     std::function<std::string()> appConfig;           // nul : réglages de démarrage non modifiables ; sinon JSON (périphériques choisis et disponibles, port, options de démarrage)
     std::function<std::string(const std::map<std::string, std::string>&)> appConfigSet;   // « » = enregistré ; sinon le message d'erreur (rien n'est modifié)
@@ -89,7 +91,7 @@ struct Response {
     Response() = default;
     Response(int st, std::string b, std::string t = "application/json; charset=utf-8", std::string c = "") : status(st), body(std::move(b)), type(std::move(t)), csp(std::move(c)) {}
 };   // csp non vide = c'est la page (en-têtes anti-incrustation)
-struct UiPage { const char* html; const char* csp; };   // html contient %%SORIQ_TOKEN%% ; csp calculée à la fabrication (empreintes du script et du style)
+struct UiPage { const char* html; const char* csp; const char* htmlEn = nullptr; const char* cspEn = nullptr; };   // html contient %%SORIQ_TOKEN%% ; csp calculée à la fabrication (empreintes du script et du style)
 
 inline const char* statusText(int s) { return s == 200 ? "OK" : s == 400 ? "Bad Request" : s == 401 ? "Unauthorized" : s == 403 ? "Forbidden" : s == 404 ? "Not Found" : s == 405 ? "Method Not Allowed" : "Error"; }
 
@@ -258,35 +260,36 @@ inline bool sourceId(const std::string& idStr, size_t count, size_t& out) {
 }
 
 inline Response handle(const http::Request& r, std::vector<Source>& srcs, const std::string& token, double outHead, double outStream, MasterParams* master = nullptr, Soundboard* sb = nullptr, const UiPage* ui = nullptr, Directory* dir = nullptr, std::mutex* lock = nullptr) {
-    if (!r.ok) return err(400, "requête illisible");
+    if (!r.ok) return err(400, TR("requête illisible", "unreadable request"));
     // 1) d'où vient la requête ? Un programme local (curl, PowerShell, plugin de deck) n'envoie ni Origin ni Sec-Fetch-Site.
     const auto hostIt = r.headers.find("host"), originIt = r.headers.find("origin"), fetchIt = r.headers.find("sec-fetch-site");
     const bool hostOk = hostIt != r.headers.end() && loopbackHost(hostIt->second);
-    if (hostIt != r.headers.end() && !hostOk) return err(403, "nom d'hôte refusé");
-    if (originIt != r.headers.end() && !(hostOk && http::lower(originIt->second) == "http://" + http::lower(hostIt->second))) return err(403, "requêtes venant d'une page web refusées");
-    if (fetchIt != r.headers.end() && fetchIt->second != "same-origin" && fetchIt->second != "none") return err(403, "requêtes venant d'une page web refusées");
+    if (hostIt != r.headers.end() && !hostOk) return err(403, TR("nom d'hôte refusé", "host name refused"));
+    if (originIt != r.headers.end() && !(hostOk && http::lower(originIt->second) == "http://" + http::lower(hostIt->second))) return err(403, TR("requêtes venant d'une page web refusées", "requests coming from a web page are refused"));
+    if (fetchIt != r.headers.end() && fetchIt->second != "same-origin" && fetchIt->second != "none") return err(403, TR("requêtes venant d'une page web refusées", "requests coming from a web page are refused"));
     // 2) la page du moteur : sans jeton (elle le reçoit dedans), mais seulement par un nom de la machine locale
     if (r.path == "/" || r.path == "/ui") {
-        if (!ui) return err(404, "interface non disponible");
-        if (r.method != "GET") return err(405, "GET seulement");
-        if (!hostOk) return err(403, "nom d'hôte refusé");
-        if (token.empty() || token.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") != std::string::npos) return err(500, "jeton inutilisable");
-        std::string html = ui->html; const std::string mark = "%%SORIQ_TOKEN%%";
+        if (!ui) return err(404, TR("interface non disponible", "interface not available"));
+        if (r.method != "GET") return err(405, TR("GET seulement", "GET only"));
+        if (!hostOk) return err(403, TR("nom d'hôte refusé", "host name refused"));
+        if (token.empty() || token.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") != std::string::npos) return err(500, TR("jeton inutilisable", "unusable token"));
+        const bool en = lang::gEnglish.load() && ui->htmlEn && ui->cspEn;
+        std::string html = en ? ui->htmlEn : ui->html; const std::string mark = "%%SORIQ_TOKEN%%";
         for (size_t at = html.find(mark); at != std::string::npos; at = html.find(mark, at + token.size())) html.replace(at, mark.size(), token);
-        Response p{200, html, "text/html; charset=utf-8", ui->csp}; return p;
+        Response p{200, html, "text/html; charset=utf-8", en ? ui->cspEn : ui->csp}; return p;
     }
-    if (r.path == "/v1/health") return r.method == "GET" ? Response{200, "{\"ok\":true,\"version\":\"0.7\"}"} : err(405, "GET seulement");
+    if (r.path == "/v1/health") return r.method == "GET" ? Response{200, "{\"ok\":true,\"version\":\"0.7\"}"} : err(405, TR("GET seulement", "GET only"));
     auto it = r.headers.find("x-soriq-token");
     const std::string given = it != r.headers.end() ? it->second : (r.query.count("token") ? r.query.at("token") : "");
-    if (token.empty() || given != token) return err(401, "jeton manquant ou faux");
+    if (token.empty() || given != token) return err(401, TR("jeton manquant ou faux", "missing or wrong token"));
     std::unique_lock<std::mutex> guard; if (lock) guard = std::unique_lock<std::mutex>(*lock);   // la liste des sources peut changer pendant une requête (ajout / retrait)
     auto gone = [&](size_t id) { return srcs[id].removed && srcs[id].removed(); };
 
     // sources ajoutables : listes, ajout, retrait. Tout est vérifié AVANT d'appeler le moteur ; une requête invalide ne change rien.
     if (r.path == "/v1/devices" || r.path == "/v1/apps") {
-        if (r.method != "GET") return err(405, "GET seulement");
+        if (r.method != "GET") return err(405, TR("GET seulement", "GET only"));
         const bool dev = r.path == "/v1/devices";
-        if (!dir || !(dev ? dir->devices : dir->apps)) return err(404, "liste non disponible");
+        if (!dir || !(dev ? dir->devices : dir->apps)) return err(404, TR("liste non disponible", "list not available"));
         std::string b = dev ? "{\"devices\":[" : "{\"apps\":[";
         bool first = true;
         for (const Candidate& c : (dev ? dir->devices : dir->apps)()) {
@@ -297,68 +300,68 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
     // plugins VST3 du micro : GET /v1/vst ; GET /v1/vst/plugins?rescan=1 ; GET /v1/vst/classes?path=… ; POST /v1/vst/slots/N?path=…&effect=…&effect_name=…|clear=1|retry=1|on=1|0|toggle|head=1|0|toggle ;
     // GET /v1/vst/slots/N/params ; POST /v1/vst/slots/N/param?id=…&v=0..1 ; POST /v1/vst/slots/N/editor?open=1|0 ; POST /v1/vst/folders?add=…|remove=… ; POST /v1/vst/dismiss. Tout est vérifié AVANT d'appeler le moteur.
     if (r.path == "/v1/vst" || r.path.rfind("/v1/vst/", 0) == 0) {
-        if (!dir || !dir->vst) return err(404, "plugins VST3 non disponibles");
+        if (!dir || !dir->vst) return err(404, TR("plugins VST3 non disponibles", "VST3 plugins not available"));
         if (guard.owns_lock()) guard.unlock();                    // un chargement de plugin peut durer plusieurs secondes : les jauges de la page (/v1/state) ne doivent pas attendre
         VstControl& v = *dir->vst;
         auto cleanText = [](const std::string& t) { for (unsigned char ch : t) if (ch < 0x20 || ch == 0x7f) return false; return true; };
         auto okPath = [&](const std::string& t) { return !t.empty() && t.size() <= 520 && cleanText(t) && validUtf8(t); };
         auto flag = [&](const std::string& k, int& out) -> int { if (!r.query.count(k)) return 0; const std::string& x = r.query.at(k); if (x == "1" || x == "true") out = 1; else if (x == "0" || x == "false") out = 0; else if (x == "toggle") out = 2; else return -1; return 1; };
-        if (r.path == "/v1/vst") { if (r.method != "GET") return err(405, "GET seulement"); return {200, v.stateJson()}; }
+        if (r.path == "/v1/vst") { if (r.method != "GET") return err(405, TR("GET seulement", "GET only")); return {200, v.stateJson()}; }
         if (r.path == "/v1/vst/plugins") {
-            if (r.method != "GET") return err(405, "GET seulement");
-            int rs = 0; const int f = flag("rescan", rs); if (f < 0 || rs == 2) return err(400, "rescan invalide (1 ou 0)");
+            if (r.method != "GET") return err(405, TR("GET seulement", "GET only"));
+            int rs = 0; const int f = flag("rescan", rs); if (f < 0 || rs == 2) return err(400, TR("rescan invalide (1 ou 0)", "invalid rescan (1 or 0)"));
             return {200, v.pluginsJson(rs == 1)};
         }
         if (r.path == "/v1/vst/classes") {
-            if (r.method != "GET") return err(405, "GET seulement");
+            if (r.method != "GET") return err(405, TR("GET seulement", "GET only"));
             const std::string p = r.query.count("path") ? r.query.at("path") : "";
-            if (!okPath(p)) return err(400, "path invalide");
+            if (!okPath(p)) return err(400, TR("path invalide", "invalid path"));
             std::string e; const std::string j = v.classesJson(p, e); if (!e.empty()) return err(400, e); return {200, j};
         }
-        if (r.path == "/v1/vst/dismiss") { if (r.method != "POST") return err(405, "POST seulement"); v.dismiss(); return {200, v.stateJson()}; }
+        if (r.path == "/v1/vst/dismiss") { if (r.method != "POST") return err(405, TR("POST seulement", "POST only")); v.dismiss(); return {200, v.stateJson()}; }
         if (r.path == "/v1/vst/folders") {
-            if (r.method != "POST") return err(405, "POST seulement");
+            if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
             const bool hasA = r.query.count("add"), hasR = r.query.count("remove");
-            if (hasA == hasR) return err(400, "add ou remove (un seul des deux)");
+            if (hasA == hasR) return err(400, TR("add ou remove (un seul des deux)", "add or remove (only one of them)"));
             const std::string p = r.query.at(hasA ? "add" : "remove");
-            if (!okPath(p)) return err(400, "dossier invalide");
+            if (!okPath(p)) return err(400, TR("dossier invalide", "invalid folder"));
             const std::string e = v.folder(p, hasA); if (!e.empty()) return err(400, e); return {200, v.stateJson()};
         }
         const std::string sp = "/v1/vst/slots/";
         if (r.path.rfind(sp, 0) == 0) {
             std::string rest = r.path.substr(sp.size()), action; const size_t sl = rest.find('/');
             if (sl != std::string::npos) { action = rest.substr(sl + 1); rest = rest.substr(0, sl); }
-            double iv = 0; if (!parseDouble(rest, iv) || iv < 0 || iv >= (double)VstControl::kSlots || iv != (double)(int)iv) return err(404, "emplacement inconnu (0 à 3)");
+            double iv = 0; if (!parseDouble(rest, iv) || iv < 0 || iv >= (double)VstControl::kSlots || iv != (double)(int)iv) return err(404, TR("emplacement inconnu (0 à 3)", "unknown slot (0 to 3)"));
             const int slot = (int)iv;
-            if (action == "params") { if (r.method != "GET") return err(405, "GET seulement"); std::string e; const std::string j = v.paramsJson(slot, e); if (!e.empty()) return err(400, e); return {200, j}; }
+            if (action == "params") { if (r.method != "GET") return err(405, TR("GET seulement", "GET only")); std::string e; const std::string j = v.paramsJson(slot, e); if (!e.empty()) return err(400, e); return {200, j}; }
             if (action == "param") {
-                if (r.method != "POST") return err(405, "POST seulement");
+                if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
                 double idv = 0, val = 0;
                 if (!r.query.count("id") || !parseDouble(r.query.at("id"), idv) || idv < 0 || idv > 4294967294.0 || idv != (double)(unsigned long long)idv) return err(400, "id invalide");
-                if (!r.query.count("v") || !parseDouble(r.query.at("v"), val)) return err(400, "v invalide (0 à 1)");
+                if (!r.query.count("v") || !parseDouble(r.query.at("v"), val)) return err(400, TR("v invalide (0 à 1)", "invalid v (0 to 1)"));
                 const std::string e = v.setParam(slot, (unsigned)idv, std::min(1.0, std::max(0.0, val))); if (!e.empty()) return err(400, e); return {200, v.stateJson()};
             }
             if (action == "editor") {
-                if (r.method != "POST") return err(405, "POST seulement");
-                int o = 0; const int f = flag("open", o); if (f != 1 || o == 2) return err(400, "open invalide (1 ou 0)");
+                if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+                int o = 0; const int f = flag("open", o); if (f != 1 || o == 2) return err(400, TR("open invalide (1 ou 0)", "invalid open (1 or 0)"));
                 const std::string e = v.editor(slot, o == 1); if (!e.empty()) return err(400, e); return {200, v.stateJson()};
             }
-            if (!action.empty()) return err(404, "route inconnue");
-            if (r.method != "POST") return err(405, "POST seulement");
+            if (!action.empty()) return err(404, TR("route inconnue", "unknown route"));
+            if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
             // tout vérifier d'abord
             int on = -1, head = -1; int f1 = flag("on", on), f2 = flag("head", head);
-            if (f1 < 0) return err(400, "on invalide (1, 0 ou toggle)");
-            if (f2 < 0) return err(400, "head invalide (1, 0 ou toggle)");
+            if (f1 < 0) return err(400, TR("on invalide (1, 0 ou toggle)", "invalid on (1, 0 or toggle)"));
+            if (f2 < 0) return err(400, TR("head invalide (1, 0 ou toggle)", "invalid head (1, 0 or toggle)"));
             std::string path, effName; int effect = 0; const bool hasPath = r.query.count("path"), clear = r.query.count("clear"), retry = r.query.count("retry");
-            if (clear && r.query.at("clear") != "1") return err(400, "clear invalide (1)");
-            if (retry && r.query.at("retry") != "1") return err(400, "retry invalide (1)");
+            if (clear && r.query.at("clear") != "1") return err(400, TR("clear invalide (1)", "invalid clear (1)"));
+            if (retry && r.query.at("retry") != "1") return err(400, TR("retry invalide (1)", "invalid retry (1)"));
             if (hasPath) {
-                path = r.query.at("path"); if (!okPath(path)) return err(400, "path invalide");
-                if (r.query.count("effect")) { double d = 0; if (!parseDouble(r.query.at("effect"), d) || d < 0 || d > 999 || d != (double)(int)d) return err(400, "effect invalide"); effect = (int)d; }
-                if (r.query.count("effect_name")) { effName = r.query.at("effect_name"); if (!validName(effName)) return err(400, "effect_name invalide"); }
+                path = r.query.at("path"); if (!okPath(path)) return err(400, TR("path invalide", "invalid path"));
+                if (r.query.count("effect")) { double d = 0; if (!parseDouble(r.query.at("effect"), d) || d < 0 || d > 999 || d != (double)(int)d) return err(400, TR("effect invalide", "invalid effect")); effect = (int)d; }
+                if (r.query.count("effect_name")) { effName = r.query.at("effect_name"); if (!validName(effName)) return err(400, TR("effect_name invalide", "invalid effect_name")); }
             }
-            if (!hasPath && !clear && !retry && f1 == 0 && f2 == 0) return err(400, "rien à faire (path, clear, retry, on ou head)");
-            if ((hasPath ? 1 : 0) + (clear ? 1 : 0) + (retry ? 1 : 0) > 1) return err(400, "une seule action à la fois : path, clear ou retry");
+            if (!hasPath && !clear && !retry && f1 == 0 && f2 == 0) return err(400, TR("rien à faire (path, clear, retry, on ou head)", "nothing to do (path, clear, retry, on or head)"));
+            if ((hasPath ? 1 : 0) + (clear ? 1 : 0) + (retry ? 1 : 0) > 1) return err(400, TR("une seule action à la fois : path, clear ou retry", "one action at a time: path, clear or retry"));
             std::string e;
             if (clear) e = v.clear(slot); else if (retry) e = v.retry(slot); else if (hasPath) e = v.load(slot, path, effect, effName);
             if (e.empty() && f1 == 1) e = v.setOn(slot, on);
@@ -366,24 +369,24 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
             if (!e.empty()) return err(400, e);
             return {200, v.stateJson()};
         }
-        return err(404, "route inconnue");
+        return err(404, TR("route inconnue", "unknown route"));
     }
     // ajout automatique : GET /v1/auto_add   POST /v1/auto_add?on=1|0|toggle&forget=firefox.exe|all   (tout est vérifié avant de changer quoi que ce soit)
     if (r.path == "/v1/auto_add") {
-        if (!dir || !dir->autoAdd) return err(404, "ajout automatique non disponible");
+        if (!dir || !dir->autoAdd) return err(404, TR("ajout automatique non disponible", "auto-add not available"));
         AutoAdd& a = *dir->autoAdd;
         if (r.method == "GET") return {200, autoAddJson(a)};
-        if (r.method != "POST") return err(405, "GET ou POST seulement");
+        if (r.method != "POST") return err(405, TR("GET ou POST seulement", "GET or POST only"));
         int newOn = -1;
         if (r.query.count("on")) {
             const std::string& v = r.query.at("on");
-            if (v == "1" || v == "true") newOn = 1; else if (v == "0" || v == "false") newOn = 0; else if (v == "toggle") newOn = a.on ? 0 : 1; else return err(400, "on invalide (1, 0 ou toggle)");
+            if (v == "1" || v == "true") newOn = 1; else if (v == "0" || v == "false") newOn = 0; else if (v == "toggle") newOn = a.on ? 0 : 1; else return err(400, TR("on invalide (1, 0 ou toggle)", "invalid on (1, 0 or toggle)"));
         }
         std::string forget;
         if (r.query.count("forget")) {
             forget = lowerAscii(trimSpaces(r.query.at("forget")));
-            if (forget.empty() || !validName(forget)) return err(400, "forget invalide");
-            if (forget != "all" && !a.ignored.count(forget)) return err(404, "ce programme n'est pas dans la liste des ignorés");
+            if (forget.empty() || !validName(forget)) return err(400, TR("forget invalide", "invalid forget"));
+            if (forget != "all" && !a.ignored.count(forget)) return err(404, TR("ce programme n'est pas dans la liste des ignorés", "this program is not in the ignored list"));
         }
         if (newOn >= 0) { a.on = newOn == 1; if (!a.on) a.limit = false; }
         if (forget == "all") a.ignored.clear(); else if (!forget.empty()) a.ignored.erase(forget);
@@ -392,36 +395,36 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
     // pistes en attente (applications présentes à la fermeture, pas encore revenues) : POST /v1/waiting/forget?name=Spotify.exe
     // fenêtre de l'interface : POST /v1/window/maximize (appelé par la page quand l'animation d'ouverture est finie)
     if (r.path == "/v1/window/maximize") {
-        if (r.method != "POST") return err(405, "POST seulement");
-        if (!dir || !dir->windowMaximize) return err(404, "fenêtre non disponible");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!dir || !dir->windowMaximize) return err(404, TR("fenêtre non disponible", "window not available"));
         return {200, std::string("{\"ok\":") + (dir->windowMaximize() ? "true" : "false") + "}"};
     }
     if (r.path == "/v1/waiting/forget") {
-        if (r.method != "POST") return err(405, "POST seulement");
-        if (!dir || !dir->forgetWaiting || !dir->waitingApps) return err(404, "mémoire des pistes non disponible");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!dir || !dir->forgetWaiting || !dir->waitingApps) return err(404, TR("mémoire des pistes non disponible", "track memory not available"));
         const std::string nm = r.query.count("name") ? r.query.at("name") : "";
-        if (nm.empty() || !validName(nm)) return err(400, "name invalide");
-        if (!dir->forgetWaiting(nm)) return err(404, "cette piste n'est pas en attente");
+        if (nm.empty() || !validName(nm)) return err(400, TR("name invalide", "invalid name"));
+        if (!dir->forgetWaiting(nm)) return err(404, TR("cette piste n'est pas en attente", "this track is not waiting"));
         return {200, "{\"waiting\":" + waitingJson(dir->waitingApps()) + "}"};
     }
     if (r.path == "/v1/sources/add") {
-        if (r.method != "POST") return err(405, "POST seulement");
-        if (!dir || !dir->add) return err(404, "ajout de source non disponible");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!dir || !dir->add) return err(404, TR("ajout de source non disponible", "adding sources is not available"));
         const std::string kind = r.query.count("kind") ? r.query.at("kind") : "", key = r.query.count("key") ? r.query.at("key") : "", name = r.query.count("name") ? r.query.at("name") : "";
-        if (kind != "device" && kind != "app") return err(400, "kind doit valoir device ou app");
+        if (kind != "device" && kind != "app") return err(400, TR("kind doit valoir device ou app", "kind must be device or app"));
         auto clean = [](const std::string& t) { for (unsigned char ch : t) if (ch < 0x20 || ch == 0x7f) return false; return true; };
-        if (key.empty() || key.size() > 300 || !clean(key)) return err(400, "key invalide");
-        if (!validName(name)) return err(400, "name invalide (64 caractères au plus, sans caractère de contrôle)");
+        if (key.empty() || key.size() > 300 || !clean(key)) return err(400, TR("key invalide", "invalid key"));
+        if (!validName(name)) return err(400, TR("name invalide (64 caractères au plus, sans caractère de contrôle)", "invalid name (64 characters max, no control characters)"));
         if (kind == "app") {
             double pid = 0;
-            if (key.size() > 9 || key.find_first_not_of("0123456789") != std::string::npos || !parseDouble(key, pid) || pid <= 4) return err(400, "numéro de processus invalide");
+            if (key.size() > 9 || key.find_first_not_of("0123456789") != std::string::npos || !parseDouble(key, pid) || pid <= 4) return err(400, TR("numéro de processus invalide", "invalid process number"));
         }
         size_t alive = 0; for (size_t i = 0; i < srcs.size(); ++i) if (srcs[i].removable && !gone(i)) ++alive;
-        if (alive >= dir->maxAdded) return err(400, "trop de sources ajoutées (maximum " + std::to_string(dir->maxAdded) + ") : retire-en une d'abord");
+        if (alive >= dir->maxAdded) return err(400, TR("trop de sources ajoutées (maximum ", "too many sources added (maximum ") + std::to_string(dir->maxAdded) + TR(") : retire-en une d'abord", "): remove one first"));
         const size_t before = srcs.size();
         const std::string e = dir->add(kind, key, name);
         if (!e.empty()) return err(400, e);
-        if (srcs.size() != before + 1) return err(500, "ajout incohérent");
+        if (srcs.size() != before + 1) return err(500, TR("ajout incohérent", "inconsistent add"));
         if (kind == "app" && dir->autoAdd && dir->apps) for (const Candidate& c : dir->apps()) if (c.key == key) dir->autoAdd->ignored.erase(lowerAscii(c.name));   // tu l'as ajoutée toi-même : elle n'est plus « ignorée »
         return {200, sourceJson(srcs.size() - 1, srcs.back())};
     }
@@ -430,16 +433,16 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         const std::string sf = suf;
         if (r.path.rfind("/v1/sources/", 0) != 0 || r.path.size() <= 12 + sf.size() || !endsWith(r.path, sf)) continue;
         const bool rename = sf == "/rename";
-        if (r.method != (rename ? "POST" : "GET")) return err(405, rename ? "POST seulement" : "GET seulement");
+        if (r.method != (rename ? "POST" : "GET")) return err(405, rename ? TR("POST seulement", "POST only") : TR("GET seulement", "GET only"));
         size_t id = 0;
-        if (!sourceId(r.path.substr(12, r.path.size() - 12 - sf.size()), srcs.size(), id) || gone(id)) return err(404, "source inconnue");
+        if (!sourceId(r.path.substr(12, r.path.size() - 12 - sf.size()), srcs.size(), id) || gone(id)) return err(404, TR("source inconnue", "unknown source"));
         if (!rename) {
             const std::string ic = srcs[id].icon ? srcs[id].icon() : "";
-            if (ic.empty()) return err(404, "pas d'icône");
+            if (ic.empty()) return err(404, TR("pas d'icône", "no icon"));
             return {200, "{\"icon\":\"" + http::jsonEscape(ic) + "\"}"};
         }
         const std::string nm = trimSpaces(r.query.count("name") ? r.query.at("name") : "");
-        if (nm.empty() || !validName(nm)) return err(400, "nom invalide (1 à 64 caractères, sans caractère de contrôle)");
+        if (nm.empty() || !validName(nm)) return err(400, TR("nom invalide (1 à 64 caractères, sans caractère de contrôle)", "invalid name (1 to 64 characters, no control characters)"));
         if (srcs[id].origName.empty()) srcs[id].origName = srcs[id].name;
         srcs[id].name = nm;
         return {200, sourceJson(id, srcs[id])};
@@ -447,25 +450,25 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
     // POST /v1/sources/{id}/switch?key=PROCESSUS : une application qui joue sur un autre processus de son programme (clé donnée par « other » dans /v1/state)
     const std::string swSuffix = "/switch";
     if (r.path.rfind("/v1/sources/", 0) == 0 && r.path.size() > 12 + swSuffix.size() && r.path.compare(r.path.size() - swSuffix.size(), swSuffix.size(), swSuffix) == 0) {
-        if (r.method != "POST") return err(405, "POST seulement");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
         size_t id = 0;
-        if (!sourceId(r.path.substr(12, r.path.size() - 12 - swSuffix.size()), srcs.size(), id) || gone(id)) return err(404, "source inconnue");
-        if (!srcs[id].removable || srcs[id].kind != "app") return err(400, "seule une application peut changer de processus");
-        if (!r.query.count("key")) return err(400, "key manquant");
+        if (!sourceId(r.path.substr(12, r.path.size() - 12 - swSuffix.size()), srcs.size(), id) || gone(id)) return err(404, TR("source inconnue", "unknown source"));
+        if (!srcs[id].removable || srcs[id].kind != "app") return err(400, TR("seule une application peut changer de processus", "only an app can change process"));
+        if (!r.query.count("key")) return err(400, TR("key manquant", "missing key"));
         const std::string k = r.query.at("key");
-        if (k.empty() || k.size() > 10 || k.find_first_not_of("0123456789") != std::string::npos) return err(400, "key invalide : un numéro de processus");
-        if (!dir || !dir->retarget) return err(404, "changement de processus non disponible");
+        if (k.empty() || k.size() > 10 || k.find_first_not_of("0123456789") != std::string::npos) return err(400, TR("key invalide : un numéro de processus", "invalid key: a process number"));
+        if (!dir || !dir->retarget) return err(404, TR("changement de processus non disponible", "changing process is not available"));
         const std::string e = dir->retarget(id, k);
         if (!e.empty()) return err(400, e);
         return {200, sourceJson(id, srcs[id])};
     }
     const std::string rmSuffix = "/remove";
     if (r.path.rfind("/v1/sources/", 0) == 0 && r.path.size() > 12 + rmSuffix.size() && r.path.compare(r.path.size() - rmSuffix.size(), rmSuffix.size(), rmSuffix) == 0) {
-        if (r.method != "POST") return err(405, "POST seulement");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
         size_t id = 0;
-        if (!sourceId(r.path.substr(12, r.path.size() - 12 - rmSuffix.size()), srcs.size(), id) || gone(id)) return err(404, "source inconnue");
-        if (!srcs[id].removable) return err(400, "cette source ne peut pas être retirée");
-        if (!dir || !dir->remove) return err(404, "retrait non disponible");
+        if (!sourceId(r.path.substr(12, r.path.size() - 12 - rmSuffix.size()), srcs.size(), id) || gone(id)) return err(404, TR("source inconnue", "unknown source"));
+        if (!srcs[id].removable) return err(400, TR("cette source ne peut pas être retirée", "this source cannot be removed"));
+        if (!dir || !dir->remove) return err(404, TR("retrait non disponible", "removal not available"));
         const std::string e = dir->remove(id);
         if (!e.empty()) return err(400, e);
         if (dir->autoAdd && srcs[id].kind == "app" && dir->autoAdd->ignored.size() < AutoAdd::kMaxIgnored)   // retirée à la main : l'ajout automatique ne la rajoute pas tout de suite (elle joue encore !)
@@ -474,7 +477,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
     }
 
     if (r.path == "/v1/state") {
-        if (r.method != "GET") return err(405, "GET seulement");
+        if (r.method != "GET") return err(405, TR("GET seulement", "GET only"));
         std::string b = "{\"sources\":[";
         { bool first = true; for (size_t i = 0; i < srcs.size(); ++i) { if (gone(i)) continue; b += (first ? "" : ",") + sourceJson(i, srcs[i]); first = false; } }
         b += "],\"written_peak\":{\"head\":" + num(outHead) + ",\"stream\":" + num(outStream) + ",\"obs\":" + num(master ? master->obsPeak.load() : 0.0) + "}" + (master ? ",\"master\":" + masterJson(*master) + ",\"load\":{\"head_pct\":" + num(master->loadHeadPct.load()) + ",\"stream_pct\":" + num(master->loadStreamPct.load()) + ",\"process_pct\":" + num(master->loadProcessPct.load()) + ",\"catchups\":" + std::to_string(master->catchups.load()) + "},\"audio_health\":" + audioHealthJson(*master) + ",\"drift\":" + driftJson(srcs, gone) : std::string()) + (dir && dir->autoAdd ? ",\"auto_add\":" + autoAddJson(*dir->autoAdd) : std::string()) + (dir && dir->waitingApps ? ",\"waiting\":" + waitingJson(dir->waitingApps()) : std::string()) + (dir && dir->vst ? ",\"vst\":" + dir->vst->stateJson() : std::string()) + (dir && !dir->streamName.empty() ? ",\"routing\":" + routingJson(*dir) : std::string()) + (dir && dir->appConfig ? ",\"app_mode\":true" : std::string()) + "}";
@@ -482,15 +485,15 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
     }
     const std::string prefix = "/v1/sources/", suffix = "/sends";
     if (r.path.rfind(prefix, 0) == 0 && r.path.size() > prefix.size() + suffix.size() && r.path.compare(r.path.size() - suffix.size(), suffix.size(), suffix) == 0) {
-        if (r.method != "POST") return err(405, "POST seulement");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
         const std::string idStr = r.path.substr(prefix.size(), r.path.size() - prefix.size() - suffix.size());
-        double idv = 0; if (!parseDouble(idStr, idv) || idv < 0 || idv >= (double)srcs.size() || idv != (double)(size_t)idv || gone((size_t)idv)) return err(404, "source inconnue");
+        double idv = 0; if (!parseDouble(idStr, idv) || idv < 0 || idv >= (double)srcs.size() || idv != (double)(size_t)idv || gone((size_t)idv)) return err(404, TR("source inconnue", "unknown source"));
         Source& s = srcs[(size_t)idv];
         // on vérifie TOUT avant de modifier quoi que ce soit : une requête invalide ne change rien
         double hd = 0, sd = 0; const bool hasH = r.query.count("head_db"), hasS = r.query.count("stream_db");
         if (hasH && !parseDouble(r.query.at("head_db"), hd)) return err(400, "head_db invalide");
         if (hasS && !parseDouble(r.query.at("stream_db"), sd)) return err(400, "stream_db invalide");
-        for (const char* k : {"head_mute", "stream_mute", "solo", "to_stream", "to_obs"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + " invalide (1, 0 ou toggle)"); }
+        for (const char* k : {"head_mute", "stream_mute", "solo", "to_stream", "to_obs"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + TR(" invalide (1, 0 ou toggle)", " invalid (1, 0 or toggle)")); }
         if (hasH) s.sends->headDb = StripSends::clampDb(static_cast<float>(hd));
         if (hasS) s.sends->streamDb = StripSends::clampDb(static_cast<float>(sd));
         if (r.query.count("head_mute")) applyMute(r.query.at("head_mute"), s.sends->headMute);
@@ -504,11 +507,11 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
     // effets d'une source : /v1/sources/{id}/fx?gate_on=1&gate_threshold_db=-45&fx_marker=auto ...
     const std::string fxSuffix = "/fx";
     if (r.path.rfind(prefix, 0) == 0 && r.path.size() > prefix.size() + fxSuffix.size() && r.path.compare(r.path.size() - fxSuffix.size(), fxSuffix.size(), fxSuffix) == 0) {
-        if (r.method != "POST") return err(405, "POST seulement");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
         size_t id = 0;
-        if (!sourceId(r.path.substr(prefix.size(), r.path.size() - prefix.size() - fxSuffix.size()), srcs.size(), id) || gone(id)) return err(404, "source inconnue");
+        if (!sourceId(r.path.substr(prefix.size(), r.path.size() - prefix.size() - fxSuffix.size()), srcs.size(), id) || gone(id)) return err(404, TR("source inconnue", "unknown source"));
         FxParams* fx = srcs[id].fx;
-        if (!fx) return err(404, "cette source n'a pas d'effets");
+        if (!fx) return err(404, TR("cette source n'a pas d'effets", "this source has no effects"));
         // tout est vérifié AVANT d'appliquer quoi que ce soit
         std::vector<std::pair<NumSpec, float>> nums; std::vector<std::pair<BoolSpec, std::string>> bools; int marker = 0; bool setMarker = false;
         for (const auto& n : fxNums(*fx)) if (r.query.count(n.name)) {
@@ -517,14 +520,14 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         }
         for (const auto& b : fxBools(*fx)) if (r.query.count(b.name)) {
             const std::string& v = r.query.at(b.name);
-            if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(b.name) + " invalide (1, 0 ou toggle)");
+            if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(b.name) + TR(" invalide (1, 0 ou toggle)", " invalid (1, 0 or toggle)"));
             bools.push_back({b, v});
         }
         if (r.query.count("fx_marker")) {
             const std::string& v = r.query.at("fx_marker"); double d = 0;
             if (v == "auto") marker = -1;
             else if (parseDouble(v, d) && d >= 0 && d <= kFxCount && d == (double)(int)d) marker = (int)d;
-            else return err(400, "fx_marker invalide (auto ou 0 à 3)");
+            else return err(400, TR("fx_marker invalide (auto ou 0 à 3)", "invalid fx_marker (auto or 0 to 3)"));
             setMarker = true;
         }
         for (auto& p : nums) p.first.v->store(p.second);
@@ -535,11 +538,11 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
     // égaliseur d'une piste : /v1/sources/{id}/teq?teq_on=1&teq_b1_db=6&teq_b1_hz=90 ...  (tout est vérifié avant d'appliquer, comme /fx)
     const std::string teqSuffix = "/teq";
     if (r.path.rfind(prefix, 0) == 0 && r.path.size() > prefix.size() + teqSuffix.size() && r.path.compare(r.path.size() - teqSuffix.size(), teqSuffix.size(), teqSuffix) == 0) {
-        if (r.method != "POST") return err(405, "POST seulement");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
         size_t id = 0;
-        if (!sourceId(r.path.substr(prefix.size(), r.path.size() - prefix.size() - teqSuffix.size()), srcs.size(), id) || gone(id)) return err(404, "source inconnue");
+        if (!sourceId(r.path.substr(prefix.size(), r.path.size() - prefix.size() - teqSuffix.size()), srcs.size(), id) || gone(id)) return err(404, TR("source inconnue", "unknown source"));
         TrackEqParams* t = srcs[id].teq;
-        if (!t) return err(404, "cette source n'a pas d'égaliseur");
+        if (!t) return err(404, TR("cette source n'a pas d'égaliseur", "this source has no equalizer"));
         std::vector<std::pair<NumSpec, float>> nums; std::vector<std::pair<BoolSpec, std::string>> bools;
         for (const auto& n : teqNums(*t)) if (r.query.count(n.name)) {
             double v = 0; if (!parseDouble(r.query.at(n.name), v)) return err(400, std::string(n.name) + " invalide");
@@ -547,7 +550,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         }
         for (const auto& b : teqBools(*t)) if (r.query.count(b.name)) {
             const std::string& v = r.query.at(b.name);
-            if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(b.name) + " invalide (1, 0 ou toggle)");
+            if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(b.name) + TR(" invalide (1, 0 ou toggle)", " invalid (1, 0 or toggle)"));
             bools.push_back({b, v});
         }
         for (auto& p : nums) p.first.v->store(p.second);
@@ -557,58 +560,67 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
     // redémarrage LÉGER de l'audio (sans relancer le programme) : les flux audio sont fermés puis rouverts, le programme, la page et le jeton restent.
     // POST /v1/audio/restart lance (la réponse arrive tout de suite) ; GET /v1/audio/restart donne l'état.
     if (r.path == "/v1/audio/restart") {
-        if (!dir || !dir->restartAudio || !dir->audioRestartStatus) return err(404, "redémarrage léger non disponible dans ce moteur");
+        if (!dir || !dir->restartAudio || !dir->audioRestartStatus) return err(404, TR("redémarrage léger non disponible dans ce moteur", "light restart is not available in this engine"));
         if (r.method == "GET") return {200, dir->audioRestartStatus()};
-        if (r.method != "POST") return err(405, "GET ou POST seulement");
+        if (r.method != "POST") return err(405, TR("GET ou POST seulement", "GET or POST only"));
         dir->restartAudio();
         return {200, "{\"restarting\":true,\"mode\":\"audio\"}"};
     }
     // redémarrage du moteur (même effet que fermer puis relancer à la main : flux audio, priorités et mémoires tout neufs ; réglages et pistes retrouvés) : POST /v1/engine/restart
     if (r.path == "/v1/engine/restart") {
-        if (r.method != "POST") return err(405, "POST seulement");
-        if (!dir || !dir->restartEngine) return err(404, "redémarrage non disponible dans ce moteur");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!dir || !dir->restartEngine) return err(404, TR("redémarrage non disponible dans ce moteur", "restart is not available in this engine"));
         dir->restartEngine();
         return {200, "{\"restarting\":true}"};
     }
     // arrêt complet de Soriq (bouton « Quitter Soriq » de la page, comme dans le menu de la zone de notification) : POST /v1/engine/quit
+    // langue de la page, des messages et du menu : POST /v1/settings/lang?v=fr|en
+    if (r.path == "/v1/settings/lang") {
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        const auto v = r.query.find("v");
+        if (v == r.query.end() || (v->second != "fr" && v->second != "en")) return err(400, TR("v doit valoir fr ou en", "v must be fr or en"));
+        lang::gEnglish = v->second == "en";
+        if (dir && dir->saveLanguage) dir->saveLanguage(v->second == "en");
+        return {200, std::string("{\"lang\":\"") + v->second + "\"}"};
+    }
     if (r.path == "/v1/engine/quit") {
-        if (r.method != "POST") return err(405, "POST seulement");
-        if (!dir || !dir->quitEngine) return err(404, "arrêt non disponible dans ce moteur");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!dir || !dir->quitEngine) return err(404, TR("arrêt non disponible dans ce moteur", "quit is not available in this engine"));
         dir->quitEngine();
         return {200, "{\"quitting\":true}"};
     }
     // réglages de démarrage (soriq.ini) : GET /v1/app/config ; POST /v1/app/config?micro=…&casque=…&stream=…&port=…&auto_open=0|1&autostart=0|1 (les changements de périphérique ou de port prennent effet au redémarrage du moteur)
     if (r.path == "/v1/app/config") {
-        if (!dir || !dir->appConfig) return err(404, "réglages de démarrage non disponibles dans ce moteur");
+        if (!dir || !dir->appConfig) return err(404, TR("réglages de démarrage non disponibles dans ce moteur", "startup settings are not available in this engine"));
         if (r.method == "GET") return {200, dir->appConfig()};
-        if (r.method != "POST") return err(405, "GET ou POST seulement");
-        if (!dir->appConfigSet) return err(404, "réglages de démarrage non modifiables");
+        if (r.method != "POST") return err(405, TR("GET ou POST seulement", "GET or POST only"));
+        if (!dir->appConfigSet) return err(404, TR("réglages de démarrage non modifiables", "startup settings cannot be changed"));
         const std::string e = dir->appConfigSet(r.query);
         if (!e.empty()) return err(400, e);
         return {200, dir->appConfig()};
     }
     // remise à zéro des compteurs de santé audio (bouton de la page) : POST /v1/audio_health/reset
     if (r.path == "/v1/audio_health/reset") {
-        if (r.method != "POST") return err(405, "POST seulement");
-        if (!master) return err(404, "pas de réglages généraux");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!master) return err(404, TR("pas de réglages généraux", "no general settings"));
         master->healthHead.resetCounters(); master->healthStream.resetCounters(); master->catchups = 0;
         return {200, audioHealthJson(*master)};
     }
     // limiteur et volume général des sorties : /v1/master?limiter_on=1&limiter_ceiling_db=-1&out_head_db=0&out_stream_db=0
     if (r.path == "/v1/master") {
-        if (r.method != "POST") return err(405, "POST seulement");
-        if (!master) return err(404, "pas de réglages généraux");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!master) return err(404, TR("pas de réglages généraux", "no general settings"));
         double c = 0, oh = 0, os = 0, oo = 0; const bool hasC = r.query.count("limiter_ceiling_db"), hasOH = r.query.count("out_head_db"), hasOS = r.query.count("out_stream_db"), hasOO = r.query.count("out_obs_db");
         if (hasC && !parseDouble(r.query.at("limiter_ceiling_db"), c)) return err(400, "limiter_ceiling_db invalide");
         if (hasOH && !parseDouble(r.query.at("out_head_db"), oh)) return err(400, "out_head_db invalide");
         if (hasOS && !parseDouble(r.query.at("out_stream_db"), os)) return err(400, "out_stream_db invalide");
         if (hasOO && !parseDouble(r.query.at("out_obs_db"), oo)) return err(400, "out_obs_db invalide");
-        if (r.query.count("limiter_on")) { const std::string& v = r.query.at("limiter_on"); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, "limiter_on invalide (1, 0 ou toggle)"); }
+        if (r.query.count("limiter_on")) { const std::string& v = r.query.at("limiter_on"); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, TR("limiter_on invalide (1, 0 ou toggle)", "invalid limiter_on (1, 0 or toggle)")); }
         double hbd = 0, hbh = 0, hlp = 0; const bool hasHbd = r.query.count("head_bass_db"), hasHbh = r.query.count("head_bass_hz"), hasHlp = r.query.count("head_level_pct");
         if (hasHbd && !parseDouble(r.query.at("head_bass_db"), hbd)) return err(400, "head_bass_db invalide");
         if (hasHbh && !parseDouble(r.query.at("head_bass_hz"), hbh)) return err(400, "head_bass_hz invalide");
-        if (hasHlp && !parseDouble(r.query.at("head_level_pct"), hlp)) return err(400, "head_level_pct invalide");
-        for (const char* k : {"head_bass_on", "head_level_on"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + " invalide (1, 0 ou toggle)"); }
+        if (hasHlp && !parseDouble(r.query.at("head_level_pct"), hlp)) return err(400, TR("head_level_pct invalide", "invalid head_level_pct"));
+        for (const char* k : {"head_bass_on", "head_level_on"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + TR(" invalide (1, 0 ou toggle)", " invalid (1, 0 or toggle)")); }
         if (hasC) master->ceilingDb = static_cast<float>(std::clamp(c, -12.0, 0.0));
         if (hasOH) master->outHeadDb = static_cast<float>(std::clamp(oh, -60.0, 12.0));
         if (hasOS) master->outStreamDb = static_cast<float>(std::clamp(os, -60.0, 12.0));
@@ -624,7 +636,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
 
     // soundboard : GET /v1/pads ; POST /v1/pads/{id}/play?mode=restart|toggle|ignore ; /stop ; /settings?gain_db=&to_head=&to_stream=&to_obs=&loop= ; POST /v1/pads/{id}/rename?name= ; /remove ; POST /v1/pads/upload?name= (corps = WAV) ; POST /v1/pads/stop_all
     if (r.path == "/v1/pads") {
-        if (r.method != "GET") return err(405, "GET seulement");
+        if (r.method != "GET") return err(405, TR("GET seulement", "GET only"));
         std::string b = "{\"pads\":["; bool first = true;
         if (sb) for (size_t i = 0; i < sb->size(); ++i) if (sb->has(i)) { b += (first ? "" : ",") + padJson(i, sb->pad(i), sb->nameOf(i)); first = false; }
         b += "]";
@@ -633,15 +645,15 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         return {200, b + "}"};
     }
     if (r.path == "/v1/pads/stop_all") {
-        if (r.method != "POST") return err(405, "POST seulement");
-        if (!sb) return err(404, "pas de soundboard");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!sb) return err(404, TR("pas de soundboard", "no soundboard"));
         sb->stopAll();
         return {200, "{\"command\":\"stop_all\"}"};
     }
     if (r.path == "/v1/pads/upload") {                      // POST /v1/pads/upload?name=…  (corps = un fichier WAV) : ajoute un son à chaud
-        if (r.method != "POST") return err(405, "POST seulement");
-        if (!sb || !dir || dir->padsDir.empty()) return err(404, "pas de dossier de sons");
-        if (r.body.empty()) return err(400, "son manquant ou trop gros (40 Mo au plus)");
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!sb || !dir || dir->padsDir.empty()) return err(404, TR("pas de dossier de sons", "no sounds folder"));
+        if (r.body.empty()) return err(400, TR("son manquant ou trop gros (40 Mo au plus)", "sound missing or too large (40 MB max)"));
         const PadOp op = addPadFromWav(*sb, dir->padsDir, r.query.count("name") ? r.query.at("name") : "Son", r.body);
         if (!op.ok) return err(400, op.error);
         return {200, "{\"pad\":" + padJson(static_cast<size_t>(op.id), sb->pad(static_cast<size_t>(op.id)), op.name) + "}"};
@@ -650,15 +662,15 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
     if (r.path.rfind(padPrefix, 0) == 0) {
         const std::string rest = r.path.substr(padPrefix.size());
         const size_t slash = rest.find('/');
-        if (slash == std::string::npos) return err(404, "route inconnue");
+        if (slash == std::string::npos) return err(404, TR("route inconnue", "unknown route"));
         const std::string action = rest.substr(slash + 1);
-        if (action != "play" && action != "stop" && action != "settings" && action != "rename" && action != "remove") return err(404, "route inconnue");
-        if (r.method != "POST") return err(405, "POST seulement");
+        if (action != "play" && action != "stop" && action != "settings" && action != "rename" && action != "remove") return err(404, TR("route inconnue", "unknown route"));
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
         size_t id = 0;
-        if (!sb || !sourceId(rest.substr(0, slash), sb->size(), id) || !sb->has(id)) return err(404, "pad inconnu");
+        if (!sb || !sourceId(rest.substr(0, slash), sb->size(), id) || !sb->has(id)) return err(404, TR("pad inconnu", "unknown pad"));
         const std::string padsDir = dir ? dir->padsDir : std::string();
         if (action == "rename") {
-            if (!r.query.count("name")) return err(400, "name manquant");
+            if (!r.query.count("name")) return err(400, TR("name manquant", "missing name"));
             const PadOp op = renamePad(*sb, padsDir, id, r.query.at("name"));
             if (!op.ok) return err(400, op.error);
             return {200, "{\"pad\":" + padJson(id, sb->pad(id), op.name) + "}"};
@@ -672,7 +684,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         if (action == "settings") {
             double g = 0; const bool hasG = r.query.count("gain_db");
             if (hasG && !parseDouble(r.query.at("gain_db"), g)) return err(400, "gain_db invalide");
-            for (const char* k : {"to_head", "to_stream", "to_obs", "loop"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + " invalide (1, 0 ou toggle)"); }
+            for (const char* k : {"to_head", "to_stream", "to_obs", "loop"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + TR(" invalide (1, 0 ou toggle)", " invalid (1, 0 or toggle)")); }
             if (hasG) pad.gainDb = static_cast<float>(std::clamp(g, -90.0, 60.0));
             if (r.query.count("to_head")) applyMute(r.query.at("to_head"), pad.toHead);
             if (r.query.count("to_stream")) applyMute(r.query.at("to_stream"), pad.toStream);
@@ -683,7 +695,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         std::string cmd = action;
         if (action == "play") {
             const std::string mode = r.query.count("mode") ? r.query.at("mode") : "restart";
-            if (mode != "restart" && mode != "toggle" && mode != "ignore") return err(400, "mode invalide (restart, toggle ou ignore)");
+            if (mode != "restart" && mode != "toggle" && mode != "ignore") return err(400, TR("mode invalide (restart, toggle ou ignore)", "invalid mode (restart, toggle or ignore)"));
             const bool playing = pad.playing();
             if (mode == "toggle" && playing) { sb->stop(id); cmd = "stop"; }
             else if (mode == "ignore" && playing) cmd = "none";
@@ -691,7 +703,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         } else sb->stop(id);
         return {200, "{\"command\":\"" + cmd + "\",\"pad\":" + padJson(id, pad, sb->nameOf(id)) + "}"};
     }
-    return err(404, "route inconnue");
+    return err(404, TR("route inconnue", "unknown route"));
 }
 
 }  // namespace soriq::api

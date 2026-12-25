@@ -4,6 +4,7 @@
 // en-tête classique ou « extensible ». Les fichiers abîmés sont REFUSÉS avec un message (jamais de plantage).
 // Pas de MP3 / OGG ici (voir features.csv).
 #pragma once
+#include "lang.hpp"
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -30,7 +31,7 @@ inline WavResult fail(const std::string& m) { WavResult r; r.error = m; return r
 
 inline WavResult parseWav(const std::uint8_t* d, std::size_t size) {
     using namespace wavdetail;
-    if (!d || size < 12 || std::memcmp(d, "RIFF", 4) != 0 || std::memcmp(d + 8, "WAVE", 4) != 0) return fail("ce n'est pas un fichier WAV");
+    if (!d || size < 12 || std::memcmp(d, "RIFF", 4) != 0 || std::memcmp(d + 8, "WAVE", 4) != 0) return fail(TR("ce n'est pas un fichier WAV", "this is not a WAV file"));
     int tag = 0, ch = 0, bits = 0, block = 0; std::uint32_t rate = 0; bool haveFmt = false;
     const std::uint8_t* data = nullptr; std::size_t dataLen = 0;
     std::size_t pos = 12;
@@ -39,10 +40,10 @@ inline WavResult parseWav(const std::uint8_t* d, std::size_t size) {
         const std::size_t body = pos + 8;
         const std::size_t avail = size - body;
         if (std::memcmp(c, "fmt ", 4) == 0) {
-            if (len < 16 || avail < 16) return fail("bloc fmt trop court");
+            if (len < 16 || avail < 16) return fail(TR("bloc fmt trop court", "fmt chunk too short"));
             tag = u16(d + body); ch = u16(d + body + 2); rate = u32(d + body + 4); block = u16(d + body + 12); bits = u16(d + body + 14);
             if (tag == 0xFFFE) {                                   // « extensible » : le vrai format est dans le sous-type
-                if (len < 40 || avail < 40) return fail("bloc fmt extensible trop court");
+                if (len < 40 || avail < 40) return fail(TR("bloc fmt extensible trop court", "extensible fmt chunk too short"));
                 tag = u16(d + body + 24);
             }
             haveFmt = true;
@@ -54,19 +55,19 @@ inline WavResult parseWav(const std::uint8_t* d, std::size_t size) {
         if (step > avail) break;
         pos = body + step;
     }
-    if (!haveFmt) return fail("bloc fmt absent");
-    if (!data) return fail("bloc data absent");
-    if (ch < 1 || ch > 8) return fail("nombre de canaux non géré (1 à 8)");
-    if (rate < 8000 || rate > 384000) return fail("fréquence d'échantillonnage non gérée");
+    if (!haveFmt) return fail(TR("bloc fmt absent", "missing fmt chunk"));
+    if (!data) return fail(TR("bloc data absent", "missing data chunk"));
+    if (ch < 1 || ch > 8) return fail(TR("nombre de canaux non géré (1 à 8)", "unsupported number of channels (1 to 8)"));
+    if (rate < 8000 || rate > 384000) return fail(TR("fréquence d'échantillonnage non gérée", "unsupported sample rate"));
     const bool isFloat = tag == 3, isPcm = tag == 1;
-    if (!isFloat && !isPcm) return fail("format non géré (seuls PCM et flottant sont lus ; MP3 et compressés non)");
-    if (isPcm && bits != 8 && bits != 16 && bits != 24 && bits != 32) return fail("PCM : profondeur non gérée");
-    if (isFloat && bits != 32 && bits != 64) return fail("flottant : profondeur non gérée");
+    if (!isFloat && !isPcm) return fail(TR("format non géré (seuls PCM et flottant sont lus ; MP3 et compressés non)", "unsupported format (only PCM and float are read; MP3 and compressed formats are not)"));
+    if (isPcm && bits != 8 && bits != 16 && bits != 24 && bits != 32) return fail(TR("PCM : profondeur non gérée", "PCM: unsupported bit depth"));
+    if (isFloat && bits != 32 && bits != 64) return fail(TR("flottant : profondeur non gérée", "float: unsupported bit depth"));
     const int bytes = bits / 8;
-    if (block != ch * bytes) return fail("bloc fmt incohérent");
+    if (block != ch * bytes) return fail(TR("bloc fmt incohérent", "inconsistent fmt chunk"));
     const std::size_t frames = dataLen / static_cast<std::size_t>(block);
-    if (frames == 0) return fail("aucun échantillon");
-    if (frames > kWavMaxSeconds * rate) return fail("fichier trop long (5 minutes au maximum)");
+    if (frames == 0) return fail(TR("aucun échantillon", "no samples"));
+    if (frames > kWavMaxSeconds * rate) return fail(TR("fichier trop long (5 minutes au maximum)", "file too long (5 minutes maximum)"));
 
     WavResult r; r.sampleRate = static_cast<int>(rate); r.channels = ch; r.bits = bits; r.isFloat = isFloat;
     r.mono.resize(frames);
@@ -125,7 +126,7 @@ inline WavResult loadWavMono48k(const std::uint8_t* d, std::size_t size) {
     WavResult r = parseWav(d, size);
     if (!r.ok) return r;
     if (r.sampleRate != 48000) r.mono = resampleMono(r.mono, r.sampleRate, 48000);
-    if (r.mono.empty()) { r.ok = false; r.error = "fichier trop court"; }
+    if (r.mono.empty()) { r.ok = false; r.error = TR("fichier trop court", "file too short"); }
     return r;
 }
 

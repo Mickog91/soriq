@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fabrique les images de l'installeur (accueil/fin 164x314, bandeau 150x57) aux couleurs de Soriq.
-Usage : python3 make_art.py   (écrit welcome.bmp et header.bmp à côté du script ; nécessite Pillow et rsvg-convert)"""
+Usage : python3 make_art.py   (écrit welcome.bmp, welcome-en.bmp et header.bmp à côté du script ; nécessite Pillow et rsvg-convert)"""
 import io, os, subprocess
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -18,7 +18,7 @@ def logo(h):
 
 def font(path, px): return ImageFont.truetype(path, px)
 
-def welcome():
+def welcome(lines=('Chaque voix', 'à sa place.'), name='welcome.bmp'):
     W, H = 164 * S, 314 * S
     im = Image.new('RGB', (W, H), BG)
     # léger dégradé vertical vers le violet sombre
@@ -43,7 +43,7 @@ def welcome():
     t = 'Soriq'; tw = d.textlength(t, font=f)
     d.text(((W - tw) / 2, 124 * S), t, font=f, fill=TEXT)
     fs = font(FONT_R, 11 * S)
-    for i, line in enumerate(['Chaque voix', 'à sa place.']):
+    for i, line in enumerate(lines):
         lw = d.textlength(line, font=fs)
         d.text(((W - lw) / 2, (170 + i * 16) * S), line, font=fs, fill=MUTED)
     # fine barre rose → cyan en bas
@@ -51,7 +51,7 @@ def welcome():
         t = x / W
         c = tuple(int(PINK[i] + (CYAN[i] - PINK[i]) * t) for i in range(3))
         d.line([(x, H - 4 * S), (x, H)], fill=c)
-    im.resize((164, 314), Image.LANCZOS).save(os.path.join(HERE, 'welcome.bmp'))
+    im.resize((164, 314), Image.LANCZOS).save(os.path.join(HERE, name))
 
 def header():
     W, H = 150 * S, 57 * S
@@ -72,4 +72,4 @@ def header():
     im.resize((150, 57), Image.LANCZOS).save(os.path.join(HERE, 'header.bmp'))
 
 if __name__ == '__main__':
-    welcome(); header(); print('welcome.bmp et header.bmp écrits')
+    welcome(); welcome(('Every voice', 'in its place.'), 'welcome-en.bmp'); header(); print('welcome.bmp, welcome-en.bmp et header.bmp écrits')

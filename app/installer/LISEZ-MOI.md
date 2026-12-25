@@ -1,4 +1,4 @@
-# Soriq : installeur et mode application (v0.64)
+# Soriq : installeur et mode application (v0.65)
 
 > Chaque voix à sa place.
 > La console de mixage simple pour streamers : retour casque sans décalage, VST3 et soundboard.
@@ -9,12 +9,13 @@
 - Journal : `soriq.log`. Si le démarrage échoue, une boîte de dialogue affiche la fin du journal.
 - Icône de la zone de notification : Ouvrir Soriq / Redémarrer l'audio / Lancer avec Windows / Ouvrir le dossier / Quitter.
 - **Réglages dans la page** (v0.30) : onglet Audio (micro, sortie casque, sortie stream : liste Windows, « Enregistrer et redémarrer » écrit soriq.ini), Démarrage (lancer avec Windows, ouvrir la fenêtre, port, **Quitter Soriq**), Apparence (taille de la page, animations).
+- **Français et anglais** (v0.65) : clé `langue=fr` ou `langue=en` dans soriq.ini ; sans clé, français si Windows est en français, sinon anglais. L'interrupteur « English » de la page écrit cette clé. L'installeur suit la langue de Windows.
 - Une seule instance : relancer Soriq ré-ouvre la fenêtre.
 - `soriq_engine.exe app` fait la même chose avec une console visible (diagnostic). `soriq_engine.exe run …` reste inchangé.
 
 ## Construire
 ```
-sh installer/make_installer.sh /tmp      # compile Soriq.exe (GUI=1) puis Soriq-Setup-0.64.exe avec NSIS
+sh installer/make_installer.sh /tmp      # compile Soriq.exe (GUI=1) puis Soriq-Setup-0.65.exe avec NSIS
 ```
 Prérequis : mingw-w64 et `nsis`. Installation par utilisateur dans `%LOCALAPPDATA%\Programs\Soriq` (pas d'administrateur).
 

@@ -21,6 +21,8 @@ La console de mixage Windows pensée pour les streamers.
 
 </div>
 
+À partir de la version 0.65, l'application existe en français et en anglais (*also available in English*).
+
 Ton micro, ton jeu, Discord et ta musique vont chacun où il faut. Tu choisis ce que **tu** entends (Casque), ce que **Discord** entend (Vocal) et, si tu veux, ce que **ton stream** reçoit (Live).
 
 ## En images

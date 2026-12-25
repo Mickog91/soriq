@@ -7,6 +7,7 @@
 //   - process : fil audio, JAMAIS d'allocation sauf aux tout premiers appels (les files de paramètres) ;
 //   - setParam / getParam : n'importe quel fil (atomiques) ; process les lit au bloc suivant.
 #pragma once
+#include "lang.hpp"
 #if !defined(DEVELOPMENT) && !defined(RELEASE) && !defined(_DEBUG) && !defined(NDEBUG)
 #define RELEASE 1   // exigé par le SDK (fdebug.h) ; doit être le même partout : build_engine.sh le passe aussi en -DRELEASE=1
 #endif
@@ -95,32 +96,32 @@ public:
         m->path_ = utf8Path;
         const fs::path bin = binaryOf(pathFromUtf8(utf8Path));
         std::error_code ec;
-        if (!fs::exists(bin, ec)) { err = "fichier du plugin introuvable (" + bin.filename().string() + ")"; return nullptr; }
+        if (!fs::exists(bin, ec)) { err = TR("fichier du plugin introuvable (", "plugin file not found (") + bin.filename().string() + ")"; return nullptr; }
 #ifdef _WIN32
         m->lib_ = (void*)LoadLibraryExW(bin.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
         if (!m->lib_) {
             const DWORD e = GetLastError();
-            err = e == 193 ? "plugin d'une autre architecture (32 bits ?) : seuls les plugins 64 bits fonctionnent"
-                : e == 126 ? "il manque un fichier dont le plugin dépend (DLL introuvable) : réinstalle-le"
-                : e == 5   ? "accès refusé à ce plugin"
-                           : "impossible de charger le plugin (erreur Windows " + std::to_string((unsigned long)e) + ")";
+            err = e == 193 ? TR("plugin d'une autre architecture (32 bits ?) : seuls les plugins 64 bits fonctionnent", "plugin built for another architecture (32-bit?): only 64-bit plugins work")
+                : e == 126 ? TR("il manque un fichier dont le plugin dépend (DLL introuvable) : réinstalle-le", "a file the plugin depends on is missing (DLL not found): reinstall it")
+                : e == 5   ? TR("accès refusé à ce plugin", "access to this plugin is denied")
+                           : TR("impossible de charger le plugin (erreur Windows ", "cannot load the plugin (Windows error ") + std::to_string((unsigned long)e) + ")";
             return nullptr;
         }
         using InitFn = bool (*)(); using GetFn = S::IPluginFactory* (PLUGIN_API*)();
-        if (auto f = (InitFn)(void*)GetProcAddress((HMODULE)m->lib_, "InitDll")) { if (!f()) { err = "le plugin a refusé de démarrer"; return nullptr; } }
+        if (auto f = (InitFn)(void*)GetProcAddress((HMODULE)m->lib_, "InitDll")) { if (!f()) { err = TR("le plugin a refusé de démarrer", "the plugin refused to start"); return nullptr; } }
         m->exit_ = (void*)GetProcAddress((HMODULE)m->lib_, "ExitDll");
         auto get = (GetFn)(void*)GetProcAddress((HMODULE)m->lib_, "GetPluginFactory");
 #else
         m->lib_ = dlopen(bin.c_str(), RTLD_NOW | RTLD_LOCAL);
-        if (!m->lib_) { const char* de = dlerror(); err = std::string("impossible de charger le plugin : ") + (de ? de : "raison inconnue"); return nullptr; }
+        if (!m->lib_) { const char* de = dlerror(); err = std::string(TR("impossible de charger le plugin : ", "cannot load the plugin: ")) + (de ? de : TR("raison inconnue", "unknown reason")); return nullptr; }
         using InitFn = bool (*)(void*); using GetFn = S::IPluginFactory* (*)();
-        if (auto f = (InitFn)dlsym(m->lib_, "ModuleEntry")) { if (!f(m->lib_)) { err = "le plugin a refusé de démarrer"; return nullptr; } }
+        if (auto f = (InitFn)dlsym(m->lib_, "ModuleEntry")) { if (!f(m->lib_)) { err = TR("le plugin a refusé de démarrer", "the plugin refused to start"); return nullptr; } }
         m->exit_ = dlsym(m->lib_, "ModuleExit");
         auto get = (GetFn)dlsym(m->lib_, "GetPluginFactory");
 #endif
-        if (!get) { err = "ce fichier n'est pas un plugin VST3 (pas de GetPluginFactory)"; return nullptr; }
+        if (!get) { err = TR("ce fichier n'est pas un plugin VST3 (pas de GetPluginFactory)", "this file is not a VST3 plugin (no GetPluginFactory)"); return nullptr; }
         m->factory_ = get();
-        if (!m->factory_) { err = "le plugin n'a pas fourni de fabrique"; return nullptr; }
+        if (!m->factory_) { err = TR("le plugin n'a pas fourni de fabrique", "the plugin did not provide a factory"); return nullptr; }
         return m;
     }
     ~Module() {
@@ -199,7 +200,7 @@ public:
         std::unique_ptr<Instance> in(new Instance());
         in->mod_ = mod; in->sr_ = sampleRate;
         const auto fx = mod->effects();
-        if (fx.empty()) { err = "aucun effet audio dans ce fichier"; return nullptr; }
+        if (fx.empty()) { err = TR("aucun effet audio dans ce fichier", "no audio effect in this file"); return nullptr; }
         if (effectIndex < 0 || effectIndex >= (int)fx.size()) effectIndex = 0;
         in->info_ = fx[(size_t)effectIndex]; in->effIdx_ = effectIndex;
         if (!in->setup(state, err)) return nullptr;
@@ -314,12 +315,12 @@ private:
         S::IPluginFactory* f = mod_->factory();
         if (S::FUnknownPtr<S::IPluginFactory3> f3 = f) f3->setHostContext(hostContext());
         void* obj = nullptr;
-        if (f->createInstance(info_.cid, V::IComponent::iid, &obj) != S::kResultOk || !obj) { err = "le plugin n'a pas pu créer son composant audio"; return false; }
+        if (f->createInstance(info_.cid, V::IComponent::iid, &obj) != S::kResultOk || !obj) { err = TR("le plugin n'a pas pu créer son composant audio", "the plugin could not create its audio component"); return false; }
         comp_ = S::owned((V::IComponent*)obj);
-        if (comp_->initialize(hostContext()) != S::kResultOk) { err = "le plugin a refusé de s'initialiser"; comp_ = nullptr; return false; }
+        if (comp_->initialize(hostContext()) != S::kResultOk) { err = TR("le plugin a refusé de s'initialiser", "the plugin refused to initialize"); comp_ = nullptr; return false; }
         compInit_ = true;
         proc_ = S::FUnknownPtr<V::IAudioProcessor>(comp_);
-        if (!proc_) { err = "ce plugin n'a pas de partie audio"; return false; }
+        if (!proc_) { err = TR("ce plugin n'a pas de partie audio", "this plugin has no audio part"); return false; }
         // contrôleur : dans le même objet, ou séparé
         void* c = nullptr;
         if (comp_->queryInterface(V::IEditController::iid, &c) == S::kResultTrue && c) { ctrl_ = S::owned((V::IEditController*)c); sepController_ = false; }
@@ -340,7 +341,7 @@ private:
         }
         // entrées / sorties : un seul bus principal, en mono si le plugin l'accepte (sinon sa disposition, le plus souvent stéréo)
         const int nIn = comp_->getBusCount(V::kAudio, V::kInput), nOut = comp_->getBusCount(V::kAudio, V::kOutput);
-        if (nIn < 1 || nOut < 1) { err = "ce plugin n'est pas un effet : il n'a pas d'entrée et de sortie audio"; return false; }
+        if (nIn < 1 || nOut < 1) { err = TR("ce plugin n'est pas un effet : il n'a pas d'entrée et de sortie audio", "this plugin is not an effect: it has no audio input and output"); return false; }
         std::vector<V::SpeakerArrangement> ins((size_t)nIn, 0), outs((size_t)nOut, 0);
         for (int i = 0; i < nIn; ++i) proc_->getBusArrangement(V::kInput, i, ins[(size_t)i]);
         for (int i = 0; i < nOut; ++i) proc_->getBusArrangement(V::kOutput, i, outs[(size_t)i]);
@@ -348,10 +349,10 @@ private:
         for (int i = 0; i < nIn; ++i) proc_->getBusArrangement(V::kInput, i, ins[(size_t)i]);
         for (int i = 0; i < nOut; ++i) proc_->getBusArrangement(V::kOutput, i, outs[(size_t)i]);
         inCh_ = V::SpeakerArr::getChannelCount(ins[0]); outCh_ = V::SpeakerArr::getChannelCount(outs[0]);
-        if (inCh_ < 1 || outCh_ < 1 || inCh_ > 8 || outCh_ > 8) { err = "disposition des canaux du plugin non gérée"; return false; }
+        if (inCh_ < 1 || outCh_ < 1 || inCh_ > 8 || outCh_ > 8) { err = TR("disposition des canaux du plugin non gérée", "unsupported plugin channel layout"); return false; }
         for (int i = 0; i < nIn; ++i) comp_->activateBus(V::kAudio, V::kInput, i, i == 0);
         for (int i = 0; i < nOut; ++i) comp_->activateBus(V::kAudio, V::kOutput, i, i == 0);
-        if (proc_->canProcessSampleSize(V::kSample32) != S::kResultTrue) { err = "ce plugin ne sait pas travailler en 32 bits flottants"; return false; }
+        if (proc_->canProcessSampleSize(V::kSample32) != S::kResultTrue) { err = TR("ce plugin ne sait pas travailler en 32 bits flottants", "this plugin cannot work in 32-bit float"); return false; }
         // état sauvegardé : AVANT d'activer (c'est ce que font les hôtes)
         if (!state.empty()) restoreState(state);
         // paramètres visibles
@@ -362,7 +363,7 @@ private:
                 if (pi.flags & (V::ParameterInfo::kIsHidden | V::ParameterInfo::kIsReadOnly | V::ParameterInfo::kIsProgramChange | V::ParameterInfo::kIsBypass)) continue;
                 ParamDesc d; d.id = pi.id; d.title = trimSp(utf16to8((const char16_t*)pi.title, 128)); d.units = trimSp(utf16to8((const char16_t*)pi.units, 128));
                 d.def = pi.defaultNormalizedValue; d.steps = pi.stepCount; d.flags = pi.flags;
-                if (d.title.empty()) d.title = "Paramètre " + std::to_string(pi.id);
+                if (d.title.empty()) d.title = TR("Paramètre ", "Parameter ") + std::to_string(pi.id);
                 index_[d.id] = params_.size(); params_.push_back(d);
             }
             val_.reset(new std::atomic<double>[params_.size() ? params_.size() : 1]); dirty_.reset(new std::atomic<bool>[params_.size() ? params_.size() : 1]);
@@ -373,12 +374,12 @@ private:
             handler_.onEdit = [this](uint32_t id, double v) { setParam(id, v); if (onUserEdit) onUserEdit(id, v); };
         } else { val_.reset(new std::atomic<double>[1]); dirty_.reset(new std::atomic<bool>[1]); }
         V::ProcessSetup ps{V::kRealtime, V::kSample32, kMaxBlock, sr_};
-        if (proc_->setupProcessing(ps) != S::kResultOk) { err = "le plugin refuse ce réglage audio (" + std::to_string((int)sr_) + " Hz)"; return false; }
-        if (comp_->setActive(true) != S::kResultOk) { err = "le plugin n'a pas pu s'activer"; return false; }
+        if (proc_->setupProcessing(ps) != S::kResultOk) { err = TR("le plugin refuse ce réglage audio (", "the plugin refuses this audio setup (") + std::to_string((int)sr_) + " Hz)"; return false; }
+        if (comp_->setActive(true) != S::kResultOk) { err = TR("le plugin n'a pas pu s'activer", "the plugin could not activate"); return false; }
         active_ = true;
         data_.prepare(*comp_, kMaxBlock, V::kSample32);
         for (int d = 0; d < 2; ++d) { V::AudioBusBuffers* b = d == 0 ? data_.inputs : data_.outputs; const int nb = d == 0 ? data_.numInputs : data_.numOutputs; for (int i = 0; i < nb; ++i) for (int ch = 0; ch < b[i].numChannels; ++ch) if (b[i].channelBuffers32 && b[i].channelBuffers32[ch]) std::memset(b[i].channelBuffers32[ch], 0, kMaxBlock * sizeof(float)); }
-        if (data_.numInputs < 1 || data_.numOutputs < 1 || data_.inputs[0].numChannels != inCh_ || data_.outputs[0].numChannels != outCh_) { err = "tampons audio du plugin incohérents"; return false; }
+        if (data_.numInputs < 1 || data_.numOutputs < 1 || data_.inputs[0].numChannels != inCh_ || data_.outputs[0].numChannels != outCh_) { err = TR("tampons audio du plugin incohérents", "inconsistent plugin audio buffers"); return false; }
         data_.processMode = V::kRealtime; data_.symbolicSampleSize = V::kSample32;
         std::memset(&ctx_, 0, sizeof ctx_); ctx_.sampleRate = sr_; ctx_.tempo = 120.0; ctx_.timeSigNumerator = 4; ctx_.timeSigDenominator = 4;
         ctx_.state = V::ProcessContext::kPlaying | V::ProcessContext::kTempoValid | V::ProcessContext::kTimeSigValid;

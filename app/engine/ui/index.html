@@ -747,6 +747,13 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
 @keyframes spcap{0%{bottom:5%}30%{bottom:calc(var(--a) * 88%)}55%{bottom:calc(var(--b) * 88%)}78%{bottom:calc(var(--c) * 88%)}100%{bottom:calc(var(--d) * 88%)}}
 @keyframes spmeter{0%{transform:scaleY(.1)}30%{transform:scaleY(calc(var(--a) * .9 + .05))}55%{transform:scaleY(calc(var(--b) * .9 + .05))}78%{transform:scaleY(calc(var(--c) * .9 + .05))}100%{transform:scaleY(calc(var(--d) * .9 + .05))}}
 @media (prefers-reduced-motion:reduce){.spin svg,.spword,.spmix,.spslog{animation:none;opacity:1;transform:none}.spcap,.spm{animation:none}.spcap{bottom:calc(var(--d) * 88%)}.spm{transform:scaleY(calc(var(--d) * .9 + .05))}}
+.langsw{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 4px;background:none;border:0;color:var(--muted);font:inherit;font-weight:600;cursor:pointer;flex:none}
+.langsw i{position:relative;width:34px;height:20px;border-radius:10px;background:var(--surface2);border:1px solid var(--input);box-sizing:border-box}
+.langsw i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text);transition:transform .15s}
+.langsw[aria-pressed=true]{color:var(--text)}.langsw[aria-pressed=true] i{background:var(--accent);border-color:var(--accent)}.langsw[aria-pressed=true] i::after{transform:translateX(14px)}
+.langsw:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:6px}
+@media (max-width:800px){header.top{gap:10px}.top .views .btn{padding:4px 11px;font-size:14px}}
+@media (max-width:800px) and (min-width:641px){.langsw span{font-size:0}.langsw span::after{content:"EN";font-size:14px}}
 </style>
 </head>
 <body>
@@ -759,6 +766,7 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
   </div></div>
   <span class="spacer"></span>
   <div class="views" id="viewsw" role="group" aria-label="Choix de la vue"><button type="button" class="btn" id="tab-simple" aria-pressed="true">Vue Simple</button><button type="button" class="btn" id="tab-adv" aria-pressed="false">Vue Avancée</button></div>
+  <button type="button" class="langsw" id="lang-btn" aria-pressed="false" lang="en" title="Lire Soriq en anglais"><span>English</span><i aria-hidden="true"></i></button>
 </header>
 <div class="shell">
 <nav class="rail" id="rail" aria-label="Pages"></nav>
@@ -796,6 +804,10 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
 'use strict';
 var TOKEN=document.querySelector('meta[name="soriq-token"]').content;
 var $=function(id){return document.getElementById(id)};
+/* langue : le moteur sert la page française ou anglaise ; l’interrupteur enregistre le choix puis recharge */
+var EN=document.documentElement.lang==='en';
+$('lang-btn').setAttribute('aria-pressed',EN?'true':'false');
+$('lang-btn').addEventListener('click',function(){send('POST','/v1/settings/lang',{v:EN?'fr':'en'}).then(function(){location.reload()}).catch(function(){})});
 function h(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==='text')e.textContent=attrs[k];else if(k==='class')e.className=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
 function dbTxt(d){return d<=-90?'−∞ dBFS':d.toFixed(1).replace('.',',').replace('-','−')+' dBFS'}
 function fmt(db){return (db>0?'+':'')+db.toFixed(1).replace('.',',').replace('-','−')}

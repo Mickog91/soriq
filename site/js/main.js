@@ -138,10 +138,11 @@ function update() {
   }
 
   // deck : s'incline selon la position
-  document.querySelectorAll('.deck-scene').forEach(deck => {
+  const deck = $('#deckScene');
+  if (deck) {
     const r = deck.getBoundingClientRect();
     if (r.bottom > 0 && r.top < vh()) deck.firstElementChild.style.setProperty('--d', clamp((vh() - r.top) / (vh() + r.height)).toFixed(3));
-  });
+  }
 }
 let ticking = false;
 function onScroll() {

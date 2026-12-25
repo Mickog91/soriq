@@ -1,0 +1,38 @@
+# Compile l'installeur Windows depuis le code du dépôt et crée la release « v<version> ».
+# Lancement à la main uniquement : onglet Actions > « Release » > Run workflow.
+# La version vient de app/installer/soriq.nsi ; le texte, de app/installer/notes-release.md.
+name: Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils de compilation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix nsis librsvg2-bin python3-pil zip
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+      - name: Tests du cœur audio
+        run: cd app && g++ -std=c++17 -O2 -pthread -o /tmp/core_tests engine/tests/core_tests.cpp && /tmp/core_tests
+      - name: Installeur et plugin Ulanzi
+        run: |
+          mkdir -p "$PWD/dist"
+          sh app/installer/make_installer.sh "$PWD/dist"
+          rm "$PWD/dist/Soriq.exe"
+          cd app/deck-ulanzi
+          PLUG=com.ulanzi.soriq.ulanziPlugin
+          VPLUG=$(node -p "require('./$PLUG/manifest.json').Version")
+          (cd $PLUG && npm ci --omit=dev)
+          zip -qr "$GITHUB_WORKSPACE/dist/Soriq-Ulanzi-$VPLUG.zip" $PLUG -x "$PLUG/test/*"
+          cd "$GITHUB_WORKSPACE/dist" && sha256sum Soriq-* > SHA256SUMS.txt
+      - name: Créer la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(sed -n 's/.*!define VERSION "\([^"]*\)".*/\1/p' app/installer/soriq.nsi)
+          gh release create "v$V" dist/* --target "$GITHUB_SHA" --title "Soriq $V (bêta)" --notes-file app/installer/notes-release.md --latest

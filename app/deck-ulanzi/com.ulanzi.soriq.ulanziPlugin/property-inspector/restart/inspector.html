@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,minimal-ui,viewport-fit=cover" />
+  <title>Soriq</title>
+  <link rel="stylesheet" href="../../libs/css/uspi.css">
+</head>
+<body>
+  <div class="udpi-wrapper hidden uspi-wrapper">
+    <form id="property-inspector">
+      <div class="uspi-heading">Moteur</div>
+      <div class="uspi-item">
+        <div class="uspi-item-label">Dossier</div>
+        <input class="uspi-item-value" type="text" id="engineDir" name="engineDir" placeholder="vide = Bureau ou Téléchargements">
+      </div>
+      <div class="uspi-item">
+        <div class="uspi-item-label">Port</div>
+        <input class="uspi-item-value" type="text" id="port" name="port" value="17900" pattern="\d+">
+      </div>
+      <div class="uspi-item">
+        <div class="uspi-item-label" style="visibility:hidden">.</div>
+        <button type="button" id="refresh">Actualiser</button>
+      </div>
+      <p style="font-size:12px;opacity:.8;margin:8px 12px 0 12px">Premier appui : la touche affiche « CONFIRMER ? ». Second appui dans les 4 secondes : le moteur redémarre tout seul (arrêt propre, relance, nouveau jeton relu).</p>
+      <p id="hint" style="font-size:12px;opacity:.8;margin:8px 12px 0 12px"></p>
+    </form>
+  </div>
+  <script src="../../libs/js/constants.js"></script>
+  <script src="../../libs/js/eventEmitter.js"></script>
+  <script src="../../libs/js/timers.js"></script>
+  <script src="../../libs/js/utils.js"></script>
+  <script src="../../libs/js/ulanziApi.js"></script>
+  <script>window.ACTION_UUID = 'com.ulanzi.ulanzistudio.soriq.restart';</script>
+  <script src="../soriq-pi.js"></script>
+</body>
+</html>

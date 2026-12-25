@@ -1,0 +1,79 @@
+{
+  "Name": "Soriq",
+  "Description": "Controls the Soriq audio engine: separate headphone and voice-chat volume, master volume of each output, limiter and headphone boost, VST3 plugins, cut everything, sending each source to the voice chat or the live feed, mutes, effects (clean voice, noise gate, EQ, compressor, voice changer, reverb, echo), soundboard pads (play, headphones / voice / live output, volume), per source.",
+  "Actions": [
+    {
+      "Name": "Fader (dial or key)",
+      "Tooltip": "Dial: source volume in the headphones or in the voice chat (and live). Press: mute / unmute that output."
+    },
+    {
+      "Name": "Mute (headphones or voice chat)",
+      "Tooltip": "Mutes or unmutes a source in the headphones or in the voice chat (and live) without touching the other."
+    },
+    {
+      "Name": "Send to (voice chat or live)",
+      "Tooltip": "Sends a source to the voice chat (Discord, calls) or to the live feed (your streaming software), or removes it from that output, without touching the headphones. Needs a 2nd cable set in Soriq. The key lights up when the source goes to that output."
+    },
+    {
+      "Name": "Effect (clean voice, noise gate, EQ, compressor, voice, reverb, echo)",
+      "Tooltip": "Turns an effect of the source on or off. Every active effect is heard in the voice chat and the live feed; “hear echo and reverb” also adds them to your headphones. The key lights up when the effect is on."
+    },
+    {
+      "Name": "Voice (preset: woman, deep man, very deep man)",
+      "Tooltip": "Changes your voice in the voice chat and live feed in one press (woman, deep man, very deep man). A second press goes back to your normal voice. +50 ms in the voice chat and live feed only; your headphones are not touched."
+    },
+    {
+      "Name": "Track equalizer (app, device)",
+      "Tooltip": "Turns the equalizer of an app or device added in Soriq on/off, or applies a ready-made setting (bass boost, clear voice, cinema…)."
+    },
+    {
+      "Name": "Volume + / - (key)",
+      "Tooltip": "Raises or lowers a source's volume (headphones or voice chat) by a fixed step."
+    },
+    {
+      "Name": "Pad (soundboard sound)",
+      "Tooltip": "Plays a soundboard sound (headphones and voice chat). The key lights up while the sound plays."
+    },
+    {
+      "Name": "Pad: where it plays (headphones / voice / live)",
+      "Tooltip": "Turns a soundboard sound on or off for the headphones, the voice chat or the live feed."
+    },
+    {
+      "Name": "Pad: volume + / - (key)",
+      "Tooltip": "Raises or lowers the volume of a soundboard sound by a fixed step (-30 to +6 dB)."
+    },
+    {
+      "Name": "Pads: stop all",
+      "Tooltip": "Stops every soundboard sound at once."
+    },
+    {
+      "Name": "Restart the engine (full)",
+      "Tooltip": "Relaunches the whole Soriq engine (like the page button): slower than “Restart audio”. First press arms the key, a second press within 4 seconds confirms."
+    },
+    {
+      "Name": "Restart audio",
+      "Tooltip": "Closes and reopens the engine's audio streams without relaunching it. One press: use it when audio crackles."
+    },
+    {
+      "Name": "Master volume (dial or key)",
+      "Tooltip": "Dial: volume of a whole output (headphones, voice chat or live), -60 to +12 dB. Press: back to 0 dB."
+    },
+    {
+      "Name": "Master volume + / - (key)",
+      "Tooltip": "Raises or lowers the volume of a whole output (headphones, voice chat or live) by a fixed step."
+    },
+    {
+      "Name": "Limiter and headphone boost (switch)",
+      "Tooltip": "Switches the limiter, the headphone bass booster or the headphone level equalizer on or off."
+    },
+    {
+      "Name": "VST3 plugin (on / off)",
+      "Tooltip": "Switches the VST3 plugin of one of the 4 microphone slots on or off. An empty slot does nothing."
+    },
+    {
+      "Name": "Cut everything",
+      "Tooltip": "Cuts every source (headphones, voice chat and live) in one press. A second press puts each source back as it was."
+    }
+  ],
+  "Localization": {}
+}

@@ -1,0 +1,6 @@
+Signalsmith Stretch (changement de hauteur / de voix) et Signalsmith Linear (FFT) : Signalsmith Audio, licence MIT (voir LICENSE.txt dans chaque dossier).
+Fichiers copiés tels quels, sans modification :
+  https://github.com/Signalsmith-Audio/signalsmith-stretch  (commit 88061fd)
+  https://github.com/Signalsmith-Audio/linear               (commit 7bb1c8f)
+Compilation : -I third_party/signalsmith/stretch/include -I third_party/signalsmith/linear/include
+Le texte des licences MIT doit rester avec toute version distribuée.

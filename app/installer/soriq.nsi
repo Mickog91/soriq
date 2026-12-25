@@ -1,0 +1,178 @@
+; Installeur de Soriq (NSIS, compilé depuis Linux : voir make_installer.sh).
+; Installation « par utilisateur » : pas d'administrateur, pas de fenêtre UAC. Les réglages (soriq.ini,
+; soriq-reglages.txt) sont écrits à côté du programme, donc le dossier doit rester inscriptible.
+Unicode true
+!ifndef VERSION
+  !define VERSION "0.64"
+!endif
+!ifndef EXE
+  !define EXE "Soriq.exe"
+!endif
+!define APP "Soriq"
+!define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Soriq"
+
+Name "${APP}"
+OutFile "Soriq-Setup-${VERSION}.exe"
+InstallDir "$LOCALAPPDATA\Programs\Soriq"
+InstallDirRegKey HKCU "Software\Soriq" "InstallDir"
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+BrandingText "Soriq ${VERSION}"
+
+!include "MUI2.nsh"
+!include "LogicLib.nsh"
+!define MUI_ICON "..\engine\win\soriq.ico"
+!define MUI_UNICON "..\engine\win\soriq.ico"
+!define MUI_ABORTWARNING
+; Couleurs de l'application : fond #0D0A18, texte #F3F0FA. Images faites par make_art.py (welcome.bmp 164x314, header.bmp 150x57).
+!define MUI_BGCOLOR "0D0A18"
+!define MUI_TEXTCOLOR "F3F0FA"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_BITMAP "header.bmp"
+!define MUI_HEADERIMAGE_RIGHT
+!define MUI_WELCOMEFINISHPAGE_BITMAP "welcome.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "welcome.bmp"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\Soriq.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "Lancer Soriq"
+!define MUI_WELCOMEPAGE_TITLE "Soriq"
+!define MUI_WELCOMEPAGE_TEXT "La console de mixage simple pour streamers : retour casque sans décalage, VST3 et soundboard.$\r$\n$\r$\nClique sur Suivant pour installer."
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE "LICENCE.txt"
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishShow
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+
+; La case « Lancer Soriq » : Windows dessine son texte en noir (impossible à changer avec le thème). On vide son texte,
+; on la réduit à la case seule, et on affiche le texte dans une étiquette claire à côté ; un clic sur l'étiquette coche/décoche.
+Var RunLabel
+Function RunLabelClick
+  Pop $0
+  ${NSD_GetState} $mui.FinishPage.Run $0
+  ${If} $0 == ${BST_CHECKED}
+    ${NSD_SetState} $mui.FinishPage.Run ${BST_UNCHECKED}
+  ${Else}
+    ${NSD_SetState} $mui.FinishPage.Run ${BST_CHECKED}
+  ${EndIf}
+FunctionEnd
+Function FinishShow
+  System::Alloc 16
+  Pop $1
+  System::Call 'user32::GetWindowRect(p $mui.FinishPage.Run, p $1)'
+  System::Call 'user32::MapWindowPoints(p 0, p $mui.FinishPage, p $1, i 2)'
+  System::Call '*$1(i .r2, i .r3, i .r4, i .r5)'
+  System::Free $1
+  IntOp $6 $5 - $3
+  IntOp $7 $4 - $2
+  IntOp $7 $7 - $6
+  IntOp $7 $7 - 4
+  IntOp $8 $2 + $6
+  IntOp $8 $8 + 4
+  SendMessage $mui.FinishPage.Run ${WM_SETTEXT} 0 "STR:"
+  System::Call 'user32::SetWindowPos(p $mui.FinishPage.Run, p 0, i $2, i $3, i $6, i $6, i 0x14)'
+  ${NSD_CreateLabel} 0 0 10u 10u "Lancer Soriq"
+  Pop $RunLabel
+  ${NSD_AddStyle} $RunLabel 0x300
+  SetCtlColors $RunLabel "${MUI_TEXTCOLOR}" "${MUI_BGCOLOR}"
+  System::Call 'user32::SetWindowPos(p $RunLabel, p 0, i $8, i $3, i $7, i $6, i 0x14)'
+  ${NSD_OnClick} $RunLabel RunLabelClick
+FunctionEnd
+!insertmacro MUI_LANGUAGE "French"
+
+VIProductVersion "${VERSION}.0.0"
+VIAddVersionKey /LANG=${LANG_FRENCH} "ProductName" "Soriq"
+VIAddVersionKey /LANG=${LANG_FRENCH} "CompanyName" "MickoG."
+VIAddVersionKey /LANG=${LANG_FRENCH} "FileDescription" "Soriq : la console de mixage simple pour streamers"
+VIAddVersionKey /LANG=${LANG_FRENCH} "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=${LANG_FRENCH} "LegalCopyright" "MickoG."
+
+; Si Soriq tourne, on lui demande de quitter (message WM_CLOSE à la fenêtre cachée de l'icône), puis on patiente.
+!macro StopSoriq
+  FindWindow $0 "SoriqTray" ""
+  ${If} $0 != 0
+    SendMessage $0 ${WM_CLOSE} 0 0
+    Sleep 3000
+    FindWindow $0 "SoriqTray" ""
+    ${If} $0 != 0
+      MessageBox MB_ICONEXCLAMATION|MB_OK "Soriq est encore ouvert. Quitte-le (icône de la zone de notification > Quitter Soriq), puis continue."
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+Function .onInit
+  !insertmacro StopSoriq
+FunctionEnd
+Function un.onInit
+  !insertmacro StopSoriq
+FunctionEnd
+
+Section "Soriq" SecMain
+  SectionIn RO
+  SetOutPath "$INSTDIR"
+  ; Reprise des réglages d'une ancienne version installée sous son premier nom de travail (dossier « Kanalo » : copie des
+  ; réglages, puis désinstallation silencieuse de l'ancienne version : raccourcis, démarrage avec Windows, entrée de désinstallation).
+  ${If} ${FileExists} "$LOCALAPPDATA\Programs\Kanalo\Uninstall.exe"
+    ${IfNot} ${FileExists} "$INSTDIR\soriq.ini"
+    ${AndIf} ${FileExists} "$LOCALAPPDATA\Programs\Kanalo\kanalo.ini"
+      CopyFiles /SILENT "$LOCALAPPDATA\Programs\Kanalo\kanalo.ini" "$INSTDIR\soriq.ini"
+    ${EndIf}
+    ${IfNot} ${FileExists} "$INSTDIR\soriq-reglages.txt"
+    ${AndIf} ${FileExists} "$LOCALAPPDATA\Programs\Kanalo\kanalo-reglages.txt"
+      CopyFiles /SILENT "$LOCALAPPDATA\Programs\Kanalo\kanalo-reglages.txt" "$INSTDIR\soriq-reglages.txt"
+    ${EndIf}
+    ${IfNot} ${FileExists} "$INSTDIR\soriq-vst.txt"
+    ${AndIf} ${FileExists} "$LOCALAPPDATA\Programs\Kanalo\kanalo-vst.txt"
+      CopyFiles /SILENT "$LOCALAPPDATA\Programs\Kanalo\kanalo-vst.txt" "$INSTDIR\soriq-vst.txt"
+    ${EndIf}
+    ExecWait '"$LOCALAPPDATA\Programs\Kanalo\Uninstall.exe" /S _?=$LOCALAPPDATA\Programs\Kanalo'
+    Delete "$LOCALAPPDATA\Programs\Kanalo\Uninstall.exe"
+    RMDir "$LOCALAPPDATA\Programs\Kanalo"
+  ${EndIf}
+  File "/oname=Soriq.exe" "${EXE}"
+  File "LICENCE.txt"
+  File "LICENCES-TIERS.txt"
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  CreateDirectory "$SMPROGRAMS\Soriq"
+  CreateShortcut "$SMPROGRAMS\Soriq\Soriq.lnk" "$INSTDIR\Soriq.exe"
+  CreateShortcut "$SMPROGRAMS\Soriq\Désinstaller Soriq.lnk" "$INSTDIR\Uninstall.exe"
+  CreateShortcut "$DESKTOP\Soriq.lnk" "$INSTDIR\Soriq.exe"
+  WriteRegStr HKCU "Software\Soriq" "InstallDir" "$INSTDIR"
+  ; Démarrage avec Windows : activé à la première installation, SANS fenêtre (--silencieux : seulement l'icône près de l'horloge).
+  ; Aux mises à jour on ne réactive rien si tu l'avais coupé ; si c'était actif, on met juste à jour le chemin.
+  ReadRegStr $0 HKCU "Software\Soriq" "AutostartInit"
+  ReadRegStr $1 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Soriq"
+  ${If} $0 == ""
+    WriteRegStr HKCU "Software\Soriq" "AutostartInit" "1"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Soriq" '"$INSTDIR\Soriq.exe" --silencieux'
+  ${ElseIf} $1 != ""
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Soriq" '"$INSTDIR\Soriq.exe" --silencieux'
+  ${EndIf}
+  WriteRegStr HKCU "${UNKEY}" "DisplayName" "Soriq"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNKEY}" "Publisher" "MickoG."
+  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\Soriq.exe"
+  WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
+SectionEnd
+
+Section "Uninstall"
+  Delete "$INSTDIR\Soriq.exe"
+  Delete "$INSTDIR\LICENCE.txt"
+  Delete "$INSTDIR\LICENCES-TIERS.txt"
+  Delete "$INSTDIR\soriq.log"
+  Delete "$INSTDIR\soriq-token.txt"
+  Delete "$INSTDIR\Uninstall.exe"
+  ; soriq.ini, soriq-reglages.txt et les réglages de plugins restent : ce sont les tiens. Le dossier n'est retiré que s'il est vide.
+  RMDir "$INSTDIR"
+  Delete "$SMPROGRAMS\Soriq\Soriq.lnk"
+  Delete "$SMPROGRAMS\Soriq\Désinstaller Soriq.lnk"
+  RMDir "$SMPROGRAMS\Soriq"
+  Delete "$DESKTOP\Soriq.lnk"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Soriq"
+  DeleteRegKey HKCU "${UNKEY}"
+  DeleteRegKey HKCU "Software\Soriq"
+SectionEnd

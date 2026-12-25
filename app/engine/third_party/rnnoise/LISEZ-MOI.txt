@@ -1,0 +1,5 @@
+RNNoise (suppression de bruit de voix par réseau de neurones), Jean-Marc Valin / Mozilla / Xiph.Org.
+Licence BSD en 3 clauses : voir COPYING (à garder avec tout programme qui l'inclut).
+Source : https://github.com/xiph/rnnoise, version v0.1.1 (modèle intégré dans rnn_data.c ; les versions plus récentes
+demandent de télécharger le modèle séparément).
+Fichiers non modifiés. Compilation : tous les .c ci-dessus avec -DTRAINING=0 (voir ../build_engine.sh).

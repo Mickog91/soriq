@@ -1,0 +1,79 @@
+{
+  "Name": "Soriq",
+  "Description": "Pilote le moteur audio Soriq : volume du casque et du vocal séparés, volume général de chaque sortie, limiteur et renfort casque, plugins VST3, tout couper, envoi de chaque source vers le vocal ou le live, coupures, effets (voix nette, anti-bruit, égaliseur, compresseur, changeur de voix, réverb, écho), soundboard (pads : lecture, sortie casque / vocal / live, volume), par source.",
+  "Actions": [
+    {
+      "Name": "Fader (molette ou touche)",
+      "Tooltip": "Molette : volume de la source dans le casque ou dans le vocal (et le live). Appui : coupe / remet cette sortie."
+    },
+    {
+      "Name": "Coupure (casque ou vocal)",
+      "Tooltip": "Coupe ou remet une source dans le casque ou dans le vocal (et le live), sans toucher à l'autre."
+    },
+    {
+      "Name": "Part vers (vocal ou live)",
+      "Tooltip": "Envoie une source vers le vocal (Discord, appels) ou vers le live (ton logiciel de stream), ou la retire de cette sortie, sans toucher au casque. Demande un 2e câble réglé dans Soriq. La touche s'allume quand la source part vers cette sortie."
+    },
+    {
+      "Name": "Effet (voix nette, anti-bruit, égaliseur, compresseur, voix, réverb, écho)",
+      "Tooltip": "Active ou coupe un effet de la source. Chaque effet allumé s'entend dans le vocal et le live ; « m'entendre avec écho et réverb » les ajoute aussi dans ton casque. La touche s'allume quand l'effet est actif."
+    },
+    {
+      "Name": "Voix (préréglage : femme, homme grave, très grave)",
+      "Tooltip": "Change ta voix dans le vocal et le live d'une pression (femme, homme grave, homme très grave). Un deuxième appui revient à ta voix normale. +50 ms dans le vocal et le live seulement ; ton casque n'est pas touché."
+    },
+    {
+      "Name": "Égaliseur de piste (application, périphérique)",
+      "Tooltip": "Allume / éteint l'égaliseur d'une application ou d'un périphérique ajouté dans Soriq, ou applique un réglage prêt (boost basses, voix claire, cinéma…)."
+    },
+    {
+      "Name": "Volume + / - (touche)",
+      "Tooltip": "Monte ou baisse le volume d'une source (casque ou vocal) d'un pas fixe."
+    },
+    {
+      "Name": "Pad (son du soundboard)",
+      "Tooltip": "Lance un son du soundboard (casque, vocal, live selon ses réglages). La touche s'allume pendant que le son joue, avec sa barre de progression."
+    },
+    {
+      "Name": "Pad : où il sort (casque / vocal / live)",
+      "Tooltip": "Allume ou coupe la sortie d'un son du soundboard vers le casque, le vocal ou le live."
+    },
+    {
+      "Name": "Pad : volume + / - (touche)",
+      "Tooltip": "Monte ou baisse le volume d'un son du soundboard d'un pas fixe (de -30 à +6 dB)."
+    },
+    {
+      "Name": "Pads : tout arrêter",
+      "Tooltip": "Arrête d'un coup tous les sons du soundboard."
+    },
+    {
+      "Name": "Redémarrer le moteur (complet)",
+      "Tooltip": "Relance tout le moteur Soriq (comme le bouton de la page) : plus long que « Redémarrer l'audio ». Un premier appui arme la touche, un second dans les 4 secondes confirme."
+    },
+    {
+      "Name": "Redémarrer l'audio",
+      "Tooltip": "Ferme puis rouvre les flux audio du moteur sans le relancer. Un seul appui : à utiliser quand ça grésille."
+    },
+    {
+      "Name": "Volume général (molette ou touche)",
+      "Tooltip": "Molette : volume d'une sortie entière (casque, vocal ou live), de -60 à +12 dB. Appui : retour à 0 dB."
+    },
+    {
+      "Name": "Volume général + / - (touche)",
+      "Tooltip": "Monte ou baisse le volume d'une sortie entière (casque, vocal ou live) d'un pas fixe."
+    },
+    {
+      "Name": "Limiteur et renfort casque (interrupteur)",
+      "Tooltip": "Allume ou éteint le limiteur, le booster de basses du casque ou l'égalisation du niveau sonore du casque."
+    },
+    {
+      "Name": "Plugin VST3 (allumé / éteint)",
+      "Tooltip": "Allume ou éteint le plugin VST3 d'un des 4 emplacements du micro. Un emplacement vide ne fait rien."
+    },
+    {
+      "Name": "Tout couper",
+      "Tooltip": "Coupe d'un appui toutes les sources (casque, vocal et live). Un deuxième appui remet chaque source comme avant."
+    }
+  ],
+  "Localization": {}
+}

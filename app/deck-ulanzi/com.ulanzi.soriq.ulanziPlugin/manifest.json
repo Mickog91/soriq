@@ -1,0 +1,373 @@
+{
+  "Version": "0.12.0",
+  "Author": "MickoG.",
+  "Name": "Soriq",
+  "Description": "Pilote le moteur audio Soriq : volume du casque et du vocal séparés, volume général de chaque sortie, limiteur et renfort casque, plugins VST3, tout couper, envoi de chaque source vers le vocal ou le live, coupures, effets (voix nette, anti-bruit, égaliseur, compresseur, changeur de voix, réverb, écho), soundboard (pads : lecture, sortie casque / vocal / live, volume), par source.",
+  "Icon": "assets/icons/pluginIcon.png",
+  "Category": "Soriq",
+  "CategoryIcon": "assets/icons/category.png",
+  "CodePath": "plugin/app.js",
+  "Type": "JavaScript",
+  "UUID": "com.ulanzi.ulanzistudio.soriq",
+  "Actions": [
+    {
+      "Name": "Fader (molette ou touche)",
+      "Icon": "assets/icons/fader.png",
+      "PropertyInspectorPath": "property-inspector/fader/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Fader",
+          "Image": "assets/icons/fader.png"
+        }
+      ],
+      "Tooltip": "Molette : volume de la source dans le casque ou dans le vocal (et le live). Appui : coupe / remet cette sortie.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.fader",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad",
+        "Encoder"
+      ],
+      "Devices": [],
+      "Encoder": {
+        "layout": "$UA1"
+      }
+    },
+    {
+      "Name": "Coupure (casque ou vocal)",
+      "Icon": "assets/icons/mute.png",
+      "PropertyInspectorPath": "property-inspector/mute/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Coupure",
+          "Image": "assets/icons/mute.png"
+        }
+      ],
+      "Tooltip": "Coupe ou remet une source dans le casque ou dans le vocal (et le live), sans toucher à l'autre.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.mute",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Part vers (vocal ou live)",
+      "Icon": "assets/icons/route.png",
+      "PropertyInspectorPath": "property-inspector/route/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Part vers",
+          "Image": "assets/icons/route.png"
+        }
+      ],
+      "Tooltip": "Envoie une source vers le vocal (Discord, appels) ou vers le live (ton logiciel de stream), ou la retire de cette sortie, sans toucher au casque. Demande un 2e câble réglé dans Soriq. La touche s'allume quand la source part vers cette sortie.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.route",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Effet (voix nette, anti-bruit, égaliseur, compresseur, voix, réverb, écho)",
+      "Icon": "assets/icons/fx.png",
+      "PropertyInspectorPath": "property-inspector/fx/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Effet",
+          "Image": "assets/icons/fx.png"
+        }
+      ],
+      "Tooltip": "Active ou coupe un effet de la source. Chaque effet allumé s'entend dans le vocal et le live ; « m'entendre avec écho et réverb » les ajoute aussi dans ton casque. La touche s'allume quand l'effet est actif.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.fx",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Voix (préréglage : femme, homme grave, très grave)",
+      "Icon": "assets/icons/voicepre.png",
+      "PropertyInspectorPath": "property-inspector/voicepre/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Voix",
+          "Image": "assets/icons/voicepre.png"
+        }
+      ],
+      "Tooltip": "Change ta voix dans le vocal et le live d'une pression (femme, homme grave, homme très grave). Un deuxième appui revient à ta voix normale. +50 ms dans le vocal et le live seulement ; ton casque n'est pas touché.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.voicepre",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Égaliseur de piste (application, périphérique)",
+      "Icon": "assets/icons/teq.png",
+      "PropertyInspectorPath": "property-inspector/teq/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Égaliseur",
+          "Image": "assets/icons/teq.png"
+        }
+      ],
+      "Tooltip": "Allume / éteint l'égaliseur d'une application (Discord, jeu, musique…) ou d'un périphérique ajouté dans Soriq, ou applique d'une pression un réglage prêt (boost basses, voix claire, cinéma…). Un deuxième appui sur un réglage actif éteint l'égaliseur ; tes curseurs sont gardés.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.teq",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Volume + / - (touche)",
+      "Icon": "assets/icons/step.png",
+      "PropertyInspectorPath": "property-inspector/step/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Volume",
+          "Image": "assets/icons/step.png"
+        }
+      ],
+      "Tooltip": "Monte ou baisse le volume d'une source (casque ou vocal) d'un pas fixe.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.step",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Pad (son du soundboard)",
+      "Icon": "assets/icons/pad.png",
+      "PropertyInspectorPath": "property-inspector/pad/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Pad",
+          "Image": "assets/icons/pad.png"
+        }
+      ],
+      "Tooltip": "Lance un son du soundboard (casque, vocal, live selon ses réglages). La touche s'allume pendant que le son joue, avec sa barre de progression.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.pad",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Pad : où il sort (casque / vocal / live)",
+      "Icon": "assets/icons/padroute.png",
+      "PropertyInspectorPath": "property-inspector/padroute/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Pad : où il sort",
+          "Image": "assets/icons/padroute.png"
+        }
+      ],
+      "Tooltip": "Allume ou coupe la sortie d'un son du soundboard vers le casque, le vocal ou le live.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.padroute",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Pad : volume + / - (touche)",
+      "Icon": "assets/icons/padstep.png",
+      "PropertyInspectorPath": "property-inspector/padstep/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Pad : volume + / -",
+          "Image": "assets/icons/padstep.png"
+        }
+      ],
+      "Tooltip": "Monte ou baisse le volume d'un son du soundboard d'un pas fixe (de -30 à +6 dB).",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.padstep",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Pads : tout arrêter",
+      "Icon": "assets/icons/stopall.png",
+      "PropertyInspectorPath": "property-inspector/stopall/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Tout arrêter",
+          "Image": "assets/icons/stopall.png"
+        }
+      ],
+      "Tooltip": "Arrête d'un coup tous les sons du soundboard.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.stopall",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Redémarrer le moteur (complet)",
+      "Icon": "assets/icons/restart.png",
+      "PropertyInspectorPath": "property-inspector/restart/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Redémarrer le moteur",
+          "Image": "assets/icons/restart.png"
+        }
+      ],
+      "Tooltip": "Relance tout le moteur Soriq (comme le bouton de la page) : plus long que « Redémarrer l'audio ». Un premier appui arme la touche, un second dans les 4 secondes confirme.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.restart",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Redémarrer l'audio",
+      "Icon": "assets/icons/restartaudio.png",
+      "PropertyInspectorPath": "property-inspector/restartaudio/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Redémarrer l'audio",
+          "Image": "assets/icons/restartaudio.png"
+        }
+      ],
+      "Tooltip": "Ferme puis rouvre les flux audio du moteur sans le relancer. Un seul appui : à utiliser quand ça grésille.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.restartaudio",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Volume général (molette ou touche)",
+      "Icon": "assets/icons/master.png",
+      "PropertyInspectorPath": "property-inspector/master/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Volume général",
+          "Image": "assets/icons/master.png"
+        }
+      ],
+      "Tooltip": "Molette : volume d'une sortie entière (casque, vocal ou live), de -60 à +12 dB. Appui : retour à 0 dB.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.master",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad",
+        "Encoder"
+      ],
+      "Devices": [],
+      "Encoder": {
+        "layout": "$UA1"
+      }
+    },
+    {
+      "Name": "Volume général + / - (touche)",
+      "Icon": "assets/icons/masterstep.png",
+      "PropertyInspectorPath": "property-inspector/masterstep/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Volume général + / -",
+          "Image": "assets/icons/masterstep.png"
+        }
+      ],
+      "Tooltip": "Monte ou baisse le volume d'une sortie entière (casque, vocal ou live) d'un pas fixe.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.masterstep",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Limiteur et renfort casque (interrupteur)",
+      "Icon": "assets/icons/mastertoggle.png",
+      "PropertyInspectorPath": "property-inspector/mastertoggle/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Limiteur et renfort casque",
+          "Image": "assets/icons/mastertoggle.png"
+        }
+      ],
+      "Tooltip": "Allume ou éteint le limiteur, le booster de basses du casque ou l'égalisation du niveau sonore du casque.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.mastertoggle",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Plugin VST3 (allumé / éteint)",
+      "Icon": "assets/icons/vst.png",
+      "PropertyInspectorPath": "property-inspector/vst/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Plugin VST3",
+          "Image": "assets/icons/vst.png"
+        }
+      ],
+      "Tooltip": "Allume ou éteint le plugin VST3 d'un des 4 emplacements du micro. Un emplacement vide ne fait rien.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.vst",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    },
+    {
+      "Name": "Tout couper",
+      "Icon": "assets/icons/cutall.png",
+      "PropertyInspectorPath": "property-inspector/cutall/inspector.html",
+      "state": 0,
+      "States": [
+        {
+          "Name": "Tout couper",
+          "Image": "assets/icons/cutall.png"
+        }
+      ],
+      "Tooltip": "Coupe d'un appui toutes les sources (casque, vocal et live). Un deuxième appui remet chaque source comme avant.",
+      "UUID": "com.ulanzi.ulanzistudio.soriq.cutall",
+      "SupportedInMultiActions": false,
+      "Controllers": [
+        "Keypad"
+      ],
+      "Devices": []
+    }
+  ],
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinVersion": "2.1.4"
+  }
+}

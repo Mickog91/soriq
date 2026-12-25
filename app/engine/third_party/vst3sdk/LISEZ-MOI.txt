@@ -1,0 +1,10 @@
+SDK VST3 de Steinberg (Steinberg Media Technologies GmbH), licence MIT : voir LICENSE.txt (à garder avec tout programme qui l'inclut).
+Source : https://github.com/steinbergmedia/vst3sdk et ses dépôts liés (base, pluginterfaces, public.sdk), version 3.8.1.
+Copie RÉDUITE : seulement ce qu'il faut pour HÉBERGER des plugins (les interfaces, les classes d'hôte, quelques utilitaires). Aucun fichier n'est modifié.
+  base/source, base/thread                    : FObject, FUnknown, utilitaires
+  pluginterfaces/**                           : toutes les interfaces VST3 (IComponent, IAudioProcessor, IEditController, IPlugView…)
+  public.sdk/source/common                    : MemoryStream, conversion de chaînes, vérification de fil
+  public.sdk/source/vst/hosting               : ConnectionProxy, EventList, ParameterChanges, ProcessData, HostApplication
+  public.sdk/source/vst/vstinitiids.cpp, utility/stringconvert
+Compilation : tous les .cpp avec -DRELEASE=1 (obligatoire, identique partout) et -Ithird_party/vst3sdk (voir ../../build_engine.sh ; pour Linux : ../../tests/build_vst_tests.sh).
+« VST » est une marque de Steinberg Media Technologies GmbH.

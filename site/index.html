@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soriq : la console de mixage des streamers</title>
+<meta name="claude:search" content="Site de présentation de Soriq, une console de mixage audio pour Windows pensée pour les streamers : captures de la vraie appli, démonstration vidéo, assistant de réglage, FAQ et appel à rejoindre la bêta.">
+<meta name="description" content="Soriq : la console de mixage Windows des streamers. Micro, jeu, Discord et musique, chacun où il faut. Bêta gratuite.">
+<meta name="theme-color" content="#07070f">
+<link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Soriq">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Soriq : la console de mixage des streamers">
+<meta property="og:description" content="Micro, jeu, Discord et musique, chacun où il faut. Se règle en quelques minutes. Bêta gratuite pour Windows.">
+<meta property="og:image" content="https://mickog91.github.io/soriq/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Le logo Soriq, un Q dont la barre est l’aiguille d’un potard, et la phrase « La console de mixage des streamers ».">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mickog91.github.io/soriq/">
+<meta property="og:url" content="https://mickog91.github.io/soriq/">
+<meta name="twitter:image" content="https://mickog91.github.io/soriq/assets/og.png">
+<link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+
+<!-- ============ NAV ============ -->
+<header class="nav" id="top">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="Soriq, haut de page"><img src="img/favicon.svg" alt="" width="26" height="26"><span>Soriq</span></a>
+    <nav class="nav-links" id="nav-menu" aria-label="Sections">
+      <a href="#apercu">Aperçu</a>
+      <a href="#pourquoi">Pourquoi</a>
+      <a href="#sorties">Sorties</a>
+      <a href="#assistant">Réglage</a>
+      <a href="#voix">Voix</a>
+      <a href="#soundboard">Soundboard</a>
+      <a href="#decks">Decks</a>
+      <a href="#sante">Santé</a>
+      <a href="#infos">Bon à savoir</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-sm" href="#beta">Rejoindre la bêta</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+<!-- ============ HERO ============ -->
+<section class="hero" id="hero">
+  <div class="hero-txt">
+    <p class="eyebrow">Bêta · Windows · pour les streamers</p>
+    <h1>Chaque voix<br>à sa place.</h1>
+    <p class="lead">Soriq est la console de mixage pour ceux que les logiciels de mixage compliqués ont découragés. Elle se règle en quelques minutes : ton micro, ton jeu, Discord et ta musique vont chacun où il faut. Toi, tu lances ton live.</p>
+    <div class="cta-row">
+      <a class="btn" href="#beta">Rejoindre la bêta</a>
+      <a class="link" href="#apercu">Voir l’appli en action <span aria-hidden="true">›</span></a>
+    </div>
+  </div>
+  <div class="knob-wrap" id="knobWrap">
+    <canvas id="knob" aria-hidden="true"></canvas>
+    <img class="knob-fallback" src="img/logo.svg" alt="Le potard Soriq : un Q dont la barre est l’aiguille d’un bouton de mixage" width="420" height="420">
+    <div class="knob-hint" aria-hidden="true">Bouge la souris, ou défile : le potard suit.</div>
+  </div>
+  <a class="scroll-cue" href="#apercu" aria-label="Défiler vers l’aperçu"><span></span></a>
+</section>
+
+<!-- ============ APERÇU : fenêtre qui se redresse ============ -->
+<section class="stage" id="apercu" data-pin>
+  <div class="stage-in">
+    <h2 class="stage-h">Voilà ce que tu auras sur ton PC.</h2>
+    <figure class="win win-xl" data-tilt="pin">
+      <div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div>
+      <img src="assets/01-mixeur-simple.webp" width="1920" height="1080" alt="Le mixeur de Soriq en vue Simple : cinq pistes (micro, jeu, Spotify, Discord, soundboard) avec leurs faders, et les sorties Casque et Vocal à droite" fetchpriority="high">
+    </figure>
+    <p class="stage-note">Captures de la vraie appli, réalisées avec des données d’exemple. Clique ou touche une capture pour l’agrandir.</p>
+  </div>
+</section>
+
+<!-- ============ POURQUOI SORIQ ============ -->
+<section class="sec why" id="pourquoi">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Pourquoi Soriq</p>
+      <h2>Mixer ton son ne devrait pas demander un week-end de config.</h2>
+      <p class="sub">Les logiciels de mixage virtuel sont puissants, mais ils sont pensés pour des techniciens du son. Beaucoup de streamers y laissent leur motivation avant même le premier live. Soriq part de l’idée inverse : tu dois pouvoir streamer proprement sans devenir ingénieur du son.</p>
+    </div>
+    <div class="vs">
+      <article class="vs-card vs-old">
+        <h3>Un logiciel de mixage complexe</h3>
+        <ul>
+          <li>Un routage à construire à la main avant d’entendre quoi que ce soit</li>
+          <li>Des dizaines de réglages dont tu n’as jamais eu besoin</li>
+          <li>Du jargon et des tutoriels à suivre avant le premier live</li>
+        </ul>
+      </article>
+      <article class="vs-card vs-new">
+        <h3>Soriq</h3>
+        <ul>
+          <li>Un assistant en 6 étapes : micro, casque, vocal, live</li>
+          <li>Une carte par source, deux envois à choisir (Casque et Vocal), plus une sortie Live si tu veux</li>
+          <li>Effets, VST3, soundboard et decks déjà là, sans rien à construire</li>
+        </ul>
+      </article>
+    </div>
+    <p class="why-end">Soriq ne cherche pas à remplacer un studio. Il est fait pour ceux qui veulent juste un live propre.</p>
+  </div>
+</section>
+
+<!-- ============ PARAGRAPHE MOTS ============ -->
+<section class="words-sec">
+  <p class="words" id="words">Ton micro. Ton jeu. Discord. Ta musique. Tout se mélange, mais pas pour tout le monde. Soriq envoie à ton casque ce que tu entends, à Discord ce que tes potes entendent, et à ton live ce que ton stream reçoit. Séparément.</p>
+</section>
+
+<!-- ============ SIMPLE / AVANCÉE ============ -->
+<section class="sec" id="mixeur">
+  <div class="wrap center">
+    <p class="eyebrow">Le mixeur</p>
+    <h2>Deux vues. Un seul mixeur.</h2>
+    <p class="sub">La vue Simple va droit au but : une piste par source, un fader, deux envois. La vue Avancée ajoute un égaliseur sur les pistes et, pour ton micro, toute la chaîne d’effets. Tu passes de l’une à l’autre d’un clic.</p>
+    <div class="seg" role="tablist" aria-label="Vue du mixeur">
+      <button role="tab" aria-selected="true" data-view="0">Vue Simple</button>
+      <button role="tab" aria-selected="false" data-view="1">Vue Avancée</button>
+    </div>
+    <figure class="win win-l viewswap" data-tilt="in">
+      <div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Mixeur</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div>
+      <div class="swap">
+        <img class="on" src="assets/01-mixeur-simple.webp" width="1920" height="1080" alt="Mixeur de Soriq en vue Simple" loading="lazy">
+        <img src="assets/02-mixeur-avance.webp" width="1920" height="1080" alt="Mixeur de Soriq en vue Avancée, avec la chaîne d’effets de la piste micro" loading="lazy">
+      </div>
+    </figure>
+    <ul class="chips" aria-label="Ce que fait chaque piste">
+      <li>Volume en dB</li><li>Envoi Casque</li><li>Envoi Vocal</li><li>Couper la piste</li><li>Égaliseur</li><li>Effets du micro</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ DÉMO VIDÉO ============ -->
+<section class="sec demo" id="demo">
+  <div class="wrap center">
+    <p class="eyebrow">En mouvement</p>
+    <h2>Regarde-la bouger.</h2>
+    <p class="sub">Les curseurs, les mutes, les effets de voix : tout répond tout de suite. Cette séquence a été enregistrée dans la vraie appli, sans son.</p>
+    <figure class="win win-l" data-tilt="in">
+      <div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Démonstration</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div>
+      <video id="demoVid" muted loop playsinline preload="none" poster="assets/demo-poster.webp" width="1280" height="720" aria-label="Démonstration de Soriq : on baisse le volume de Spotify, on coupe Discord dans le vocal, puis on règle la voix du micro (voix nette, changeur de voix, écho).">
+        <source src="assets/demo.mp4" type="video/mp4">
+        Ta navigation ne lit pas la vidéo de démonstration.
+      </video>
+    </figure>
+    <button class="vid-toggle" id="vidToggle" type="button" aria-pressed="false">Mettre en pause</button>
+  </div>
+</section>
+
+<!-- ============ TROIS SORTIES (scène épinglée) ============ -->
+<section class="pin outs" id="sorties" data-pin style="--h:340vh">
+  <div class="pin-in outs-in">
+    <div class="outs-txt">
+      <p class="eyebrow">Trois sorties</p>
+      <h2>Tu entends une chose.<br>Ils en entendent une autre.</h2>
+      <div class="steps" aria-live="polite">
+        <article class="step on" data-i="0">
+          <h3><span class="dot c1"></span>Casque</h3>
+          <p>Ce que tu entends. Ton retour casque suit son propre chemin, avec ses propres volumes : chaque source a son envoi Casque et son niveau. Aucun retard n’est ajouté pour compenser quoi que ce soit.</p>
+        </article>
+        <article class="step" data-i="1">
+          <h3><span class="dot c2"></span>Vocal</h3>
+          <p>Ce que Discord entend. Une sortie qui passe par un câble audio virtuel gratuit : Discord et tes autres logiciels la prennent comme micro. Tes potes t’entendent, toi et ta musique, pas leur propre voix qui revient.</p>
+        </article>
+        <article class="step" data-i="2">
+          <h3><span class="dot c3"></span>Live <small>facultatif</small></h3>
+          <p>Ce que ton stream reçoit. Une sortie à part, avec un second câble virtuel, pour ton logiciel de stream (OBS, Streamlabs, Meld Studio, TikTok LIVE Studio…) : tu règles ton live sans toucher à Discord. Sans elle, les deux reçoivent la même chose.</p>
+        </article>
+      </div>
+      <ol class="pager" aria-hidden="true"><li class="on"></li><li></li><li></li></ol>
+    </div>
+
+    <div class="outs-vis">
+      <svg id="route" viewBox="0 0 640 480" data-active="casque" role="img" aria-label="Schéma : quatre sources (micro, jeu, Discord, musique) entrent dans Soriq, qui les distribue vers trois sorties : Casque, Vocal et Live.">
+        <defs>
+          <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <!-- sources -> centre -->
+        <g class="paths in">
+          <path class="p s-micro"    d="M176 80  C 236 80,  214 230, 262 230"/>
+          <path class="p s-jeu"      d="M176 180 C 226 180, 220 230, 262 230"/>
+          <path class="p s-discord"  d="M176 280 C 226 280, 220 230, 262 230"/>
+          <path class="p s-musique"  d="M176 380 C 236 380, 214 230, 262 230"/>
+        </g>
+        <!-- centre -> sorties -->
+        <g class="paths out">
+          <path class="p o-casque" d="M378 230 C 424 230, 420 110, 466 110"/>
+          <path class="p o-vocal"  d="M378 230 L466 230"/>
+          <path class="p o-live"   d="M378 230 C 424 230, 420 350, 466 350"/>
+        </g>
+        <!-- sources -->
+        <g class="node src" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="500">
+          <g class="n s-micro"><rect x="36" y="58" width="140" height="44" rx="12"/><text x="106" y="85" text-anchor="middle">Micro</text></g>
+          <g class="n s-jeu"><rect x="36" y="158" width="140" height="44" rx="12"/><text x="106" y="185" text-anchor="middle">Jeu</text></g>
+          <g class="n s-discord"><rect x="36" y="258" width="140" height="44" rx="12"/><text x="106" y="285" text-anchor="middle">Discord</text></g>
+          <g class="n s-musique"><rect x="36" y="358" width="140" height="44" rx="12"/><text x="106" y="385" text-anchor="middle">Musique</text></g>
+        </g>
+        <!-- centre Soriq -->
+        <g class="hub" transform="translate(320 230)">
+          <circle r="62" class="hub-bg"/>
+          <circle r="34" fill="none" stroke="#f3f0fa" stroke-width="12"/>
+          <path d="M14 14 L36 31" stroke="#ff2e9a" stroke-width="12" stroke-linecap="round"/>
+          <path d="M0 0 L14 -14" stroke="#21e6d1" stroke-width="10" stroke-linecap="round"/>
+        </g>
+        <!-- sorties -->
+        <g class="node dst" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600">
+          <g class="n o-casque"><rect x="466" y="88" width="140" height="44" rx="12"/><text x="536" y="115" text-anchor="middle">Casque</text></g>
+          <g class="n o-vocal"><rect x="466" y="208" width="140" height="44" rx="12"/><text x="536" y="235" text-anchor="middle">Vocal</text></g>
+          <g class="n o-live"><rect x="466" y="328" width="140" height="44" rx="12"/><text x="536" y="355" text-anchor="middle">Live</text></g>
+        </g>
+      </svg>
+      <p class="vis-note">Exemple de routage : chaque source choisit elle-même ses sorties.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASSISTANT ============ -->
+<section class="sec sec-alt" id="assistant">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Premier lancement</p>
+      <h2>Six étapes. Pas de routage à construire.</h2>
+      <p class="sub">Soriq te pose quelques questions simples : quel micro, quel casque, quelle sortie pour Discord. Il propose déjà la bonne ligne, tu valides, c’est réglé. Si aucun câble audio virtuel n’est détecté, l’assistant te le dit et t’envoie vers le téléchargement gratuit.</p>
+    </div>
+    <div class="asst">
+      <div class="asst-tabs" role="tablist" aria-label="Étapes de l’assistant">
+        <button role="tab" aria-selected="true"  data-i="0"><b>1</b><span><strong>Bienvenue</strong><em>Ton micro, ton casque, ton vocal : trois choix rapides.</em></span></button>
+        <button role="tab" aria-selected="false" data-i="1"><b>2</b><span><strong>Ton micro</strong><em>Tu le choisis, tu vois la barre bouger en direct.</em></span></button>
+        <button role="tab" aria-selected="false" data-i="2"><b>3</b><span><strong>Ton casque</strong><em>Casque ou enceintes : la bonne sortie est souvent déjà choisie.</em></span></button>
+        <button role="tab" aria-selected="false" data-i="3"><b>4</b><span><strong>Ton vocal</strong><em>La sortie que Discord et ton stream écoutent. Pas ton casque.</em></span></button>
+        <button role="tab" aria-selected="false" data-i="4"><b>5</b><span><strong>Ton live</strong><em>Facultatif : une sortie à part pour ton logiciel de stream.</em></span></button>
+        <button role="tab" aria-selected="false" data-i="5"><b>6</b><span><strong>Tout est prêt</strong><em>Le récapitulatif, un conseil pour ton logiciel de stream, et c’est parti.</em></span></button>
+      </div>
+      <figure class="win asst-win" data-tilt="in">
+        <div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Assistant</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div>
+        <div class="swap">
+          <img class="on" src="assets/wiz1.webp" width="720" height="680" alt="Assistant, étape 1 : bienvenue" loading="lazy">
+          <img src="assets/wiz2.webp" width="720" height="680" alt="Assistant, étape 2 : choix du micro avec une barre de niveau" loading="lazy">
+          <img src="assets/wiz3.webp" width="720" height="680" alt="Assistant, étape 3 : choix de la sortie casque" loading="lazy">
+          <img src="assets/wiz4.webp" width="720" height="680" alt="Assistant, étape 4 : choix de la sortie vocal" loading="lazy">
+          <img src="assets/wiz5.webp" width="720" height="680" alt="Assistant, étape 5 : sortie live facultative" loading="lazy">
+          <img src="assets/wiz6.webp" width="720" height="680" alt="Assistant, étape 6 : récapitulatif" loading="lazy">
+        </div>
+      </figure>
+    </div>
+
+    <div class="tour">
+      <div class="tour-head">
+        <div>
+          <h3>Puis une visite guidée d’une minute.</h3>
+          <p>De petites bulles te montrent où se trouve chaque chose, directement dans le mixeur. Tu peux la quitter quand tu veux, et la relancer plus tard.</p>
+        </div>
+        <div class="car-btns"><button class="cbtn" data-dir="-1" aria-label="Précédent">‹</button><button class="cbtn" data-dir="1" aria-label="Suivant">›</button></div>
+      </div>
+      <div class="scroller" tabindex="0" aria-label="Captures de la visite guidée">
+        <figure class="card"><img src="assets/t01c.webp" width="800" height="600" alt="Visite guidée : une carte par source" loading="lazy"><figcaption><b>Une carte par source.</b> Micro, Spotify, Discord, un jeu.</figcaption></figure>
+        <figure class="card"><img src="assets/t02c.webp" width="800" height="600" alt="Visite guidée : le volume casque d’une source" loading="lazy"><figcaption><b>Casque.</b> Le volume de la source dans ton casque, rien d’autre.</figcaption></figure>
+        <figure class="card"><img src="assets/t03c.webp" width="800" height="600" alt="Visite guidée : le volume vocal d’une source" loading="lazy"><figcaption><b>Vocal.</b> Ce qui part vers Discord et ton live.</figcaption></figure>
+        <figure class="card"><img src="assets/t04c.webp" width="800" height="600" alt="Visite guidée : couper une source" loading="lazy"><figcaption><b>Couper.</b> Dans le casque, dans le vocal, ou dans les deux.</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VOIX (cover flow épinglé) ============ -->
+<section class="pin cf" id="voix" data-pin style="--h:330vh">
+  <div class="pin-in cf-in">
+    <div class="cf-head">
+      <p class="eyebrow">Ta voix</p>
+      <h2>Une chaîne d’effets.<br>Tu règles, tu écoutes, tu gardes.</h2>
+    </div>
+    <div class="cf-stage" id="cfStage">
+      <figure class="win cf-card"><div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Voix · Chaîne</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div><img src="assets/03-voix-chaine.webp" width="1920" height="1080" alt="Page Voix, onglet Chaîne : voix nette, changeur de voix, anti-bruit, égaliseur 3 bandes, compresseur" loading="lazy"></figure>
+      <figure class="win cf-card"><div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Voix · Changeur</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div><img src="assets/04-voix-changeur.webp" width="1920" height="1080" alt="Page Voix, onglet Changer de voix : hauteur, timbre et préréglages" loading="lazy"></figure>
+      <figure class="win cf-card"><div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Voix · Ambiance</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div><img src="assets/05-voix-ambiance.webp" width="1920" height="1080" alt="Page Voix, onglet Ambiance : écho et réverb avec leurs préréglages" loading="lazy"></figure>
+      <figure class="win cf-card"><div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Voix · Plugins VST3</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div><img src="assets/06-voix-vst3.webp" width="1920" height="1080" alt="Page Voix, onglet Plugins VST3 : quatre emplacements pour tes plugins" loading="lazy"></figure>
+    </div>
+    <div class="cf-caps" aria-live="polite">
+      <p class="on"><b>La chaîne.</b> Voix nette (IA), anti-bruit, égaliseur 3 bandes, compresseur. Dans l’ordre, chacun avec ses boutons et son interrupteur Marche.</p>
+      <p><b>Le changeur de voix.</b> Voix normale, femme, homme grave, homme très grave, avec la hauteur et le timbre réglables au demi-ton.</p>
+      <p><b>L’ambiance.</b> Un écho (Slapback, Classique, Dub long) et une réverb, de la petite pièce à la cathédrale.</p>
+      <p><b>Tes plugins.</b> Jusqu’à quatre plugins VST3 sur ton micro, placés avant l’écho et la réverb.</p>
+    </div>
+    <p class="cf-foot">Ces effets partent vers Discord et ton live. Ton casque garde ta voix directe, sauf si tu actives « Retour voix » : Soriq t’indique alors le retard ajouté.</p>
+  </div>
+</section>
+
+<!-- ============ SOURCES ============ -->
+<section class="sec" id="sources">
+  <div class="wrap duo">
+    <div class="duo-txt">
+      <p class="eyebrow">Les sources</p>
+      <h2>Soriq voit ce qui fait du bruit.</h2>
+      <p class="sub">Spotify, Discord, ton jeu : dès qu’une application joue du son, elle apparaît dans la liste. Un clic, et elle devient une piste du mixeur. Tu peux aussi laisser Soriq les ajouter tout seul (c’est désactivé par défaut) ou brancher un périphérique audio.</p>
+      <ul class="ticks">
+        <li>Détection des applications qui jouent du son</li>
+        <li>Ajout en un clic, ou automatique si tu le veux</li>
+        <li>Périphériques audio : carte son, micro secondaire</li>
+      </ul>
+    </div>
+    <div class="duo-vis">
+      <figure class="win win-m" data-tilt="in"><div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Sources</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div><img src="assets/08-sources.webp" width="1920" height="1080" alt="Page Sources : applications détectées et sources actives avec leurs niveaux" loading="lazy"></figure>
+      <figure class="win win-s float" data-tilt="in"><div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Ajouter une source</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div><img src="assets/14-ajout-source.webp" width="1920" height="1080" alt="Fenêtre Ajouter une source avec la liste des applications détectées" loading="lazy"></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SOUNDBOARD ============ -->
+<section class="sec sec-alt" id="soundboard">
+  <div class="wrap center">
+    <p class="eyebrow">Soundboard</p>
+    <h2>Des pads. À toi de les remplir.</h2>
+    <p class="sub">Ajoute tes sons, un pad par son. Chaque pad choisit où il part (Casque, Vocal ou Live), avec son propre volume en dB et une option Boucle. Et un bouton « Tout arrêter » pour couper net.</p>
+    <figure class="win win-l" data-tilt="in"><div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Soundboard</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div><img src="assets/07-soundboard.webp" width="1920" height="700" alt="Page Soundboard avec trois pads : Applaudissements, Klaxon et Jingle long" loading="lazy"></figure>
+  </div>
+</section>
+
+<!-- ============ DECKS (3D CSS) ============ -->
+<section class="sec decks" id="decks">
+  <div class="wrap duo">
+    <div class="duo-vis deck-vis">
+      <div class="deck-scene" id="deckScene" aria-hidden="true">
+        <div class="deck">
+          <div class="keys">
+            <span class="key"><img src="img/deck/fader.svg" alt=""></span>
+            <span class="key"><img src="img/deck/mute.svg" alt=""></span>
+            <span class="key"><img src="img/deck/pad.svg" alt=""></span>
+            <span class="key"><img src="img/deck/fx.svg" alt=""></span>
+            <span class="key"><img src="img/deck/route.svg" alt=""></span>
+            <span class="key"><img src="img/deck/teq.svg" alt=""></span>
+            <span class="key"><img src="img/deck/voicepre.svg" alt=""></span>
+            <span class="key"><img src="img/deck/padroute.svg" alt=""></span>
+            <span class="key"><img src="img/deck/step.svg" alt=""></span>
+            <span class="key"><img src="img/deck/stopall.svg" alt=""></span>
+            <span class="key"><img src="img/deck/restart.svg" alt=""></span>
+            <span class="key blank"></span>
+            <span class="key blank"></span>
+            <span class="key blank"></span>
+            <span class="key blank"></span>
+          </div>
+        </div>
+        <div class="deck-glow"></div>
+      </div>
+      <p class="vis-note">Illustration. Les icônes sont celles du plugin Soriq.</p>
+    </div>
+    <div class="duo-txt">
+      <p class="eyebrow">Decks</p>
+      <h2>Tes mains sur les touches.</h2>
+      <p class="sub">Des faders, des mutes, des pads, des effets, des envois, le volume général, le limiteur, tes plugins VST3 et un bouton « Tout couper » : ton deck pilote Soriq sans que tu quittes ton jeu. Un plugin est fourni pour l’Ulanzi D200X. Stream Deck et Mirabox sont en préparation.</p>
+      <figure class="win win-m" data-tilt="in"><div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Réglages · Decks</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div><img src="assets/10-reglages-decks.webp" width="1920" height="1080" alt="Réglages, page Decks : Ulanzi D200X avec plugin fourni, Elgato et Mirabox à venir" loading="lazy"></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SANTÉ ============ -->
+<section class="sec sec-alt" id="sante">
+  <div class="wrap duo rev">
+    <div class="duo-txt">
+      <p class="eyebrow">Santé</p>
+      <h2>Quand ça cloche,<br>tu vois où.</h2>
+      <p class="sub">Soriq chronomètre chaque étape du traitement du son, de la lecture des sources jusqu’à la carte son. Si quelque chose traîne, tu sais quoi. Un clic sur « Copier le rapport » et tu peux me l’envoyer. Il n’y a pas de support officiel pour régler les problèmes, mais tu peux me contacter sur <a class="link" href="https://discord.com/users/247500679353073664" target="_blank" rel="noopener">Discord</a> : on cherchera une solution ensemble.</p>
+      <p class="small">Cette capture a été prise sans son réel : les valeurs sont à zéro.</p>
+    </div>
+    <div class="duo-vis">
+      <figure class="win win-m" data-tilt="in"><div class="win-bar"><img src="img/favicon.svg" alt="" width="16" height="16"><span>Soriq · Santé</span><i class="wc" aria-hidden="true"><b></b><b></b><b></b></i></div><img src="assets/09-sante.webp" width="1920" height="1080" alt="Page Santé : détail du temps par étape et jauge Mon casque" loading="lazy"></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RÉGLAGES (bento) ============ -->
+<section class="sec" id="reglages">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Réglages</p>
+      <h2>Ton PC, tes règles.</h2>
+      <p class="sub">Tout se change dans Réglages, et tout reste sur ta machine.</p>
+    </div>
+    <div class="bento">
+      <figure class="bcard"><div class="bimg"><img src="assets/11-reglages-obs.webp" width="1920" height="1080" alt="Réglages, page dédiée au logiciel de stream : ce que reçoit chaque source" loading="lazy"></div><figcaption><b>Ton logiciel de stream</b> Source par source, ce que reçoit OBS, Streamlabs, Meld Studio, TikTok LIVE Studio ou tout autre logiciel qui sait choisir une entrée audio.</figcaption></figure>
+      <figure class="bcard"><div class="bimg"><img src="assets/12-reglages-demarrage.webp" width="1920" height="1080" alt="Réglages, page Démarrage" loading="lazy"></div><figcaption><b>Démarrage</b> Lancer Soriq avec Windows, ouvrir la fenêtre ou rester dans la zone de notification.</figcaption></figure>
+      <figure class="bcard"><div class="bimg"><img src="assets/13-reglages-apparence.webp" width="1920" height="1080" alt="Réglages, page Apparence" loading="lazy"></div><figcaption><b>Apparence</b> Taille de la page, et une option pour réduire les animations.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CHIFFRES ============ -->
+<section class="nums" aria-label="Soriq en quelques chiffres">
+  <div class="wrap">
+    <div class="num"><strong data-count="3">0</strong><span>sorties : Casque, Vocal, Live</span></div>
+    <div class="num"><strong data-count="4">0</strong><span>plugins VST3 sur ton micro</span></div>
+    <div class="num"><strong data-count="6">0</strong><span>étapes pour tout régler</span></div>
+    <div class="num"><strong data-count="0" data-suffix=" €">0 €</strong><span>pendant la bêta</span></div>
+  </div>
+</section>
+
+<!-- ============ BON À SAVOIR ============ -->
+<section class="sec sec-alt" id="infos">
+  <div class="wrap narrow">
+    <div class="center">
+      <p class="eyebrow">Bon à savoir</p>
+      <h2>Avant de l’installer.</h2>
+    </div>
+    <dl class="specs">
+      <div><dt>Système</dt><dd>Windows 11, ou Windows 10 version 2004 ou plus récente.</dd></div>
+      <div><dt>Câble audio virtuel</dt><dd>Pour envoyer ta voix à Discord et à ton stream, Soriq passe par un câble audio virtuel gratuit, qui n’est pas inclus. L’assistant détecte s’il en manque et t’envoie vers le téléchargement (une minute, puis un redémarrage de Windows). Pour un Live séparé, il en faut un second.</dd></div>
+      <div><dt>Installation</dt><dd>Pour ton compte Windows, sans droits administrateur.</dd></div>
+      <div><dt>Données</dt><dd>Tout reste sur ton PC. Soriq n’envoie rien sur Internet.</dd></div>
+      <div><dt>Logiciels de stream</dt><dd>Tous ceux qui permettent de choisir un périphérique audio : OBS, Streamlabs, Meld Studio, TikTok LIVE Studio… Soriq ne dépend d’aucun en particulier.</dd></div>
+      <div><dt>Plugins</dt><dd>VST3 uniquement.</dd></div>
+      <div><dt>Prix et licence</dt><dd>Gratuit et libre, sous licence MIT. Le code est sur <a class="link" href="https://github.com/Mickog91/soriq" target="_blank" rel="noopener">GitHub</a>.</dd></div>
+      <div><dt>Pour qui</dt><dd>Les streamers. Soriq est pensé pour eux, pas pour tout le monde.</dd></div>
+      <div class="warn"><dt>Windows te préviendra</dt><dd>L’installeur n’est pas encore signé. SmartScreen affichera « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires », puis « Exécuter quand même ».</dd></div>
+      <div class="warn"><dt>C’est une bêta</dt><dd>Soriq a surtout été testé sur un seul PC. C’est justement pour ça qu’on cherche quelques streamers pour l’essayer sur le leur.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="sec" id="faq">
+  <div class="wrap narrow">
+    <div class="center">
+      <p class="eyebrow">FAQ</p>
+      <h2>Des questions ?</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Soriq est-il gratuit ?</summary><p>Oui. C’est un logiciel libre sous licence MIT : tu peux l’utiliser, le lire, le modifier et le partager. Le code est sur GitHub.</p></details>
+      <details><summary>Soriq remplace mon logiciel de stream ?</summary><p>Non. Soriq règle le son, il ne diffuse pas. Ton logiciel de stream (OBS, Streamlabs, Meld Studio, TikTok LIVE Studio…) lit simplement la sortie Live comme une entrée audio.</p></details>
+      <details><summary>Il me faut un câble audio virtuel ?</summary><p>Oui, pour envoyer ta voix à Discord et à ton stream : Soriq n’en installe pas lui-même. L’assistant détecte s’il en manque et t’envoie vers un téléchargement gratuit. Pour séparer Discord et ton live, il en faut un second.</p></details>
+      <details><summary>Est-ce que ça ajoute du retard dans mon casque ?</summary><p>Ton casque suit son propre chemin et Soriq n’y ajoute aucun retard. Si tu actives « Retour voix » pour t’entendre avec tes effets, Soriq t’indique le retard ajouté.</p></details>
+      <details><summary>Quelles applications peut-il capter ?</summary><p>Celles qui jouent du son : elles apparaissent dans la liste, et un clic en fait une piste. Ça demande Windows 11, ou Windows 10 version 2004 ou plus récente. Tu peux aussi ajouter un périphérique audio, comme une carte son ou un second micro.</p></details>
+      <details><summary>Soriq envoie-t-il mes données quelque part ?</summary><p>Non. Tout reste sur ton PC et Soriq n’envoie rien sur Internet. Si tu as un souci, c’est toi qui copies le rapport de la page Santé et qui décides de me l’envoyer.</p></details>
+      <details><summary>Quels plugins et quels decks ?</summary><p>VST3 uniquement, jusqu’à quatre plugins sur ton micro. Un plugin est fourni pour l’Ulanzi D200X. Stream Deck et Mirabox sont en préparation.</p></details>
+      <details><summary>Windows affiche « Windows a protégé votre ordinateur ». C’est normal ?</summary><p>L’installeur n’est pas encore signé, donc SmartScreen prévient. Clique sur « Informations complémentaires », puis « Exécuter quand même ».</p></details>
+      <details><summary>Un souci : qui contacter ?</summary><p>Il n’y a pas de support officiel, mais tu peux me contacter sur Discord. Colle le rapport de la page Santé (« Copier le rapport ») et dis-moi ce que tu faisais : on cherchera une solution ensemble.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ET APRÈS ============ -->
+<section class="sec sec-alt" id="apres">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Et après ?</p>
+      <h2>Ce qui est prévu. Sans date promise.</h2>
+    </div>
+    <div class="road">
+      <article class="road-card"><h3><span class="dot c1"></span>Dans la bêta</h3><p>Mixeur Simple et Avancée, chaîne de voix, plugins VST3, soundboard, sources, page Santé et deck Ulanzi : c’est ce que tu installes aujourd’hui.</p></article>
+      <article class="road-card"><h3><span class="dot c2"></span>En préparation</h3><p>Des plugins pour Stream Deck (Elgato) et Mirabox, pour piloter Soriq depuis ton deck.</p></article>
+      <article class="road-card"><h3><span class="dot c3"></span>Selon tes retours</h3><p>Ce qui coince ou ce que les streamers de la bêta demandent passe en premier.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BÊTA ============ -->
+<section class="beta" id="beta">
+  <div class="wrap center">
+    <img class="beta-logo" src="img/logo.svg" alt="" width="120" height="120">
+    <h2>Envie de l’essayer ?</h2>
+    <p class="sub">Soriq est libre et gratuit. La bêta est ouverte à quelques streamers : écris-moi sur Discord, ou viens en parler en live. Je t’envoie l’installeur, et tu me dis ce qui coince.</p>
+    <div class="cta-row mid">
+      <a class="btn" href="https://discord.com/users/247500679353073664" target="_blank" rel="noopener">M’écrire sur Discord</a>
+      <a class="btn btn-ghost" href="https://github.com/Mickog91/soriq" target="_blank" rel="noopener">Code source sur GitHub</a>
+      <a class="btn btn-ghost" href="https://www.twitch.tv/mickog_91" target="_blank" rel="noopener">Me trouver sur Twitch</a>
+      <a class="btn btn-ghost" href="https://www.tiktok.com/@mickog91" target="_blank" rel="noopener">Me trouver sur TikTok</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-brand"><img src="img/favicon.svg" alt="" width="22" height="22"><span>Soriq</span><em>Chaque voix à sa place.</em></div>
+    <p>Soriq est un projet indépendant. Windows est une marque de Microsoft. Discord, Spotify, OBS, Streamlabs, Meld Studio, TikTok LIVE Studio, Twitch et TikTok appartiennent à leurs propriétaires respectifs : ils ne sont cités que pour dire avec quoi Soriq fonctionne. VST est une marque déposée de Steinberg Media Technologies GmbH.</p>
+    <p>Toutes les captures montrent la vraie appli, avec des données d’exemple.</p>
+    <p class="foot-links"><a href="https://github.com/Mickog91/soriq" target="_blank" rel="noopener">GitHub</a> <span aria-hidden="true">·</span> <span>Licence MIT</span> <span aria-hidden="true">·</span> <a href="mentions-legales.html">Mentions légales</a> <span aria-hidden="true">·</span> <a href="confidentialite.html">Confidentialité</a></p>
+  </div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Capture agrandie" hidden>
+  <button class="lb-x" type="button" aria-label="Fermer la capture">×</button>
+  <div class="lb-scroll"><img id="lbImg" alt=""></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

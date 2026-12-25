@@ -32,7 +32,7 @@ function manifest(kind) {
     SDKVersion: mirabox ? 1 : 2,
     Name: 'Soriq', Version: VERSION, Author: 'MickoG.',
     Description: 'Pilote la console de mixage Soriq : volume casque et stream séparés, coupures, effets de voix, soundboard, redémarrage de l’audio.',
-    Icon: 'imgs/plugin', Category: 'Soriq', CategoryIcon: 'imgs/category', URL: 'https://frigomalin.eu',
+    Icon: 'imgs/plugin', Category: 'Soriq', CategoryIcon: 'imgs/category', URL: 'https://github.com/Mickog91/soriq',
     CodePath: mirabox ? 'plugin/index.js' : 'bin/plugin.js',
     ...(mirabox ? { CodePathWin: 'plugin/index.js' } : {}),
     Nodejs: { Version: '20' },

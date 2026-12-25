@@ -2,8 +2,8 @@
 1 ICON "soriq.ico"
 1 24 "soriq.manifest"   /* Windows : l'application connaît la mise à l'échelle de l'écran (sinon les tailles et positions de la fenêtre sont faussées) */
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,61,0,0
- PRODUCTVERSION 0,61,0,0
+ FILEVERSION 0,64,0,0
+ PRODUCTVERSION 0,64,0,0
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_APP
 BEGIN
@@ -13,11 +13,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "MickoG.\0"
       VALUE "FileDescription", "Soriq : la console de mixage simple pour streamers\0"
-      VALUE "FileVersion", "0.61\0"
+      VALUE "FileVersion", "0.64\0"
       VALUE "InternalName", "Soriq\0"
       VALUE "OriginalFilename", "Soriq.exe\0"
       VALUE "ProductName", "Soriq\0"
-      VALUE "ProductVersion", "0.61\0"
+      VALUE "ProductVersion", "0.64\0"
     END
   END
   BLOCK "VarFileInfo"

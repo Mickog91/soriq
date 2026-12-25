@@ -121,6 +121,22 @@ export class SoriqClient {
     return this.request('POST', `/v1/sources/${id}/teq?${q.toString()}`);
   }
 
+  // réglages généraux : { out_head_db, out_stream_db, out_obs_db (-60 à +12), limiter_on, head_bass_on, head_level_on (true / false / 'toggle') }. Réponse : tous les réglages généraux.
+  setMaster(fields) {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(fields)) q.set(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+    return this.request('POST', `/v1/master?${q.toString()}`);
+  }
+
+  // plugins VST3 : vst() = { max, slots:[{ i, state:'empty'|'loading'|'ok'|'error', name, on, head… }] } ; setVstSlot(i, { on }) bascule l'emplacement i. Réponse : tout l'état VST3.
+  vst() { return this.request('GET', '/v1/vst'); }
+  setVstSlot(i, fields) {
+    if (!Number.isInteger(i) || i < 0 || i > 3) return Promise.resolve({ ok: false, reason: 'bad_request', message: 'emplacement invalide' });
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(fields)) q.set(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+    return this.request('POST', `/v1/vst/slots/${i}?${q.toString()}`);
+  }
+
   // soundboard — pads() : { pads:[{id,name,seconds,playing,progress,gain_db,to_head,to_stream,to_obs,loop}], obs_on }
   pads() { return this.request('GET', '/v1/pads'); }
   // mode : restart (repart du début), toggle (relancer = arrêter), ignore (déjà en lecture = rien). Réponse : { command:'play'|'stop'|'none', pad }

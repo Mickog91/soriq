@@ -92,6 +92,35 @@ export function teqPressFields(t, mode) {
   return q;
 }
 
+// ---- réglages généraux du moteur (POST /v1/master) -------------------------------------------------
+// « Volume général » : le niveau de chaque sortie (casque, vocal, live), de -60 à +12 dB
+export const MASTER_OUTS = { head: { field: 'out_head_db', label: 'CASQUE' }, vocal: { field: 'out_stream_db', label: 'VOCAL' }, live: { field: 'out_obs_db', label: 'LIVE' } };
+export const cleanMasterOut = (o) => (Object.hasOwn(MASTER_OUTS, o) ? o : 'head');
+export const masterOutField = (o) => MASTER_OUTS[cleanMasterOut(o)].field;
+export const MASTER_DB_MIN = -60, MASTER_DB_MAX = 12;
+export const clampMasterDb = (db) => Math.min(MASTER_DB_MAX, Math.max(MASTER_DB_MIN, round1(Number(db) || 0)));
+export const formatMasterDb = (db) => `${db > 0 ? '+' : ''}${round1(db).toFixed(1)} dB`;
+// part de la jauge : 0 = -60 dB, 1 = +12 dB
+export const masterFraction = (db) => (clampMasterDb(db) - MASTER_DB_MIN) / (MASTER_DB_MAX - MASTER_DB_MIN);
+
+// « Limiteur et renfort casque » : trois interrupteurs du moteur
+export const MASTER_TOGGLES = {
+  limiter: { field: 'limiter_on', label: 'LIMITEUR', name: 'Limiteur' },
+  bass: { field: 'head_bass_on', label: 'BASSES CASQUE', name: 'Booster de basses' },
+  level: { field: 'head_level_on', label: 'NIVEAU CASQUE', name: 'Niveau sonore égalisé' },
+};
+export const cleanMasterToggle = (t) => (Object.hasOwn(MASTER_TOGGLES, t) ? t : 'limiter');
+export const masterToggleField = (t) => MASTER_TOGGLES[cleanMasterToggle(t)].field;
+
+// ---- plugins VST3 (4 emplacements sur le micro) ----------------------------------------------------
+export const VST_SLOTS = 4;
+export const cleanVstSlot = (n) => { const i = Number(n); return Number.isInteger(i) && i >= 0 && i < VST_SLOTS ? i : 0; };
+// ce que la touche montre d'un emplacement : 'empty' (rien de chargé), 'loading', 'error', 'ok' (chargé : allumé ou éteint)
+export const vstSlotStatus = (slot) => (!slot ? 'missing' : ['ok', 'loading', 'error', 'empty'].includes(slot.state) ? slot.state : 'empty');
+
+// ---- Tout couper : toutes les sources, casque ET vocal/live ----------------------------------------
+export const allCut = (sources) => Array.isArray(sources) && sources.length > 0 && sources.every((x) => x.head_mute === true && x.stream_mute === true);
+
 export function cleanSettings(raw = {}) {
   const id = Number(raw.source), padId = Number(raw.pad);
   return {
@@ -111,6 +140,9 @@ export function cleanSettings(raw = {}) {
     dir: typeof raw.engineDir === 'string' ? raw.engineDir : '',
     port: raw.port,
     dirUp: raw.dir === 'down' ? 'down' : 'up',
+    out: cleanMasterOut(raw.out),
+    toggle: cleanMasterToggle(raw.toggle),
+    slot: cleanVstSlot(raw.slot),
   };
 }
 
@@ -152,6 +184,24 @@ export class FaderModel {
   sync(engineDb) {
     if (this.dirty || this.now() - this.lastLocal < this.holdMs) return false;
     const v = fromEngineDb(engineDb);
+    if (this.db === null || Math.abs(this.db - v) > 0.05) { this.db = v; return true; }
+    return false;
+  }
+}
+
+// Volume général : comme FaderModel, mais borné à -60 / +12 dB (le moteur ne descend pas plus bas, pas de « silence » spécial)
+export class MasterModel extends FaderModel {
+  rotate(dir, fine = false) {
+    if (this.db === null) return false;
+    const d = dir > 0 ? 1 : -1;
+    this.db = clampMasterDb(this.db + d * (fine ? FINE_STEP : this.step));
+    this.dirty = true; this.lastLocal = this.now();
+    return true;
+  }
+  take() { if (!this.dirty) return null; this.dirty = false; return this.db; }
+  sync(engineDb) {
+    if (this.dirty || this.now() - this.lastLocal < this.holdMs) return false;
+    const v = clampMasterDb(engineDb);
     if (this.db === null || Math.abs(this.db - v) > 0.05) { this.db = v; return true; }
     return false;
   }

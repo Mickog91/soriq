@@ -1,7 +1,7 @@
 // Cerveau du plugin : relie les touches/molettes du deck à l'API du moteur. Reçoit le deck ($UD) et le client en paramètres,
 // donc testable sans deck et sans moteur réel. Règle de base : si le moteur n'est pas là, la touche le dit et ne fait rien.
-import { FaderModel, cleanSettings, resolveSource, resolvePad, padDestField, padHasRoutes, clampPadDb, fromEngineDb, formatDb, fxField, destField, voicePresetActive, voicePressFields, teqModeActive, teqPressFields } from './fader-logic.js';
-import { faderIcon, muteIcon, routeIcon, stepIcon, padIcon, padRouteIcon, padStepIcon, stopAllIcon, restartIcon, fxIcon, voiceIcon, teqIcon } from './icons.js';
+import { FaderModel, cleanSettings, resolveSource, resolvePad, padDestField, padHasRoutes, clampPadDb, fromEngineDb, formatDb, fxField, destField, voicePresetActive, voicePressFields, teqModeActive, teqPressFields, MasterModel, masterOutField, masterToggleField, clampMasterDb, vstSlotStatus, allCut } from './fader-logic.js';
+import { faderIcon, muteIcon, routeIcon, stepIcon, padIcon, padRouteIcon, padStepIcon, stopAllIcon, restartIcon, fxIcon, voiceIcon, teqIcon, masterIcon, masterStepIcon, masterToggleIcon, vstIcon, cutAllIcon } from './icons.js';
 
 const POLL_OK_MS = 400;     // moteur joignable : on rafraîchit les touches 2,5 fois par seconde
 const POLL_FAIL_MS = 2000;  // moteur absent : on ne le harcèle pas
@@ -9,6 +9,7 @@ const POLL_PADS_MS = 150;   // un pad joue : la touche doit s'éteindre à la fi
 const OBS_ASK_MS = 2000;     // la sortie Live (OBS) est-elle active ? relue au plus toutes les 2 s
 const PAD_REFRESH_MS = 120; // juste après un appui : on relit l'état des pads sans attendre
 const PAD_TYPES = new Set(['pad', 'stopall', 'padroute', 'padstep']);
+const MASTER_TYPES = new Set(['master', 'masterstep']);   // volume général : un modèle borné à -60 / +12 dB
 const SEND_DELAY_MS = 40;   // la molette tourne vite : on groupe les envois
 const DEDUPE_MS = 250;      // une même pression ne doit pas couper puis remettre
 
@@ -28,6 +29,8 @@ export class SoriqController {
     this.pads = null;       // derniers pads reçus (null = pas encore de réponse)
     this.obsAskedAt = -Infinity;
     this.padsObsOn = false; // la sortie Live (OBS) existe : « Live » a un sens pour les pads
+    this.vst = null;        // dernier /v1/vst reçu (null = pas encore de réponse)
+    this.vstOld = false;    // le moteur répond « route inconnue » à /v1/vst : version sans plugins VST3
     this.padsOld = false;   // le moteur répond « route inconnue » à /v1/pads : version sans soundboard
     this.problem = null;    // no_token | engine_off | unauthorized | error | null
     this.timer = null; this.running = false;
@@ -53,6 +56,11 @@ export class SoriqController {
     if (act.some((i) => !PAD_TYPES.has(i.type))) {
       const r = await this.client.state();
       if (r.ok) this.state = r.data; else problem = PROBLEMS.has(r.reason) ? r.reason : 'error';
+    }
+    if (act.some((i) => i.type === 'vst') && !problem) {
+      const r = await this.client.vst();
+      if (r.ok) { this.vst = r.data; this.vstOld = false; }
+      else if (r.reason === 'bad_request') { this.vst = null; this.vstOld = true; }          // 404 « plugins VST3 non disponibles » : moteur sans VST3
     }
     if (act.some((i) => PAD_TYPES.has(i.type))) {
       const r = await this.client.pads();
@@ -83,10 +91,10 @@ export class SoriqController {
 
   onAdd(msg) {
     const type = this.#typeOf(msg);
-    if (!['fader', 'mute', 'route', 'step', 'pad', 'stopall', 'padroute', 'padstep', 'restart', 'restartaudio', 'fx', 'voicepre', 'teq'].includes(type)) return;
+    if (!['fader', 'mute', 'route', 'step', 'pad', 'stopall', 'padroute', 'padstep', 'restart', 'restartaudio', 'fx', 'voicepre', 'teq', 'master', 'masterstep', 'mastertoggle', 'vst', 'cutall'].includes(type)) return;
     let inst = this.instances.get(msg.context);
     if (!inst) {
-      inst = { context: msg.context, type, active: true, settings: cleanSettings({}), model: new FaderModel({ now: this.now }), lastKey: null, timer: null, sending: false, again: false, lastToggle: -Infinity, armedUntil: 0, restartUntil: 0, audioUntil: 0, doneUntil: 0, doneMs: 0, refusedUntil: 0, sawDown: false, armTimer: null };
+      inst = { context: msg.context, type, active: true, settings: cleanSettings({}), model: new (MASTER_TYPES.has(type) ? MasterModel : FaderModel)({ now: this.now }), lastKey: null, timer: null, sending: false, again: false, lastToggle: -Infinity, armedUntil: 0, restartUntil: 0, audioUntil: 0, doneUntil: 0, doneMs: 0, refusedUntil: 0, sawDown: false, armTimer: null, saved: new Map() };
       this.instances.set(msg.context, inst);
     }
     this.onParam(msg);
@@ -130,6 +138,9 @@ export class SoriqController {
     if (PAD_TYPES.has(inst.type)) { await this.#pressPad(inst); return; }
     if (inst.type === 'restart') { await this.#pressRestart(inst, t); return; }
     if (inst.type === 'restartaudio') { await this.#pressRestartAudio(inst, t); return; }
+    if (inst.type === 'master' || inst.type === 'masterstep' || inst.type === 'mastertoggle') { await this.#pressMaster(inst); return; }
+    if (inst.type === 'vst') { await this.#pressVst(inst); return; }
+    if (inst.type === 'cutall') { await this.#pressCutAll(inst); return; }
     const src = this.#source(inst);
     if (!src) { this.render(inst); return; }
     if (inst.type === 'step') {
@@ -164,7 +175,16 @@ export class SoriqController {
   // rotation de molette : +1 droite, -1 gauche ; fine = molette enfoncée
   onRotate(msg, dir, fine) {
     const inst = this.instances.get(msg.context);
-    if (!inst || inst.type !== 'fader') return;
+    if (!inst) return;
+    if (inst.type === 'master') {
+      if (this.problem || this.#masterProblem(inst)) return;        // moteur absent, trop ancien ou sans sortie Live : la molette ne fait rien
+      if (inst.model.db === null) inst.model.sync(this.#masterDb(inst));
+      if (!inst.model.rotate(dir, fine)) return;
+      this.render(inst);
+      if (!inst.timer) inst.timer = setTimeout(() => { inst.timer = null; this.#flush(inst); }, SEND_DELAY_MS);
+      return;
+    }
+    if (inst.type !== 'fader') return;
     const src = this.#source(inst);
     if (!src) return;
     if (inst.model.db === null) inst.model.sync(src[`${inst.settings.path}_db`]);
@@ -275,6 +295,61 @@ export class SoriqController {
     this.renderAll();
   }
 
+  // ---- touches générales ----------------------------------------------------------------------------
+  // niveau actuel de la sortie choisie (dB), ou null si le moteur ne le dit pas (absent, ou trop ancien)
+  #masterDb(inst) {
+    const v = this.state?.master?.[masterOutField(inst.settings.out)];
+    return typeof v === 'number' ? v : null;
+  }
+  // « Part vers Live » n'a de sens que si la sortie Live existe
+  #masterProblem(inst) {
+    if (!this.state) return 'wait';
+    const m = this.state.master;
+    if (!m) return 'no_master';
+    if (inst.type === 'mastertoggle') return typeof m[masterToggleField(inst.settings.toggle)] === 'boolean' ? null : 'no_master';
+    if (typeof m[masterOutField(inst.settings.out)] !== 'number') return 'no_master';
+    return inst.settings.out === 'live' && m.obs_on !== true ? 'no_live' : null;
+  }
+  #applyMaster(r, redraw = true) {
+    if (r.ok && r.data && this.state) { this.state.master = { ...this.state.master, ...r.data }; this.problem = null; }
+    else if (!r.ok) this.problem = PROBLEMS.has(r.reason) ? r.reason : 'error';
+    if (redraw) this.renderAll();
+  }
+  async #pressMaster(inst) {
+    if (this.problem || this.#masterProblem(inst)) { this.render(inst); return; }      // rien n'est envoyé si le moteur n'est pas là, trop ancien, ou sans sortie Live
+    const s = inst.settings;
+    if (inst.type === 'mastertoggle') { this.#applyMaster(await this.client.setMaster({ [masterToggleField(s.toggle)]: 'toggle' })); return; }
+    if (inst.type === 'master') {   // appui sur la molette : retour à 0 dB (l'affichage suit le moteur tout de suite)
+      clearTimeout(inst.timer); inst.timer = null; inst.model.dirty = false; inst.model.db = null; inst.model.lastLocal = -Infinity;
+      this.#applyMaster(await this.client.setMaster({ [masterOutField(s.out)]: 0 })); return;
+    }
+    if (inst.model.db === null) inst.model.sync(this.#masterDb(inst));
+    if (inst.model.nudge(s.dirUp === 'down' ? -1 : 1)) { this.render(inst); await this.#flush(inst); }
+  }
+  // un plugin VST3 : allumé / éteint. Un emplacement vide ou en erreur : rien n'est envoyé.
+  async #pressVst(inst) {
+    const slot = this.vst?.slots?.[inst.settings.slot];
+    if (this.problem || this.vstOld || vstSlotStatus(slot) !== 'ok') { this.render(inst); return; }
+    const r = await this.client.setVstSlot(inst.settings.slot, { on: 'toggle' });
+    if (r.ok && r.data?.slots) { this.vst = r.data; this.problem = null; }
+    else if (!r.ok) this.problem = PROBLEMS.has(r.reason) ? r.reason : r.reason === 'bad_request' ? this.problem : 'error';
+    this.renderAll();
+  }
+  // Tout couper : la même règle que le bouton de la page. 1er appui : on retient l'état de chaque source et on coupe tout ; 2e appui : on remet chacune comme avant.
+  async #pressCutAll(inst) {
+    const list = this.state?.sources;
+    if (this.problem || !list?.length) { this.render(inst); return; }
+    const cutting = !allCut(list);
+    const jobs = list.map((x) => {
+      if (cutting) { inst.saved.set(x.id, [!!x.head_mute, !!x.stream_mute]); return this.client.setSends(x.id, { head_mute: true, stream_mute: true }); }
+      const o = inst.saved.get(x.id) ?? [false, false];
+      return this.client.setSends(x.id, { head_mute: o[0], stream_mute: o[1] });
+    });
+    const results = await Promise.all(jobs);
+    for (const r of results) this.#applyResult(r, false);
+    this.renderAll();
+  }
+
   async #flush(inst) {
     if (inst.sending) { inst.again = true; return; }
     inst.sending = true;
@@ -283,6 +358,7 @@ export class SoriqController {
         inst.again = false;
         const v = inst.model.take();
         if (v === null) break;
+        if (MASTER_TYPES.has(inst.type)) { this.#applyMaster(await this.client.setMaster({ [masterOutField(inst.settings.out)]: v }), false); continue; }
         const src = this.#source(inst);
         if (!src) break;
         this.#applyResult(await this.client.setSends(src.id, { [`${inst.settings.path}_db`]: v }), false);
@@ -334,6 +410,41 @@ export class SoriqController {
     this.ud.setBaseDataIcon(inst.context, icon, text);
   }
 
+  renderGeneral(inst) {
+    const s = inst.settings;
+    let icon, text = '', problem = this.problem;
+    if (inst.type === 'vst') {
+      const slot = this.vst?.slots?.[s.slot], status = vstSlotStatus(slot);
+      problem = problem ?? (!this.state ? 'wait' : this.vstOld ? 'no_vst' : !this.vst ? 'wait' : status === 'missing' ? 'no_vst' : null);
+      const on = status === 'ok' && slot.on === true;
+      icon = vstIcon({ slot: s.slot, name: slot?.name ?? '', status, on, problem });
+      text = problem ? '' : status === 'ok' ? (on ? 'ACTIF' : 'COUPÉ') : status === 'empty' ? 'VIDE' : status === 'loading' ? '…' : 'ERREUR';
+    } else if (inst.type === 'cutall') {
+      const list = this.state?.sources;
+      problem = problem ?? (this.state ? null : 'wait');
+      const cut = allCut(list);
+      icon = cutAllIcon({ cut, count: list?.length ?? 0, problem });
+      text = problem ? '' : !list?.length ? 'AUCUNE' : cut ? 'COUPÉ' : 'PRÊT';
+    } else {
+      problem = problem ?? this.#masterProblem(inst);
+      if (inst.type === 'mastertoggle') {
+        const on = !problem && this.state.master[masterToggleField(s.toggle)] === true;
+        icon = masterToggleIcon({ what: s.toggle, on, problem }); text = problem ? '' : on ? 'ACTIF' : 'COUPÉ';
+      } else {
+        let db = !problem ? this.#masterDb(inst) : 0;
+        if (inst.type === 'master' && !problem) { inst.model.sync(db); if (inst.model.db !== null) db = inst.model.db; }
+        db = clampMasterDb(db ?? 0);
+        icon = inst.type === 'master' ? masterIcon({ out: s.out, db, problem }) : masterStepIcon({ out: s.out, dir: s.dirUp, problem });
+        text = problem ? '' : `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`;
+      }
+    }
+    let h = 0; for (let i = 0; i < icon.length; i += 7) h = (h * 31 + icon.charCodeAt(i)) | 0;   // l'icône entière compte (le nom d'un plugin peut changer sans changer la longueur)
+    const key = `${icon.length}|${h}|${text}|${problem}`;
+    if (key === inst.lastKey) return;
+    inst.lastKey = key;
+    this.ud.setBaseDataIcon(inst.context, icon, text);
+  }
+
   renderRestart(inst) {
     const t = this.now(), audio = inst.type === 'restartaudio';
     const waiting = inst.restartUntil > t || inst.audioUntil > t, done = audio && !waiting && inst.doneUntil > t;
@@ -354,6 +465,7 @@ export class SoriqController {
     if (!inst.active) return;
     if (inst.type === 'restart' || inst.type === 'restartaudio') { this.renderRestart(inst); return; }
     if (PAD_TYPES.has(inst.type)) { this.renderPad(inst); return; }
+    if (inst.type === 'master' || inst.type === 'masterstep' || inst.type === 'mastertoggle' || inst.type === 'vst' || inst.type === 'cutall') { this.renderGeneral(inst); return; }
     const s = inst.settings, src = this.#source(inst);
     const problem = this.problem ?? (src ? null : this.state ? 'missing' : 'wait');   // 'wait' : le moteur n'a pas encore répondu
     let icon, text = '';

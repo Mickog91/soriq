@@ -1,6 +1,6 @@
 // Icônes des touches, dessinées en SVG (originales, aux couleurs de Soriq). Le chiffre (« -10.0 dB », « MUET »)
 // est envoyé à part comme texte de la touche : le deck le place lui-même (sous l'icône, ou dans la zone texte de la molette).
-import { levelFraction, TEQ_PRESETS } from './fader-logic.js';
+import { levelFraction, TEQ_PRESETS, MASTER_OUTS, MASTER_TOGGLES, masterFraction } from './fader-logic.js';
 
 export const COLORS = { bg: '#0B0B14', head: '#21E6D1', stream: '#FF2E9A', violet: '#7B2FF7', text: '#F4F4FA', dim: '#6B6B80', alert: '#FFB020', pad: '#B07CFF' };
 
@@ -35,7 +35,7 @@ const label = (txt, y, size, color, weight = 700) => `<text x="100" y="${y}" tex
 
 // états hors-ligne : message court sur fond sombre
 function offline(kind) {
-  const [l1, l2] = { engine_off: ['MOTEUR', 'ÉTEINT'], no_token: ['JETON ?', 'dossier'], unauthorized: ['JETON', 'REFUSÉ'], missing: ['SOURCE ?', 'absente'], pad_missing: ['PAD ?', 'absent'], no_pads: ['AUCUN PAD', 'ajoute-en'], old_engine: ['MOTEUR', 'trop ancien'], no_fx: ['EFFET ?', 'indisponible'], no_teq: ['ÉGALISEUR ?', 'appli / périph.'], no_live: ['2E CÂBLE ?', 'Réglages'], no_route: ['MOTEUR', 'sans routage'], wait: ['…', 'connexion'], error: ['ERREUR', 'moteur'] }[kind] ?? ['ERREUR', ''];
+  const [l1, l2] = { engine_off: ['MOTEUR', 'ÉTEINT'], no_token: ['JETON ?', 'dossier'], unauthorized: ['JETON', 'REFUSÉ'], missing: ['SOURCE ?', 'absente'], pad_missing: ['PAD ?', 'absent'], no_pads: ['AUCUN PAD', 'ajoute-en'], old_engine: ['MOTEUR', 'trop ancien'], no_fx: ['EFFET ?', 'indisponible'], no_teq: ['ÉGALISEUR ?', 'appli / périph.'], no_live: ['2E CÂBLE ?', 'Réglages'], no_route: ['MOTEUR', 'sans routage'], no_master: ['MOTEUR', 'trop ancien'], no_vst: ['VST3 ?', 'indisponible'], wait: ['…', 'connexion'], error: ['ERREUR', 'moteur'] }[kind] ?? ['ERREUR', ''];
   if (kind === 'wait') return toUrl(frame(`<g fill="${COLORS.dim}"><circle cx="64" cy="76" r="9"/><circle cx="100" cy="76" r="9"/><circle cx="136" cy="76" r="9"/></g>${label('connexion', 140, 24, COLORS.dim, 500)}`, COLORS.dim));
   return toUrl(frame(`<g opacity="0.8"><circle cx="100" cy="70" r="30" fill="none" stroke="${COLORS.alert}" stroke-width="7"/><path d="M100 52v22M100 84v2" stroke="${COLORS.alert}" stroke-width="8" stroke-linecap="round"/></g>${label(l1, 140, 26, COLORS.alert)}${label(l2, 168, 22, COLORS.dim, 500)}`, COLORS.dim));
 }
@@ -206,4 +206,60 @@ export function teqIcon({ mode = 'toggle', sourceName = '', on = false, problem 
   }).join('');
   const size = name.length > 12 ? 16 : name.length > 9 ? 19 : 22;
   return toUrl(frame(`${label(name, 34, size, c)}<path d="M30 92h140" stroke="${c}" stroke-width="3" opacity="0.5"/><g fill="${c}" opacity="${on ? 1 : 0.55}">${bars}</g>${label(shortName(sourceName), 168, 24, COLORS.text, 600)}`, on ? COLORS.head : COLORS.dim));
+}
+
+// ---- touches « générales » : volume des sorties, limiteur / renfort casque, plugins VST3, tout couper ----------------------
+const outColor = (o) => (o === 'vocal' ? COLORS.stream : o === 'live' ? '#B58CFF' : COLORS.head);
+const outGlyph = (o, c) => (o === 'vocal'
+  ? `<circle cx="100" cy="82" r="8" fill="${c}"/><path d="M80 62a28 28 0 0 0 0 40M120 62a28 28 0 0 1 0 40" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`
+  : o === 'live'
+    ? `<circle cx="100" cy="82" r="12" fill="${c}"/><circle cx="100" cy="82" r="30" fill="none" stroke="${c}" stroke-width="7"/>`
+    : `<path d="M62 94V86a38 38 0 0 1 76 0v8" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/><rect x="54" y="90" width="18" height="30" rx="7" fill="${c}"/><rect x="128" y="90" width="18" height="30" rx="7" fill="${c}"/>`);
+
+// volume général d'une sortie (molette) : titre = sortie, jauge de -60 à +12 dB
+export function masterIcon({ out = 'head', db = 0, problem = null }) {
+  if (problem) return offline(problem);
+  const c = outColor(out), barW = 160, fill = Math.max(0, Math.round(barW * masterFraction(db)));
+  return toUrl(frame(
+    `${label(`VOLUME ${MASTER_OUTS[out]?.label ?? 'CASQUE'}`, 34, 19, c)}${outGlyph(out, c)}${label('Volume général', 150, 22, COLORS.text, 600)}` +
+    `<rect x="20" y="164" width="${barW}" height="14" rx="7" fill="#1B1B2E"/><rect x="20" y="164" width="${fill}" height="14" rx="7" fill="${c}"/>`, c));
+}
+
+// volume général + / -
+export function masterStepIcon({ out = 'head', dir = 'up', problem = null }) {
+  if (problem) return offline(problem);
+  const c = outColor(out), plus = dir === 'up';
+  return toUrl(frame(
+    `${label(`VOLUME ${MASTER_OUTS[out]?.label ?? 'CASQUE'}`, 34, 19, c)}<circle cx="100" cy="92" r="42" fill="none" stroke="${c}" stroke-width="7"/><path d="M78 92h44${plus ? 'M100 70v44' : ''}" stroke="${c}" stroke-width="9" stroke-linecap="round"/>${label('Volume général', 168, 22, COLORS.text, 600)}`, c));
+}
+
+// interrupteurs : limiteur (mur), booster de basses (haut-parleur + vague), niveau égalisé (barres qui se rapprochent)
+export function masterToggleIcon({ what = 'limiter', on = false, problem = null }) {
+  if (problem) return offline(problem);
+  const c = on ? COLORS.head : COLORS.dim;
+  const g = {
+    limiter: `<path d="M36 128c14 0 18-56 32-56s16 40 32 40 16-40 32-40 18 56 32 56" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/><path d="M36 64h128" stroke="${c}" stroke-width="9" stroke-linecap="round"/>`,
+    bass: `<g fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round"><path d="M44 80h22l30-24v72l-30-24H44z" fill="${c}" stroke-width="5"/><path d="M118 74c9 10 9 22 0 32M134 62c16 18 16 44 0 62" stroke-width="8"/></g>`,
+    level: `<g fill="${c}"><rect x="46" y="48" width="16" height="84" rx="6" opacity="0.4"/><rect x="72" y="66" width="16" height="48" rx="6"/><rect x="98" y="58" width="16" height="64" rx="6"/><rect x="124" y="72" width="16" height="36" rx="6"/><rect x="150" y="52" width="16" height="76" rx="6" opacity="0.4"/></g>`,
+  }[what] ?? '';
+  const name = MASTER_TOGGLES[what]?.label ?? 'RÉGLAGE', size = name.length > 11 ? 19 : 22;
+  return toUrl(frame(`${label(name, 34, size, c)}<g opacity="${on ? 1 : 0.6}">${g}</g>${label(on ? 'ACTIF' : 'COUPÉ', 168, 24, COLORS.text, 600)}`, on ? COLORS.head : COLORS.dim));
+}
+
+// plugin VST3 d'un emplacement : numéro + nom du plugin. Allumé = le plugin traite le micro.
+// status : ok (chargé) | empty (rien dedans) | loading | error
+export function vstIcon({ slot = 0, name = '', status = 'ok', on = false, problem = null }) {
+  if (problem) return offline(problem);
+  const live = status === 'ok', c = status === 'error' ? COLORS.alert : live && on ? COLORS.head : COLORS.dim;
+  const body = `<rect x="52" y="52" width="96" height="64" rx="12" fill="none" stroke="${c}" stroke-width="8"/><path d="M52 84h22l10-18 14 36 10-18h40" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const foot = status === 'empty' ? 'vide' : status === 'loading' ? 'chargement…' : status === 'error' ? 'erreur' : shortName(name, 12) || 'VST3';
+  return toUrl(frame(`${label(`VST3 · ${slot + 1}`, 34, 22, c)}<g opacity="${live ? (on ? 1 : 0.6) : 0.5}">${body}</g>${label(foot, 168, 24, COLORS.text, 600)}`, live && on ? COLORS.head : c));
+}
+
+// « Tout couper » : toutes les sources coupées (casque, vocal et live) d'un appui ; un 2e appui remet comme avant
+export function cutAllIcon({ cut = false, count = 0, problem = null }) {
+  if (problem) return offline(problem);
+  const c = cut ? COLORS.alert : COLORS.stream;
+  const body = `<path d="M52 82h26l34-28v92l-34-28H52z" fill="${c}"/><path d="M130 76l36 36M166 76l-36 36" stroke="${c}" stroke-width="9" stroke-linecap="round"/>`;
+  return toUrl(frame(`${label(cut ? 'TOUT COUPÉ' : 'TOUT COUPER', 34, 22, c)}<g opacity="${cut ? 1 : 0.9}">${body}</g>${label(cut ? 'Tout rétablir' : `${count} source${count > 1 ? 's' : ''}`, 168, 24, COLORS.text, 600)}`, c));
 }

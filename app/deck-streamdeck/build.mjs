@@ -75,7 +75,7 @@ im=Image.open(r'''${src}''').convert('RGBA').resize((${size},${size}),Image.LANC
 function assemble(kind) {
   const root = path.join(out, kind, `${PLUGIN_UUID}.sdPlugin`); rm(path.join(out, kind)); mk(root);
   wr(path.join(root, 'manifest.json'), JSON.stringify(manifest(kind), null, 2) + '\n');
-  wr(path.join(root, 'package.json'), JSON.stringify({ name: PLUGIN_UUID, version: '1.0.0', private: true, type: 'module', dependencies: { ws: '8.18.0' } }, null, 2) + '\n');
+  wr(path.join(root, 'package.json'), JSON.stringify({ name: PLUGIN_UUID, version: '1.0.0', private: true, type: 'module', dependencies: { ws: '8.23.4' } }, null, 2) + '\n');
   const code = path.join(root, kind === 'mirabox' ? 'plugin' : 'bin'), entry = kind === 'mirabox' ? 'index.js' : 'plugin.js';
   for (const f of ['controller.js', 'fader-logic.js', 'icons.js', 'soriq-client.js', 'sd-adapter.js', 'actions.mjs']) { mk(code); fs.copyFileSync(path.join(here, 'src', f), path.join(code, f)); }
   fs.copyFileSync(path.join(here, 'src', 'plugin.js'), path.join(code, entry));

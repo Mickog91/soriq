@@ -52,6 +52,12 @@ main:focus{outline:none}
 .nav{position:fixed;inset:0 0 auto 0;z-index:50;height:var(--nav);background:rgba(7,7,15,.72);backdrop-filter:saturate(1.4) blur(16px);-webkit-backdrop-filter:saturate(1.4) blur(16px);border-bottom:1px solid rgba(42,35,66,.6)}
 .nav-in{max-width:1180px;margin:0 auto;height:100%;padding:0 24px;display:flex;align-items:center;gap:28px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 21px var(--ff);letter-spacing:-.02em;margin-right:auto}
+.lang{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;font-size:14px;color:var(--mu);text-decoration:none;white-space:nowrap;transition:color .2s}
+.lang:hover,.lang.on{color:var(--tx)}
+.lang i{position:relative;width:34px;height:20px;border-radius:20px;background:#2a2342;transition:background .2s}
+.lang i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#f3f0fa;transition:transform .2s}
+.lang.on i{background:#ff2e9a}
+.lang.on i::after{transform:translateX(14px)}
 .nav-links{display:flex;gap:26px}
 .nav-links a{font-size:14px;color:var(--mu);text-decoration:none;transition:color .2s}
 .nav-links a:hover{color:var(--tx)}
@@ -71,6 +77,10 @@ main:focus{outline:none}
   .nav-links a:last-child{border-bottom:0}
 }
 @media (max-width:420px){.nav .btn-sm{padding:0 12px;font-size:13px}}
+.brand,.nav .btn-sm{flex:none;white-space:nowrap}
+@media (min-width:1101px) and (max-width:1240px){.nav-in{gap:16px}.nav-links{gap:14px}}
+@media (max-width:420px){.nav-in{gap:8px;padding:0 14px}.lang{font-size:13px;gap:6px}.lang i{width:30px}.lang.on i::after{transform:translateX(10px)}}
+@media (max-width:359px){.nav .btn-sm{display:none}.nav .brand{margin-right:auto}}
 
 /* ===== hero ===== */
 .hero{position:relative;min-height:100svh;padding:calc(var(--nav) + clamp(28px,6vh,72px)) 24px 0;display:flex;flex-direction:column;align-items:center;overflow:hidden}
@@ -340,7 +350,7 @@ main:focus{outline:none}
 /* ===== footer ===== */
 .foot{padding:48px 0 60px;border-top:1px solid var(--bd);color:var(--mu);font-size:13px}
 .foot .wrap{display:grid;gap:14px;max-width:900px}
-.foot-links{display:flex;gap:10px;align-items:center}
+.foot-links{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .foot-links a{color:var(--tx)}
 .foot-brand{display:flex;align-items:center;gap:10px;color:var(--tx)}
 .foot-brand span{font:700 20px var(--ff)}

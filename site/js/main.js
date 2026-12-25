@@ -5,6 +5,8 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vh = () => window.innerHeight;
+const EN = document.documentElement.lang === 'en';
+const t = (fr, en) => (EN ? en : fr);
 
 /* ---------- apparition douce ---------- */
 $$('.sec .center > *, .duo-txt > *, .tour-head, .bcard, .specs > div, .beta .wrap > *, .vs-card, .why-end').forEach(el => el.classList.add('rv'));
@@ -17,7 +19,7 @@ $$('.rv').forEach(el => rvObs.observe(el));
 const words = $('#words');
 const wordEls = [];
 if (words) {
-  const hl = ['Casque', 'casque', 'Discord', 'live', 'Séparément.'];
+  const hl = ['Casque', 'casque', 'Discord', 'live', 'Séparément.', 'headphones', 'stream', 'Separately.'];
   const frag = document.createDocumentFragment();
   words.textContent.trim().split(/\s+/).forEach((w, i, all) => {
     const s = document.createElement('span');
@@ -232,7 +234,7 @@ update();
   const set = open => {
     nav.classList.toggle('nav-open', open);
     btn.setAttribute('aria-expanded', String(open));
-    btn.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+    btn.setAttribute('aria-label', open ? t('Fermer le menu', 'Close menu') : t('Ouvrir le menu', 'Open menu'));
   };
   btn.addEventListener('click', () => set(!nav.classList.contains('nav-open')));
   $$('.nav-links a').forEach(a => a.addEventListener('click', () => set(false)));
@@ -299,7 +301,7 @@ update();
   const v = $('#demoVid'), btn = $('#vidToggle');
   if (!v || !btn) return;
   let userPaused = reduced;
-  const label = () => { btn.textContent = v.paused ? 'Lancer la lecture' : 'Mettre en pause'; btn.setAttribute('aria-pressed', String(v.paused)); };
+  const label = () => { btn.textContent = v.paused ? t('Lancer la lecture', 'Play') : t('Mettre en pause', 'Pause'); btn.setAttribute('aria-pressed', String(v.paused)); };
   if (reduced) v.controls = true;
   v.addEventListener('play', label); v.addEventListener('pause', label);
   btn.addEventListener('click', () => {
@@ -309,4 +311,15 @@ update();
     if (e.isIntersecting) { if (!userPaused) v.play().catch(() => {}); } else v.pause();
   }), { threshold: .35 }).observe(v);
   label();
+})();
+
+/* ---------- interrupteur de langue : on arrive sur la même section ---------- */
+(function () {
+  const a = $('.lang');
+  if (!a) return;
+  const base = a.getAttribute('href');
+  a.addEventListener('click', () => {
+    const here = $$('main section[id]').filter(s => s.getBoundingClientRect().top <= 80).pop();
+    a.setAttribute('href', here && here.id !== 'hero' ? base + '#' + here.id : base);
+  });
 })();

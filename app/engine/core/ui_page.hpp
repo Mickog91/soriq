@@ -757,6 +757,32 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
 .langsw:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:6px}
 @media (max-width:800px){header.top{gap:10px}.top .views .btn{padding:4px 11px;font-size:14px}}
 @media (max-width:800px) and (min-width:641px){.langsw span{font-size:0}.langsw span::after{content:"EN";font-size:14px}}
+
+/* v0.66 : fenêtre « Quoi de neuf » et nouvelle version, au premier plan sur fond flou */
+.newswrap{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(13,10,24,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:newsin .25s ease}
+.newspanel{width:min(580px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;border-radius:22px;background:var(--surface);border:1px solid var(--border);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,46,154,.12),0 0 40px rgba(181,140,255,.16);overflow:hidden;animation:newsup .3s ease}
+.newshead{padding:22px 24px 16px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,rgba(255,46,154,.16),rgba(181,140,255,.08) 55%,rgba(33,230,209,.1))}
+.newshead .kicker{margin:0 0 6px;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)}
+.newshead h2{margin:0;font-size:24px;line-height:30px}
+.newshead p{margin:6px 0 0;font-size:14px;line-height:20px;color:var(--muted)}
+.newslist{overflow-y:auto;padding:6px 24px;min-height:0}
+.newsver{margin:16px 0 0;font-size:13px;line-height:18px;font-weight:700;color:var(--muted)}
+.newsitem{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border)}
+.newsitem:last-child{border-bottom:0}
+.newstag{flex:0 0 96px;text-align:center;padding:3px 0;border-radius:999px;border:1px solid var(--cyan);color:var(--cyan);font-size:12px;line-height:16px;font-weight:700}
+.newstag.fix{border-color:var(--accent);color:var(--accent)}.newstag.better{border-color:var(--violet);color:var(--violet)}
+.newsitem b{display:block;font-size:16px;line-height:22px}
+.newsitem span.txt{display:block;margin-top:2px;font-size:14px;line-height:20px;color:var(--muted)}
+.newsfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;padding:14px 24px 18px;border-top:1px solid var(--border)}
+.newsfoot .btn{min-height:44px;border-radius:12px;padding:0 22px;font-weight:600}
+.newsfoot a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--on-accent)}
+.newsfoot .btn.news-main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 18px rgba(255,46,154,.45)}
+.btn.updbtn{margin-left:auto;border-color:var(--cyan);color:var(--cyan);border-radius:999px;font-weight:600;white-space:nowrap}
+.btn.updbtn[hidden]{display:none}
+.btn.updbtn~.views{margin-left:0}
+@keyframes newsin{from{opacity:0}to{opacity:1}}
+@keyframes newsup{from{transform:translateY(14px)}to{transform:none}}
+@media (max-width:640px){.newsitem{flex-direction:column;gap:6px}.newstag{flex:none;width:96px}.newsfoot .btn{flex:1 1 100%;justify-content:center}.btn.updbtn{margin-left:0;order:3}}
 </style>
 </head>
 <body>
@@ -768,6 +794,7 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
   <div class="restart" id="restart-box"><button type="button" class="btn" id="audio-btn" title="À utiliser quand ça grésille ou que la voix a du retard : ferme puis rouvre les flux audio (micro, casque, vocal, live), sans relancer le programme ni recharger la page">Redémarrer l'audio</button><span class="hint nomargin" id="audio-note" role="status" hidden></span><button type="button" class="btn" id="restart-btn" title="Plus long : tout le moteur est arrêté puis relancé, la page se recharge. À utiliser si « Redémarrer l'audio » ne suffit pas">Redémarrer le moteur</button><span id="restart-ask" hidden><span class="hint nomargin">Tout le moteur se relance et la page se recharge. Tes réglages et tes pistes sont gardés.</span><button type="button" class="btn warn" id="restart-yes">Redémarrer maintenant</button><button type="button" class="btn" id="restart-no">Annuler</button></span></div>
   </div></div>
   <span class="spacer"></span>
+  <button type="button" class="btn updbtn" id="upd-btn" hidden></button>
   <div class="views" id="viewsw" role="group" aria-label="Choix de la vue"><button type="button" class="btn" id="tab-simple" aria-pressed="true">Vue Simple</button><button type="button" class="btn" id="tab-adv" aria-pressed="false">Vue Avancée</button></div>
   <button type="button" class="langsw" id="lang-btn" aria-pressed="false" lang="en" title="Lire Soriq en anglais"><span>English</span><i aria-hidden="true"></i></button>
 </header>
@@ -1938,7 +1965,16 @@ function renderSettings(st){
   else{
     panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'À propos','cyan'),
       h('dl',{class:'flds'},[fld('Version',live?'Soriq '+appCfg.version:'—'),fld('Adresse de la page','127.0.0.1:'+(location.port||'80')),fld('Fichier de réglages',live?appCfg.ini_path:'—')]),
-      h('p',{class:'hint',text:'Tout reste sur ton PC, rien n’est envoyé sur Internet. Tu peux modifier le fichier de réglages à la main (icône de la zone de notification › Ouvrir le dossier).'})]));
+      h('p',{class:'hint',text:'Ton audio et tes réglages restent sur ton PC. La seule connexion à Internet sert à demander à GitHub s’il existe une nouvelle version. Tu peux modifier le fichier de réglages à la main (icône de la zone de notification › Ouvrir le dossier).'})]));
+    if(live){
+      var nb=h('button',{class:'btn',type:'button',id:'set-news',text:'Voir les nouveautés'});nb.addEventListener('click',function(){openWhatsNew(appCfg.version,'',true)});
+      var cb=h('button',{class:'btn',type:'button',id:'set-check',text:'Vérifier maintenant'}),msg=h('span',{class:'hint',id:'set-checkmsg',role:'status'});
+      cb.disabled=appCfg.verif_maj===false;
+      cb.addEventListener('click',function(){cb.disabled=true;msg.textContent='Recherche en cours…';checkUpdate(false).then(function(r){cb.disabled=false;msg.textContent=r==='none'?'Tu as la dernière version.':r==='error'?'Impossible de joindre GitHub.':'';if(r==='new')openUpdate()})});
+      panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'Mises à jour','cyan'),
+        switchRow('Vérifier les nouvelles versions','Soriq demande à GitHub à l’ouverture. Ton audio et tes réglages ne sont pas envoyés.',appCfg.verif_maj!==false,function(on){
+          saveCfg({verif_maj:on?1:0}).then(function(){if(!on){upd=null;$('upd-btn').hidden=true}setKey=''}).catch(function(){setKey=''})},'set-verif'),
+        h('div',{class:'btnrow'},[nb,cb,msg])]))}
     panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'Version bêta : un souci ?','pink'),h('p',{class:'hint',id:'set-beta',text:'Il n’y a pas de support officiel pour régler les problèmes, mais tu peux me contacter sur Discord : on cherchera une solution ensemble. Pour que je comprenne, clique sur « Copier le rapport » dans la page Santé et colle-le dans ton message. Ajoute le fichier soriq.log (icône près de l’horloge › Ouvrir le dossier) et dis ce que tu faisais : appli, jeu, logiciel de stream.'})]));
     var gb=[h('button',{class:'btn',type:'button',id:'set-tour',text:'Faire la visite guidée'})];gb[0].addEventListener('click',function(){startTour()});
     if(live){var wb=h('button',{class:'btn',type:'button',id:'set-wizard',text:'Relancer l’assistant'});wb.addEventListener('click',function(){openWizard()});gb.unshift(wb)}
@@ -2034,17 +2070,89 @@ function trapKeys(panel,onEsc){
   return function(e){
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onEsc();return}
     if(e.key!=='Tab')return;
-    var f=[].slice.call(panel.querySelectorAll('button:not([disabled]),select:not([disabled])'));if(!f.length)return;
+    var f=[].slice.call(panel.querySelectorAll('button:not([disabled]),select:not([disabled]),a[href]'));if(!f.length)return;
     var first=f[0],last=f[f.length-1];
     if(!panel.contains(document.activeElement)){e.preventDefault();first.focus()}
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
+/* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
+var NOTES=[{"v": "0.66", "items": [{"type": "new", "title": "Fenêtre des nouveautés", "text": "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."}, {"type": "new", "title": "Alerte de nouvelle version", "text": "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq parle anglais", "text": "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
+var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
+var news=null,upd=null;
+function verNum(v){var m=/^(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?$/.exec(String(v||''));return m?Number(m[1])*1e8+Number(m[2])*1e4+Number(m[3]||0):0}
+/* le texte de la release GitHub : sous « ## Nouveautés » (ou « ## What’s new »), des lignes « - **Nouveau · Titre** : explication » */
+function parseNotes(body){
+  var want=(EN?'What’s new':'Nouveautés').replace(/’/g,"'"),on=false,out=[];
+  String(body||'').split(/\r?\n/).forEach(function(line){
+    if(/^##\s/.test(line)){on=line.replace(/^##\s+/,'').replace(/’/g,"'").trim()===want;return}
+    var m=on&&/^\s*[-*]\s+(.+)$/.exec(line);if(!m||out.length>=20)return;
+    var k=/^\*\*([^·*]+)·([^*]+)\*\*\s*:?\s*(.*)$/.exec(m[1]);
+    if(!k){out.push({type:'better',title:m[1].replace(/\*\*/g,'').slice(0,200),text:''});return}
+    var tag=k[1].trim().toLowerCase();
+    out.push({type:/^(nouveau|new)/.test(tag)?'new':/^(corr|fix)/.test(tag)?'fix':'better',title:k[2].trim().slice(0,200),text:k[3].trim().slice(0,600)})});
+  return out}
+function newsTag(t){return h('span',{class:'newstag '+t,text:t==='new'?'Nouveau':t==='fix'?'Correctif':'Amélioration'})}
+function closeNews(){if(!news)return;var n=news;news=null;document.removeEventListener('keydown',n.keys,true);n.root.remove();if(n.back&&n.back.focus&&document.contains(n.back))n.back.focus();if(n.onClose)n.onClose()}
+function openNews(o){
+  if(news||wiz||tour)return false;
+  var list=h('div',{class:'newslist',tabindex:'0','aria-label':'Liste des changements'});
+  o.groups.forEach(function(g){
+    if(g.head)list.appendChild(h('h3',{class:'newsver',text:g.head}));
+    g.items.forEach(function(it){list.appendChild(h('div',{class:'newsitem'},[newsTag(it.type),h('div',{},[h('b',{text:it.title}),it.text?h('span',{class:'txt',text:it.text}):null])]))})});
+  var foot=h('div',{class:'newsfoot'});
+  if(o.link){
+    var later=h('button',{class:'btn',type:'button',id:'news-later',text:'Plus tard'});later.addEventListener('click',closeNews);foot.appendChild(later);
+    var dl=h('a',{class:'btn news-main',id:'news-dl',href:o.link,target:'_blank',rel:'noopener noreferrer',text:'Télécharger la mise à jour'});dl.addEventListener('click',function(){setTimeout(closeNews,0)});foot.appendChild(dl)}
+  else{var ok=h('button',{class:'btn news-main',type:'button',id:'news-ok',text:'Compris'});ok.addEventListener('click',closeNews);foot.appendChild(ok)}
+  var panel=h('div',{class:'newspanel',role:'dialog','aria-modal':'true','aria-labelledby':'news-title'},[
+    h('div',{class:'newshead'},[h('p',{class:'kicker',text:o.kicker}),h('h2',{id:'news-title',text:o.title}),h('p',{text:o.sub})]),list,foot]);
+  var root=h('div',{class:'newswrap'},[panel]);
+  news={root:root,back:document.activeElement,onClose:o.onClose,keys:trapKeys(panel,closeNews)};
+  document.body.appendChild(root);
+  document.addEventListener('keydown',news.keys,true);
+  (foot.querySelector('.news-main')||foot.firstChild).focus();
+  return true}
+/* les nouveautés de la version installée. since vide : seulement la version actuelle ; all : tout l’historique (bouton des Réglages) */
+function openWhatsNew(cur,since,all,onClose){
+  var vs=NOTES.filter(function(n){return verNum(n.v)<=verNum(cur)&&(all||(since?verNum(n.v)>verNum(since):n.v===cur))});
+  if(!vs.length)return false;
+  return openNews({kicker:'Quoi de neuf',title:'Soriq '+cur,sub:all?'Les changements, version par version.':'Soriq vient d’être mis à jour. Voici les changements.',
+    groups:vs.map(function(n){return {head:vs.length>1?'Version '+n.v:'',items:n.items}}),onClose:onClose})}
+function openUpdate(){
+  if(!upd||!appCfg)return;
+  openNews({kicker:'Nouvelle version',title:'Soriq '+upd.v+' est disponible',sub:'Tu as la version '+appCfg.version+'. L’installeur garde tes réglages.',
+    link:RELEASES_URL+'/tag/v'+upd.v,
+    groups:[{head:'',items:upd.items.length?upd.items:[{type:'better',title:'Détails sur la page de téléchargement',text:''}]}],
+    onClose:function(){saveCfg({maj_vue:upd.v}).then(function(){setKey=''}).catch(function(){})}})}
+/* demande à GitHub la dernière version publiée. auto : ouvre la fenêtre si cette version n’a pas encore été montrée */
+function checkUpdate(auto){
+  if(!appCfg||appCfg.verif_maj===false)return Promise.resolve('off');
+  return fetch(LATEST_API,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){
+    if(!appCfg||appCfg.verif_maj===false)return 'off';
+    var v=String(j.tag_name||'').replace(/^v/,'');
+    if(!(verNum(v)>verNum(appCfg.version))){upd=null;$('upd-btn').hidden=true;return 'none'}
+    upd={v:v,items:parseNotes(j.body)};
+    var b=$('upd-btn');b.hidden=false;b.textContent='Mise à jour '+v;
+    if(auto&&appCfg.maj_vue!==v)openUpdate();
+    return 'new'}).catch(function(){return 'error'})}   /* pas d’Internet ou GitHub injoignable : on ne dit rien */
+function newsAtStart(c){
+  var cur=c.version,seen=c.notes_vues||'';
+  if(!verNum(cur))return;
+  setInterval(function(){checkUpdate(false)},6*3600*1000);   /* en cours de live : seulement le bouton en haut, jamais de fenêtre */
+  if(verNum(seen)<verNum(cur)){
+    var done=function(){saveCfg({notes_vues:cur}).catch(function(){}).then(function(){checkUpdate(true)})};
+    if(openWhatsNew(cur,seen,false,done))return;
+    done();return}
+  checkUpdate(true)}
+$('upd-btn').addEventListener('click',openUpdate);
 function maybeAssistant(st){
   if(assistantAsked||!st.app_mode||wiz||tour)return;
   assistantAsked=true;
   api('GET','/v1/app/config').then(function(c){appCfg=c;cfgVer++;setKey='';
-    if(c.assistant_fait===false)openWizard();
-    else if(sessGet('soriq-tour')==='1'){sessSet('soriq-tour','0');startTour()}}).catch(function(){})}
+    if(c.assistant_fait===false){if(verNum(c.version))saveCfg({notes_vues:c.version}).catch(function(){});openWizard()}   /* nouvelle installation : rien à annoncer */
+    else if(sessGet('soriq-tour')==='1'){sessSet('soriq-tour','0');startTour()}
+    else newsAtStart(c)}).catch(function(){})}
 function closeWiz(){if(!wiz)return;document.removeEventListener('keydown',wiz.keys,true);wiz.root.remove();wiz=null}
 var WIZ_N=6;
 var CABLE_URL='https:'+'//vb-audio.com/Cable/';   /* simple lien que la personne ouvre : aucune ressource n'est chargée par la page */
@@ -2251,7 +2359,7 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCsp = "default-src 'none'; script-src 'sha256-KgHy3FOHvPQjuRO7CWpaYqh2aMEEfsANtWn1mmHGv+A='; style-src 'sha256-D1fC0Hoa/l80rLPwwdNIzVUczGuvr+dZVWstEl6vVQQ='; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCsp = "default-src 'none'; script-src 'sha256-mFi8M6yx7NcrMhaMkqxRvbVabzOSTQUZRvNTRCWzfhQ='; style-src 'sha256-DUEYJ2mUL1jlZ6jelPwm7Cdjy+HmLajMYa2TQZZr+jQ='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 static const char* const kHtmlEn = R"SORIQUI(<!doctype html>
 <html lang="en">
 <head>
@@ -3008,6 +3116,32 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
 .langsw:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:6px}
 @media (max-width:800px){header.top{gap:10px}.top .views .btn{padding:4px 11px;font-size:14px}}
 @media (max-width:800px) and (min-width:641px){.langsw span{font-size:0}.langsw span::after{content:"EN";font-size:14px}}
+
+/* v0.66 : fenêtre « Quoi de neuf » et nouvelle version, au premier plan sur fond flou */
+.newswrap{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(13,10,24,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:newsin .25s ease}
+.newspanel{width:min(580px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;border-radius:22px;background:var(--surface);border:1px solid var(--border);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,46,154,.12),0 0 40px rgba(181,140,255,.16);overflow:hidden;animation:newsup .3s ease}
+.newshead{padding:22px 24px 16px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,rgba(255,46,154,.16),rgba(181,140,255,.08) 55%,rgba(33,230,209,.1))}
+.newshead .kicker{margin:0 0 6px;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)}
+.newshead h2{margin:0;font-size:24px;line-height:30px}
+.newshead p{margin:6px 0 0;font-size:14px;line-height:20px;color:var(--muted)}
+.newslist{overflow-y:auto;padding:6px 24px;min-height:0}
+.newsver{margin:16px 0 0;font-size:13px;line-height:18px;font-weight:700;color:var(--muted)}
+.newsitem{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border)}
+.newsitem:last-child{border-bottom:0}
+.newstag{flex:0 0 96px;text-align:center;padding:3px 0;border-radius:999px;border:1px solid var(--cyan);color:var(--cyan);font-size:12px;line-height:16px;font-weight:700}
+.newstag.fix{border-color:var(--accent);color:var(--accent)}.newstag.better{border-color:var(--violet);color:var(--violet)}
+.newsitem b{display:block;font-size:16px;line-height:22px}
+.newsitem span.txt{display:block;margin-top:2px;font-size:14px;line-height:20px;color:var(--muted)}
+.newsfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;padding:14px 24px 18px;border-top:1px solid var(--border)}
+.newsfoot .btn{min-height:44px;border-radius:12px;padding:0 22px;font-weight:600}
+.newsfoot a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--on-accent)}
+.newsfoot .btn.news-main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 18px rgba(255,46,154,.45)}
+.btn.updbtn{margin-left:auto;border-color:var(--cyan);color:var(--cyan);border-radius:999px;font-weight:600;white-space:nowrap}
+.btn.updbtn[hidden]{display:none}
+.btn.updbtn~.views{margin-left:0}
+@keyframes newsin{from{opacity:0}to{opacity:1}}
+@keyframes newsup{from{transform:translateY(14px)}to{transform:none}}
+@media (max-width:640px){.newsitem{flex-direction:column;gap:6px}.newstag{flex:none;width:96px}.newsfoot .btn{flex:1 1 100%;justify-content:center}.btn.updbtn{margin-left:0;order:3}}
 </style>
 </head>
 <body>
@@ -3019,6 +3153,7 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
   <div class="restart" id="restart-box"><button type="button" class="btn" id="audio-btn" title="Use it when audio crackles or your voice lags: closes and reopens the audio streams (mic, headphones, voice chat, stream) without restarting the app or reloading the page">Restart audio</button><span class="hint nomargin" id="audio-note" role="status" hidden></span><button type="button" class="btn" id="restart-btn" title="Slower: the whole engine stops and starts again, and the page reloads. Use it if “Restart audio” is not enough">Restart engine</button><span id="restart-ask" hidden><span class="hint nomargin">The whole engine restarts and the page reloads. Your settings and tracks are kept.</span><button type="button" class="btn warn" id="restart-yes">Restart now</button><button type="button" class="btn" id="restart-no">Cancel</button></span></div>
   </div></div>
   <span class="spacer"></span>
+  <button type="button" class="btn updbtn" id="upd-btn" hidden></button>
   <div class="views" id="viewsw" role="group" aria-label="View choice"><button type="button" class="btn" id="tab-simple" aria-pressed="true">Simple view</button><button type="button" class="btn" id="tab-adv" aria-pressed="false">Advanced view</button></div>
   <button type="button" class="langsw" id="lang-btn" aria-pressed="false" lang="en" title="Back to French"><span>English</span><i aria-hidden="true"></i></button>
 </header>
@@ -4189,7 +4324,16 @@ function renderSettings(st){
   else{
     panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'About','cyan'),
       h('dl',{class:'flds'},[fld('Version',live?'Soriq '+appCfg.version:'—'),fld('Page address','127.0.0.1:'+(location.port||'80')),fld('Settings file',live?appCfg.ini_path:'—')]),
-      h('p',{class:'hint',text:'Everything stays on your PC, nothing is sent over the Internet. You can edit the settings file by hand (notification area icon › Open folder).'})]));
+      h('p',{class:'hint',text:'Your audio and settings stay on your PC. The only internet connection asks GitHub whether a new version exists. You can edit the settings file by hand (notification area icon › Open folder).'})]));
+    if(live){
+      var nb=h('button',{class:'btn',type:'button',id:'set-news',text:'See what’s new'});nb.addEventListener('click',function(){openWhatsNew(appCfg.version,'',true)});
+      var cb=h('button',{class:'btn',type:'button',id:'set-check',text:'Check now'}),msg=h('span',{class:'hint',id:'set-checkmsg',role:'status'});
+      cb.disabled=appCfg.verif_maj===false;
+      cb.addEventListener('click',function(){cb.disabled=true;msg.textContent='Checking…';checkUpdate(false).then(function(r){cb.disabled=false;msg.textContent=r==='none'?'You have the latest version.':r==='error'?'Couldn’t reach GitHub.':'';if(r==='new')openUpdate()})});
+      panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'Updates','cyan'),
+        switchRow('Check for new versions','Soriq asks GitHub when it opens. Your audio and settings are not sent.',appCfg.verif_maj!==false,function(on){
+          saveCfg({verif_maj:on?1:0}).then(function(){if(!on){upd=null;$('upd-btn').hidden=true}setKey=''}).catch(function(){setKey=''})},'set-verif'),
+        h('div',{class:'btnrow'},[nb,cb,msg])]))}
     panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'Beta version: a problem?','pink'),h('p',{class:'hint',id:'set-beta',text:'There is no official support, but you can contact me on Discord: we’ll look for a solution together. To help me understand, click “Copy report” on the Health page and paste it in your message. Attach the soriq.log file (icon next to the clock › Open folder) and say what you were doing: app, game, streaming software.'})]));
     var gb=[h('button',{class:'btn',type:'button',id:'set-tour',text:'Take the guided tour'})];gb[0].addEventListener('click',function(){startTour()});
     if(live){var wb=h('button',{class:'btn',type:'button',id:'set-wizard',text:'Run the setup wizard again'});wb.addEventListener('click',function(){openWizard()});gb.unshift(wb)}
@@ -4285,17 +4429,89 @@ function trapKeys(panel,onEsc){
   return function(e){
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onEsc();return}
     if(e.key!=='Tab')return;
-    var f=[].slice.call(panel.querySelectorAll('button:not([disabled]),select:not([disabled])'));if(!f.length)return;
+    var f=[].slice.call(panel.querySelectorAll('button:not([disabled]),select:not([disabled]),a[href]'));if(!f.length)return;
     var first=f[0],last=f[f.length-1];
     if(!panel.contains(document.activeElement)){e.preventDefault();first.focus()}
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
+/* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
+var NOTES=[{"v": "0.66", "items": [{"type": "new", "title": "What’s new window", "text": "After each update, Soriq shows you what changed. You can open it again in Settings, About."}, {"type": "new", "title": "New version alert", "text": "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq speaks English", "text": "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
+var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
+var news=null,upd=null;
+function verNum(v){var m=/^(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?$/.exec(String(v||''));return m?Number(m[1])*1e8+Number(m[2])*1e4+Number(m[3]||0):0}
+/* le texte de la release GitHub : sous « ## Nouveautés » (ou « ## What’s new »), des lignes « - **Nouveau · Titre** : explication » */
+function parseNotes(body){
+  var want=(EN?'What’s new':'What’s new').replace(/’/g,"'"),on=false,out=[];
+  String(body||'').split(/\r?\n/).forEach(function(line){
+    if(/^##\s/.test(line)){on=line.replace(/^##\s+/,'').replace(/’/g,"'").trim()===want;return}
+    var m=on&&/^\s*[-*]\s+(.+)$/.exec(line);if(!m||out.length>=20)return;
+    var k=/^\*\*([^·*]+)·([^*]+)\*\*\s*:?\s*(.*)$/.exec(m[1]);
+    if(!k){out.push({type:'better',title:m[1].replace(/\*\*/g,'').slice(0,200),text:''});return}
+    var tag=k[1].trim().toLowerCase();
+    out.push({type:/^(nouveau|new)/.test(tag)?'new':/^(corr|fix)/.test(tag)?'fix':'better',title:k[2].trim().slice(0,200),text:k[3].trim().slice(0,600)})});
+  return out}
+function newsTag(t){return h('span',{class:'newstag '+t,text:t==='new'?'New':t==='fix'?'Fix':'Improved'})}
+function closeNews(){if(!news)return;var n=news;news=null;document.removeEventListener('keydown',n.keys,true);n.root.remove();if(n.back&&n.back.focus&&document.contains(n.back))n.back.focus();if(n.onClose)n.onClose()}
+function openNews(o){
+  if(news||wiz||tour)return false;
+  var list=h('div',{class:'newslist',tabindex:'0','aria-label':'List of changes'});
+  o.groups.forEach(function(g){
+    if(g.head)list.appendChild(h('h3',{class:'newsver',text:g.head}));
+    g.items.forEach(function(it){list.appendChild(h('div',{class:'newsitem'},[newsTag(it.type),h('div',{},[h('b',{text:it.title}),it.text?h('span',{class:'txt',text:it.text}):null])]))})});
+  var foot=h('div',{class:'newsfoot'});
+  if(o.link){
+    var later=h('button',{class:'btn',type:'button',id:'news-later',text:'Later'});later.addEventListener('click',closeNews);foot.appendChild(later);
+    var dl=h('a',{class:'btn news-main',id:'news-dl',href:o.link,target:'_blank',rel:'noopener noreferrer',text:'Download the update'});dl.addEventListener('click',function(){setTimeout(closeNews,0)});foot.appendChild(dl)}
+  else{var ok=h('button',{class:'btn news-main',type:'button',id:'news-ok',text:'Got it'});ok.addEventListener('click',closeNews);foot.appendChild(ok)}
+  var panel=h('div',{class:'newspanel',role:'dialog','aria-modal':'true','aria-labelledby':'news-title'},[
+    h('div',{class:'newshead'},[h('p',{class:'kicker',text:o.kicker}),h('h2',{id:'news-title',text:o.title}),h('p',{text:o.sub})]),list,foot]);
+  var root=h('div',{class:'newswrap'},[panel]);
+  news={root:root,back:document.activeElement,onClose:o.onClose,keys:trapKeys(panel,closeNews)};
+  document.body.appendChild(root);
+  document.addEventListener('keydown',news.keys,true);
+  (foot.querySelector('.news-main')||foot.firstChild).focus();
+  return true}
+/* les nouveautés de la version installée. since vide : seulement la version actuelle ; all : tout l’historique (bouton des Réglages) */
+function openWhatsNew(cur,since,all,onClose){
+  var vs=NOTES.filter(function(n){return verNum(n.v)<=verNum(cur)&&(all||(since?verNum(n.v)>verNum(since):n.v===cur))});
+  if(!vs.length)return false;
+  return openNews({kicker:'What’s new',title:'Soriq '+cur,sub:all?'Changes, version by version.':'Soriq has just been updated. Here’s what changed.',
+    groups:vs.map(function(n){return {head:vs.length>1?'Version '+n.v:'',items:n.items}}),onClose:onClose})}
+function openUpdate(){
+  if(!upd||!appCfg)return;
+  openNews({kicker:'New version',title:'Soriq '+upd.v+' is available',sub:'You have version '+appCfg.version+'. The installer keeps your settings.',
+    link:RELEASES_URL+'/tag/v'+upd.v,
+    groups:[{head:'',items:upd.items.length?upd.items:[{type:'better',title:'Details on the download page',text:''}]}],
+    onClose:function(){saveCfg({maj_vue:upd.v}).then(function(){setKey=''}).catch(function(){})}})}
+/* demande à GitHub la dernière version publiée. auto : ouvre la fenêtre si cette version n’a pas encore été montrée */
+function checkUpdate(auto){
+  if(!appCfg||appCfg.verif_maj===false)return Promise.resolve('off');
+  return fetch(LATEST_API,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){
+    if(!appCfg||appCfg.verif_maj===false)return 'off';
+    var v=String(j.tag_name||'').replace(/^v/,'');
+    if(!(verNum(v)>verNum(appCfg.version))){upd=null;$('upd-btn').hidden=true;return 'none'}
+    upd={v:v,items:parseNotes(j.body)};
+    var b=$('upd-btn');b.hidden=false;b.textContent='Update '+v;
+    if(auto&&appCfg.maj_vue!==v)openUpdate();
+    return 'new'}).catch(function(){return 'error'})}   /* pas d’Internet ou GitHub injoignable : on ne dit rien */
+function newsAtStart(c){
+  var cur=c.version,seen=c.notes_vues||'';
+  if(!verNum(cur))return;
+  setInterval(function(){checkUpdate(false)},6*3600*1000);   /* en cours de live : seulement le bouton en haut, jamais de fenêtre */
+  if(verNum(seen)<verNum(cur)){
+    var done=function(){saveCfg({notes_vues:cur}).catch(function(){}).then(function(){checkUpdate(true)})};
+    if(openWhatsNew(cur,seen,false,done))return;
+    done();return}
+  checkUpdate(true)}
+$('upd-btn').addEventListener('click',openUpdate);
 function maybeAssistant(st){
   if(assistantAsked||!st.app_mode||wiz||tour)return;
   assistantAsked=true;
   api('GET','/v1/app/config').then(function(c){appCfg=c;cfgVer++;setKey='';
-    if(c.assistant_fait===false)openWizard();
-    else if(sessGet('soriq-tour')==='1'){sessSet('soriq-tour','0');startTour()}}).catch(function(){})}
+    if(c.assistant_fait===false){if(verNum(c.version))saveCfg({notes_vues:c.version}).catch(function(){});openWizard()}   /* nouvelle installation : rien à annoncer */
+    else if(sessGet('soriq-tour')==='1'){sessSet('soriq-tour','0');startTour()}
+    else newsAtStart(c)}).catch(function(){})}
 function closeWiz(){if(!wiz)return;document.removeEventListener('keydown',wiz.keys,true);wiz.root.remove();wiz=null}
 var WIZ_N=6;
 var CABLE_URL='https:'+'//vb-audio.com/Cable/';   /* simple lien que la personne ouvre : aucune ressource n'est chargée par la page */
@@ -4502,5 +4718,5 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCspEn = "default-src 'none'; script-src 'sha256-PTXSA9IUsv7H03lBOxANu/94LZ34+Ax+Xc5FFdzeubo='; style-src 'sha256-D1fC0Hoa/l80rLPwwdNIzVUczGuvr+dZVWstEl6vVQQ='; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCspEn = "default-src 'none'; script-src 'sha256-82ki03QETtGDmDfe8CGz260G+fOV5lk6o3sH9eSYb9I='; style-src 'sha256-DUEYJ2mUL1jlZ6jelPwm7Cdjy+HmLajMYa2TQZZr+jQ='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 }  // namespace soriq::ui

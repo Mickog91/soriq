@@ -71,7 +71,7 @@ Le plugin **Ulanzi D200X** pilote les faders, les coupures, les effets, les pads
 
 ## Vie privée
 
-Soriq fonctionne sur ton PC et n'envoie rien sur Internet. L'interface n'est servie qu'en local.
+Soriq fonctionne sur ton PC : l'audio et les réglages restent chez toi, et l'interface n'est servie qu'en local. Une seule demande part sur Internet : à partir de la version 0.66, Soriq interroge GitHub à l'ouverture pour savoir s'il existe une nouvelle version. Tu peux la couper dans Réglages, À propos.
 
 ## Statut
 

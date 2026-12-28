@@ -3,7 +3,7 @@
 ; soriq-reglages.txt) sont écrits à côté du programme, donc le dossier doit rester inscriptible.
 Unicode true
 !ifndef VERSION
-  !define VERSION "0.65"
+  !define VERSION "0.66"
 !endif
 !ifndef EXE
   !define EXE "Soriq.exe"

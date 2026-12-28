@@ -285,7 +285,8 @@ static std::string configJson() {
     const std::string of = iniFirst(cfg, "ouvrir_fenetre"); const int port = std::atoi(iniFirst(cfg, "port").c_str());
     return "{\"micro\":\"" + http::jsonEscape(iniFirst(cfg, "micro")) + "\",\"casque\":\"" + http::jsonEscape(iniFirst(cfg, "casque")) + "\",\"stream\":\"" + http::jsonEscape(iniFirst(cfg, "stream")) + "\",\"stream2\":\"" + http::jsonEscape(iniFirst(cfg, "stream2")) +
            "\",\"port\":" + std::to_string(port > 0 ? port : 17900) + ",\"auto_open\":" + (of == "0" ? "false" : "true") + ",\"autostart\":" + (autostartOn() ? "true" : "false") + ",\"assistant_fait\":" + (iniFirst(cfg, "assistant") == "1" ? "true" : "false") +
-           ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"version\":\"0.65\"}";
+           ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"notes_vues\":\"" + http::jsonEscape(iniFirst(cfg, "notes_vues")) + "\",\"maj_vue\":\"" + http::jsonEscape(iniFirst(cfg, "maj_vue")) + "\",\"verif_maj\":" + (iniFirst(cfg, "verif_maj") == "0" ? "false" : "true") +
+           ",\"version\":\"0.66\"}";
 }
 static std::string configSet(const std::map<std::string, std::string>& q) {
     std::vector<std::string> caps, rens; listNames(caps, rens);
@@ -325,6 +326,12 @@ static std::string configSet(const std::map<std::string, std::string>& q) {
     { auto it = q.find("assistant_fait"); if (it != q.end()) {
         if (it->second != "0" && it->second != "1") return TR("Assistant : 0 ou 1.", "Wizard: 0 or 1.");
         text = soriq::ini::setKey(text, "assistant", it->second); } }
+    for (const char* k : {"notes_vues", "maj_vue"}) { auto it = q.find(k); if (it != q.end()) {   // dernière version dont les notes ont été montrées
+        if (it->second.empty() || it->second.size() > 12 || it->second.find_first_not_of("0123456789.") != std::string::npos) return TR("Version : chiffres et points.", "Version: digits and dots.");
+        text = soriq::ini::setKey(text, k, it->second); } }
+    { auto it = q.find("verif_maj"); if (it != q.end()) {
+        if (it->second != "0" && it->second != "1") return TR("Vérification des mises à jour : 0 ou 1.", "Update check: 0 or 1.");
+        text = soriq::ini::setKey(text, "verif_maj", it->second); } }
     bool setAuto = false, autoVal = false;
     { auto it = q.find("autostart"); if (it != q.end()) {
         if (it->second != "0" && it->second != "1") return TR("Démarrage avec Windows : 0 ou 1.", "Start with Windows: 0 or 1.");

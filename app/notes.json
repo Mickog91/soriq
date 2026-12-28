@@ -1,0 +1,20 @@
+{
+  "_lisez_moi": "Notes de version : la fenêtre « Quoi de neuf » de l'application et le texte de la release GitHub viennent d'ici. À chaque nouvelle version, ajouter une entrée EN HAUT puis relancer engine/tools/embed_ui.py. type : new, better ou fix.",
+  "versions": [
+    {
+      "v": "0.66",
+      "date": "2026-12-28",
+      "items": [
+        {"type": "new", "fr": ["Fenêtre des nouveautés", "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."], "en": ["What’s new window", "After each update, Soriq shows you what changed. You can open it again in Settings, About."]},
+        {"type": "new", "fr": ["Alerte de nouvelle version", "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."], "en": ["New version alert", "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."]}
+      ]
+    },
+    {
+      "v": "0.65",
+      "date": "2026-12-25",
+      "items": [
+        {"type": "new", "fr": ["Soriq parle anglais", "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."], "en": ["Soriq speaks English", "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."]}
+      ]
+    }
+  ]
+}

@@ -1,8 +1,14 @@
 Soriq, la console de mixage pour streamers (Windows 11, ou Windows 10 version 2004 ou plus récente). Version bêta.
 
-**Nouveau : Soriq parle anglais.** L'application, l'installeur et le menu près de l'horloge suivent la langue de Windows (français, sinon anglais). L'interrupteur « English », en haut à droite, change la langue à tout moment.
+<!-- notes:debut (généré depuis app/notes.json) -->
+## Nouveautés
+- **Nouveau · Fenêtre des nouveautés** : Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos.
+- **Nouveau · Alerte de nouvelle version** : Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos.
 
-*English: Soriq now speaks English. The app, the installer and the tray menu follow your Windows language, and the “English” switch at the top right changes it at any time.*
+## What’s new
+- **New · What’s new window**: After each update, Soriq shows you what changed. You can open it again in Settings, About.
+- **New · New version alert**: When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About.
+<!-- notes:fin -->
 
 ## Installer
 1. Télécharge le fichier **Soriq-Setup** dans la liste « Assets » ci-dessous.

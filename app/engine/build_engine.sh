@@ -22,5 +22,5 @@ fi
 rm -f "$OUT"
 GUIFLAGS=""; [ -n "$GUI" ] && GUIFLAGS="-mwindows -DSORIQ_GUI"
 x86_64-w64-mingw32-g++ -std=c++17 -O2 -Wall -Wextra -DRELEASE=1 -I third_party/signalsmith/stretch/include -I third_party/signalsmith/linear/include -I $SDK $GUIFLAGS -static -static-libgcc -static-libstdc++ -o "$OUT" win/soriq_engine.cpp /tmp/soriq_obj/*.o /tmp/soriq_vstobj_win/*.o /tmp/soriq_res.o \
-  -lole32 -loleaut32 -luuid -lavrt -lwinmm -lws2_32 -lmmdevapi -lgdi32 -lshell32 -luser32 -ladvapi32
+  -lole32 -loleaut32 -luuid -lavrt -lwinmm -lws2_32 -lmmdevapi -lgdi32 -lgdiplus -lshell32 -luser32 -ladvapi32
 ls -la "$OUT"

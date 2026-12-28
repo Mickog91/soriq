@@ -68,6 +68,8 @@ struct VstControl {
 struct LostDevice { std::string role, name; bool stuck = false; };
 struct Directory {
     std::function<std::vector<LostDevice>()> lostDevices;   // nul : pas de surveillance dans ce moteur
+    std::function<void()> popupTest;                         // nul : pas de popups ; sinon montre un exemple
+    std::function<std::string()> nav;                        // « » ou {"id":N,"ms":âge} : un clic sur un popup demande les Réglages
     std::function<std::vector<Candidate>()> devices, apps;
     std::function<std::string(const std::string& kind, const std::string& key, const std::string& name)> add;   // « » = fait (la source est AJOUTÉE à la fin de la liste), sinon le message d'erreur
     std::function<std::string(size_t id, const std::string& key)> retarget;                                      // « » = fait : la source application capte désormais ce processus (réglages intacts), sinon le message d'erreur
@@ -489,7 +491,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         if (r.method != "GET") return err(405, TR("GET seulement", "GET only"));
         std::string b = "{\"sources\":[";
         { bool first = true; for (size_t i = 0; i < srcs.size(); ++i) { if (gone(i)) continue; b += (first ? "" : ",") + sourceJson(i, srcs[i]); first = false; } }
-        b += "],\"written_peak\":{\"head\":" + num(outHead) + ",\"stream\":" + num(outStream) + ",\"obs\":" + num(master ? master->obsPeak.load() : 0.0) + "}" + (master ? ",\"master\":" + masterJson(*master) + ",\"load\":{\"head_pct\":" + num(master->loadHeadPct.load()) + ",\"stream_pct\":" + num(master->loadStreamPct.load()) + ",\"process_pct\":" + num(master->loadProcessPct.load()) + ",\"catchups\":" + std::to_string(master->catchups.load()) + "},\"audio_health\":" + audioHealthJson(*master) + ",\"drift\":" + driftJson(srcs, gone) : std::string()) + (dir && dir->lostDevices ? ",\"lost\":" + lostJson(dir->lostDevices()) : std::string()) + (dir && dir->autoAdd ? ",\"auto_add\":" + autoAddJson(*dir->autoAdd) : std::string()) + (dir && dir->waitingApps ? ",\"waiting\":" + waitingJson(dir->waitingApps()) : std::string()) + (dir && dir->vst ? ",\"vst\":" + dir->vst->stateJson() : std::string()) + (dir && !dir->streamName.empty() ? ",\"routing\":" + routingJson(*dir) : std::string()) + (dir && dir->appConfig ? ",\"app_mode\":true" : std::string()) + "}";
+        b += "],\"written_peak\":{\"head\":" + num(outHead) + ",\"stream\":" + num(outStream) + ",\"obs\":" + num(master ? master->obsPeak.load() : 0.0) + "}" + (master ? ",\"master\":" + masterJson(*master) + ",\"load\":{\"head_pct\":" + num(master->loadHeadPct.load()) + ",\"stream_pct\":" + num(master->loadStreamPct.load()) + ",\"process_pct\":" + num(master->loadProcessPct.load()) + ",\"catchups\":" + std::to_string(master->catchups.load()) + "},\"audio_health\":" + audioHealthJson(*master) + ",\"drift\":" + driftJson(srcs, gone) : std::string()) + (dir && dir->lostDevices ? ",\"lost\":" + lostJson(dir->lostDevices()) : std::string()) + (dir && dir->nav && !dir->nav().empty() ? ",\"nav\":" + dir->nav() : std::string()) + (dir && dir->autoAdd ? ",\"auto_add\":" + autoAddJson(*dir->autoAdd) : std::string()) + (dir && dir->waitingApps ? ",\"waiting\":" + waitingJson(dir->waitingApps()) : std::string()) + (dir && dir->vst ? ",\"vst\":" + dir->vst->stateJson() : std::string()) + (dir && !dir->streamName.empty() ? ",\"routing\":" + routingJson(*dir) : std::string()) + (dir && dir->appConfig ? ",\"app_mode\":true" : std::string()) + "}";
         return {200, b};
     }
     const std::string prefix = "/v1/sources/", suffix = "/sends";
@@ -591,6 +593,12 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         lang::gEnglish = v->second == "en";
         if (dir && dir->saveLanguage) dir->saveLanguage(v->second == "en");
         return {200, std::string("{\"lang\":\"") + v->second + "\"}"};
+    }
+    if (r.path == "/v1/popup/test") {        // Réglages > Popups de périphériques > « Voir un exemple »
+        if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
+        if (!dir || !dir->popupTest) return err(404, TR("popups non disponibles dans ce moteur", "popups are not available in this engine"));
+        dir->popupTest();
+        return {200, "{\"shown\":true}"};
     }
     if (r.path == "/v1/engine/quit") {
         if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));

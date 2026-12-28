@@ -42,6 +42,7 @@
 #include "../core/device_link.hpp"
 #include "../core/obs_feed.hpp"
 #include "vsteditor.hpp"   // VST3 : fenêtre du plugin, examen à part, fil principal (v0.18)
+#include "popup.hpp"       // popups « débranché / reconnecté / nouveau périphérique » (v0.67)
 
 using namespace soriq;
 
@@ -125,6 +126,7 @@ struct Source {
     std::atomic<bool> lost{false}, rejoinH{false}, rejoinS{false}, back{false};   // back : revenu après une coupure (ne doit plus faire taire le casque le temps de se remplir)
     std::atomic<bool> capBroken{false};          // Windows a invalidé le flux de capture (pistes ajoutées à chaud)
     LinkWatch watch; std::set<std::string> known;   // pistes « périphérique » : surveillance (fil principal, sous srcMx)
+    bool announced = false;                         // son débranchement a été annoncé par un popup
     ~Source() { closeDyn(dc); }
 };
 
@@ -139,6 +141,7 @@ struct Link {
     LinkWatch watch; std::set<std::string> known;     // known : périphériques présents au dernier passage où tout allait bien
     AudioGate gate; std::atomic<bool> broken{false};  // gate : gare LE fil audio de ce lien pendant la fermeture / réouverture, les autres continuent
     bool open = true;
+    bool announced = false;                          // son débranchement a été annoncé par un popup
 };
 
 // Table des sources lues par les fils casque et stream : taille fixe, jamais déplacée. On ajoute en écrivant le pointeur PUIS le compteur.
@@ -174,6 +177,7 @@ static const char* gThrottleMsg = "";
 static std::atomic<bool> gRestartRequested{false};   // la page (ou le deck) a demandé « Redémarrer le moteur audio » : le moteur s'arrête proprement, puis se relance lui-même
 static std::atomic<bool> gQuitRequested{false};        // mode application : « Quitter » dans le menu de la zone de notification
 static bool (*gWindowMaximize)() = nullptr;                  // renseigné par le mode application (appmode.hpp) : agrandit la fenêtre de l'interface
+static std::atomic<unsigned> gNavId{0}; static std::atomic<DWORD> gNavTick{0};   // clic sur un popup « nouveau périphérique » : la page ouvre les Réglages
 static std::function<void(bool)> gSaveLanguage;   // mode application : écrit « langue= » dans soriq.ini
 static bool gAppMode = false;                                // mode application : pas de console visible, réglages dans soriq.ini
 static std::function<std::string()> gAppConfigGet;                                                    // mode application : lecture des réglages de démarrage (JSON)
@@ -783,6 +787,10 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
 
     api::Directory dir; dir.padsDir = ea.pads; dir.restartEngine = [] { gRestartRequested = true; }; dir.micName = mic.name; dir.headName = head.name; dir.streamName = stream.name; dir.obsName = obsOk ? obsNameReal : std::string(); dir.obsError = obsError; api::AutoAdd autoAdd; autoadd::Policy autoPolicy; dir.autoAdd = &autoAdd;
     if (gAppMode) { dir.saveLanguage = gSaveLanguage; }
+    if (gAppMode) {
+        dir.popupTest = [] { popupwin::post(popup::exampleCard(false)); popupwin::post(popup::exampleCard(true), 3.0); };
+        dir.nav = [] { const unsigned id = gNavId.load(); return id == 0 ? std::string() : "{\"id\":" + std::to_string(id) + ",\"ms\":" + std::to_string(GetTickCount() - gNavTick.load()) + "}"; };
+    }
     if (gAppMode) { dir.quitEngine = [] { gQuitRequested = true; }; dir.appConfig = gAppConfigGet; dir.appConfigSet = gAppConfigSet; }
     dir.restartAudio = [] { int idle = 0; if (gArState.compare_exchange_strong(idle, 1) || gArState.load() >= 2) { gArState = 1; gSoftRestartRequested = true; } };   // une demande déjà en cours n'en lance pas une deuxième
     dir.audioRestartStatus = [] { return audioRestartJson(); };
@@ -1340,7 +1348,10 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         return ok;
     };
     auto idsOf = [](const std::vector<EndpointId>& v) { std::set<std::string> s; for (const auto& e : v) s.insert(e.id); return s; };
+    // Popups : on n'annonce rien pendant les premières secondes (au démarrage de Windows, les périphériques USB arrivent les uns après les autres).
+    popup::ArrivalWatch arrivals; const double popupAfter = qpcNowSeconds() + 8.0;
     auto pollLinks = [&] {
+        std::vector<popup::Change> unplugged, returned; std::set<std::string> returning;   // returning : matériel perdu ou tout juste revenu
         std::vector<EndpointId> ins, outs;
         if (!flowList(eCapture, ins) || !flowList(eRender, outs)) return;
         const double now = qpcNowSeconds();
@@ -1356,33 +1367,46 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
             const bool was = l.watch.lost();
             const bool retry = l.watch.poll(k >= 0, l.broken.load(), now);
             if (!l.watch.lost()) { l.known = idsOf(act); continue; }
+            returning.insert(popup::shortName(l.name));
             if (!was) std::printf("\n[!] %s : débranché. Soriq attend son retour, le reste continue.\n", l.name.c_str());
             if (l.open) closeLink(l);
             if (retry && !l.open && k >= 0) {
                 const bool ok = reopenLink(l, act[(size_t)k]);
                 l.watch.reopened(ok, qpcNowSeconds());
-                if (ok) std::printf("\n%s : reconnecté.\n", l.name.c_str());
+                if (ok) { std::printf("\n%s : reconnecté.\n", l.name.c_str()); if (l.announced) { l.announced = false; returned.push_back({l.role, l.name}); } }
             }
         }
         std::lock_guard<std::mutex> g(srcMx);
         std::vector<api::LostDevice> gone;
-        for (const auto& l : links) if (l->watch.lost()) gone.push_back({l->role, l->name, l->watch.failedOnce()});
+        for (const auto& l : links) if (l->watch.lost()) {
+            gone.push_back({l->role, l->name, l->watch.failedOnce()});
+            if (!l->announced && now >= popupAfter) { l->announced = true; unplugged.push_back({l->role, l->name}); }
+        }
         for (size_t i = 0; i < apiMap.size(); ++i) {
             Source* p = apiMap[i]; if (!p || !p->removable || p->kind != "device" || p->removed.load()) continue;
             const std::string name = apiSrcs[i].origName.empty() ? apiSrcs[i].name : apiSrcs[i].origName;   // nom Windows de départ (la piste a pu être renommée)
             const int k = find(p->watch, p->key, name, p->known, ins);
             const bool retry = p->watch.poll(k >= 0, p->capBroken.load(), now);
             if (!p->watch.lost()) { p->known = idsOf(ins); continue; }
+            returning.insert(popup::shortName(name));
             p->lost.store(true);
             if (p->dc.client) swapCapture(p, nullptr);
             if (retry && k >= 0) {
                 const bool ok = swapCapture(p, &ins[(size_t)k].id);
                 p->watch.reopened(ok, qpcNowSeconds());
-                if (ok) { p->key = ins[(size_t)k].id; apiSrcs[i].key = p->key; p->rejoinH.store(true); p->rejoinS.store(true); p->back.store(true); p->lost.store(false); std::printf("\n%s : reconnecté.\n", apiSrcs[i].name.c_str()); continue; }
+                if (ok) { p->key = ins[(size_t)k].id; apiSrcs[i].key = p->key; p->rejoinH.store(true); p->rejoinS.store(true); p->back.store(true); p->lost.store(false); std::printf("\n%s : reconnecté.\n", apiSrcs[i].name.c_str()); if (p->announced) { p->announced = false; returned.push_back({"source", apiSrcs[i].name}); } continue; }
             }
             gone.push_back({"source", apiSrcs[i].name, p->watch.failedOnce()});
+            if (!p->announced && now >= popupAfter) { p->announced = true; unplugged.push_back({"source", apiSrcs[i].name}); }
         }
         lostNow = std::move(gone);
+        for (const auto& c : popup::changeCards(unplugged, false)) popupwin::post(c);
+        for (const auto& c : popup::changeCards(returned, true)) popupwin::post(c);
+        // périphériques branchés que Soriq n'utilise pas (les siens sont annoncés par leur reconnexion)
+        std::set<std::string> mine; for (const auto& l : links) mine.insert(l->id);
+        for (size_t i = 0; i < apiMap.size(); ++i) { const Source* p = apiMap[i]; if (p && p->removable && p->kind == "device" && !p->removed.load()) mine.insert(p->key); }
+        std::vector<EndpointId> all = ins; all.insert(all.end(), outs.begin(), outs.end());
+        for (const auto& n : arrivals.poll(all, mine, returning, now, now < popupAfter)) popupwin::post(popup::arrivalCard(n));
     };
     auto lastLinkPoll = std::chrono::steady_clock::now();
     size_t sel = 0;

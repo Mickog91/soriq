@@ -80,11 +80,13 @@ int main(int argc, char** argv) {
     static const std::vector<std::string> fakeCaps = {"Microphone (Fifine SC3)", "Micro Câble virtuel A (Virtual Cable)", "Entrée ligne (Realtek Audio)"};
     static const std::vector<std::string> fakeRens = {"Haut-parleurs (Realtek Audio)", "24G2W1G4 (NVIDIA High Definition Audio)", "CABLE Input (VB-Audio Virtual Cable)", "CABLE-B Input (VB-Audio Cable B)", "Casque (Fifine SC3)"};
     if (std::getenv("SORIQ_FAKE_APP")) {
+        dir.popupTest = [] {};
         dir.quitEngine = [] { ++quitCount; };
         dir.appConfig = [] {
             std::lock_guard<std::mutex> g(cfgMx);
             auto list = [](const std::vector<std::string>& v) { std::string j = "["; for (size_t i = 0; i < v.size(); ++i) j += (i ? ",\"" : "\"") + http::jsonEscape(v[i]) + "\""; return j + "]"; };
             return "{\"micro\":\"" + http::jsonEscape(cfg["micro"]) + "\",\"casque\":\"" + http::jsonEscape(cfg["casque"]) + "\",\"stream\":\"" + http::jsonEscape(cfg["stream"]) + "\",\"stream2\":\"" + http::jsonEscape(cfg["stream2"]) + "\",\"port\":" + cfg["port"] + ",\"auto_open\":" + (cfg["auto_open"] == "1" ? "true" : "false") +
+                   ",\"popups\":" + (cfg["popups"] == "0" ? "false" : "true") +
                    ",\"autostart\":" + (cfg["autostart"] == "1" ? "true" : "false") + ",\"assistant_fait\":" + (cfg["assistant_fait"] == "1" ? "true" : "false") + ",\"ini_path\":\"C:\\\\Users\\\\toi\\\\AppData\\\\Local\\\\Programs\\\\Soriq\\\\soriq.ini\",\"capture\":" + list(fakeCaps) + ",\"render\":" + list([&] { std::vector<std::string> v; int k = 0; for (const auto& n : fakeRens) { if (n.rfind("CABLE", 0) == 0 && ++k > cableMode.load()) continue; v.push_back(n); } return v; }()) + ",\"notes_vues\":\"" + cfg["notes_vues"] + "\",\"maj_vue\":\"" + cfg["maj_vue"] + "\",\"verif_maj\":" + (cfg["verif_maj"] == "0" ? "false" : "true") + ",\"version\":\"0.67\"}";
         };
         dir.appConfigSet = [](const std::map<std::string, std::string>& q) -> std::string {
@@ -94,7 +96,7 @@ int main(int argc, char** argv) {
                 if (!ok) return std::string("Périphérique introuvable : ") + it->second; }
             { auto it = q.find("stream2"); if (it != q.end() && !it->second.empty()) { bool ok = false; for (const auto& n : fakeRens) if (n == it->second) ok = true; if (!ok) return "Sortie OBS : introuvable."; if (it->second == cfg["stream"] || it->second == cfg["casque"]) return "Sortie OBS : choisis un autre périphérique que le stream et le casque (un 2e câble virtuel)."; } }
             { auto it = q.find("port"); if (it != q.end()) { int p = std::atoi(it->second.c_str()); if (p < 1024 || p > 65535) return "Port : un nombre entre 1024 et 65535."; } }
-            for (const char* k : {"micro", "casque", "stream", "stream2", "port", "auto_open", "autostart", "assistant_fait", "notes_vues", "maj_vue", "verif_maj"}) { auto it = q.find(k); if (it != q.end()) cfg[k] = it->second; }
+            for (const char* k : {"micro", "casque", "stream", "stream2", "port", "auto_open", "autostart", "assistant_fait", "notes_vues", "maj_vue", "verif_maj", "popups"}) { auto it = q.find(k); if (it != q.end()) cfg[k] = it->second; }
             return std::string();
         };
     }

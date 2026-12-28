@@ -547,7 +547,7 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to r
 .bye{position:fixed;inset:0;z-index:100;background:rgba(13,10,24,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}.bye h2{margin:0;font-size:28px}.bye p{max-width:440px;color:var(--muted);margin:0}
 
 .btn.primary{background:var(--accent);color:var(--on-accent,#12060D);border:0;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;box-shadow:0 0 14px rgba(255,46,154,.5)}.btn.primary:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
-#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
+#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .setp+.setp{margin-top:14px}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
 .swrow .btnrow{flex-wrap:nowrap}
 
 /* v0.27 : effets du micro rangés (onglets, tuiles, pastilles, curseurs groupés) et interrupteurs « M’entendre avec… » */
@@ -1931,7 +1931,14 @@ function renderSettings(st){
     else{
       p.appendChild(h('dl',{class:'flds'},[fld('Micro',r.mic),fld('Sortie casque',r.head),fld('Sortie vocal',r.stream)].concat(r.obs?[fld('Sortie live',r.obs)]:[]).concat([fld('Lu par ton logiciel de stream',r.obs?r.obs_other_end:r.obs_device)])));
       p.appendChild(h('p',{class:'hint',text:'Moteur lancé en console : les choix se font avec --mic, --head et --stream. Avec l’installeur, ils se règlent ici.'}));p.appendChild(rs)}
-    panel.appendChild(p)}
+    panel.appendChild(p);
+    if(live){
+      var ex=h('button',{class:'btn',type:'button',id:'set-popup-test',text:'Voir un exemple'});ex.disabled=appCfg.popups===false;
+      ex.addEventListener('click',function(){api('POST','/v1/popup/test').catch(function(e){toast('Refusé : '+e.message)})});
+      panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'Popups','violet'),
+        switchRow('Popups de périphériques','Un message en bas à droite de l’écran quand un périphérique se branche ou se débranche, masqué de la capture d’écran.',appCfg.popups!==false,function(on,b){
+          ex.disabled=!on;saveCfg({popups:on?1:0}).catch(function(e){b.setAttribute('aria-checked',on?'false':'true');ex.disabled=on;toast('Refusé : '+e.message)})},'set-popups'),
+        h('div',{class:'btnrow'},[ex])]))}}
   else if(setTab==='obs'){
     if(r)panel.appendChild(obsSec);else panel.appendChild(h('p',{class:'hint',text:'Le moteur n’a pas encore indiqué sa sortie vers ton logiciel de stream.'}));
   }
@@ -2337,9 +2344,11 @@ function renderLost(list){
   var key=list.map(function(l){return l.role+'|'+l.name+'|'+(l.stuck?1:0)}).join('\n');
   if(key===lostKey)return;lostKey=key;var box=$('lostbar');box.textContent='';box.hidden=!list.length;
   list.forEach(function(l){var x=lostLine(l);box.appendChild(h('p',{},[h('b',{text:x[0]}),document.createTextNode((l.stuck?'':' : ')+x[1])]))})}
+var navSeen=0;
+function goNav(n){if(!n||n.id===navSeen)return;navSeen=n.id;if(n.ms<15000){setTab='audio';setKey='';showPage('reglages',true)}}   /* clic sur un popup « nouveau périphérique » */
 function tick(){
   if(busy||restarting)return;busy=true;var t0=Date.now();
-  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
+  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);goNav(st.nav);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
 function refreshNow(){tick()}
 var padBusy=false;
 function refreshPads(force){if(padBusy&&!force)return;padBusy=true;api('GET','/v1/pads').then(function(r){renderPads(r)}).catch(function(){}).then(function(){padBusy=false})}

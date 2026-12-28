@@ -285,7 +285,7 @@ static std::string configJson() {
     const std::string of = iniFirst(cfg, "ouvrir_fenetre"); const int port = std::atoi(iniFirst(cfg, "port").c_str());
     return "{\"micro\":\"" + http::jsonEscape(iniFirst(cfg, "micro")) + "\",\"casque\":\"" + http::jsonEscape(iniFirst(cfg, "casque")) + "\",\"stream\":\"" + http::jsonEscape(iniFirst(cfg, "stream")) + "\",\"stream2\":\"" + http::jsonEscape(iniFirst(cfg, "stream2")) +
            "\",\"port\":" + std::to_string(port > 0 ? port : 17900) + ",\"auto_open\":" + (of == "0" ? "false" : "true") + ",\"autostart\":" + (autostartOn() ? "true" : "false") + ",\"assistant_fait\":" + (iniFirst(cfg, "assistant") == "1" ? "true" : "false") +
-           ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"notes_vues\":\"" + http::jsonEscape(iniFirst(cfg, "notes_vues")) + "\",\"maj_vue\":\"" + http::jsonEscape(iniFirst(cfg, "maj_vue")) + "\",\"verif_maj\":" + (iniFirst(cfg, "verif_maj") == "0" ? "false" : "true") +
+           ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"notes_vues\":\"" + http::jsonEscape(iniFirst(cfg, "notes_vues")) + "\",\"maj_vue\":\"" + http::jsonEscape(iniFirst(cfg, "maj_vue")) + "\",\"verif_maj\":" + (iniFirst(cfg, "verif_maj") == "0" ? "false" : "true") + ",\"popups\":" + (iniFirst(cfg, "popups") == "0" ? "false" : "true") +
            ",\"version\":\"0.67\"}";
 }
 static std::string configSet(const std::map<std::string, std::string>& q) {
@@ -332,6 +332,10 @@ static std::string configSet(const std::map<std::string, std::string>& q) {
     { auto it = q.find("verif_maj"); if (it != q.end()) {
         if (it->second != "0" && it->second != "1") return TR("Vérification des mises à jour : 0 ou 1.", "Update check: 0 or 1.");
         text = soriq::ini::setKey(text, "verif_maj", it->second); } }
+    int popups = -1;
+    { auto it = q.find("popups"); if (it != q.end()) {
+        if (it->second != "0" && it->second != "1") return TR("Popups : 0 ou 1.", "Popups: 0 or 1.");
+        popups = it->second == "1" ? 1 : 0; text = soriq::ini::setKey(text, "popups", it->second); } }
     bool setAuto = false, autoVal = false;
     { auto it = q.find("autostart"); if (it != q.end()) {
         if (it->second != "0" && it->second != "1") return TR("Démarrage avec Windows : 0 ou 1.", "Start with Windows: 0 or 1.");
@@ -343,6 +347,7 @@ static std::string configSet(const std::map<std::string, std::string>& q) {
         if (!f) return TR("Écriture de soriq.ini incomplète.", "soriq.ini was not fully written.");
     }
     if (setAuto) setAutostart(autoVal);
+    if (popups >= 0) popupwin::setEnabled(popups == 1);
     return std::string();
 }
 
@@ -404,6 +409,8 @@ static int appMainInner() {
         const std::string text = soriq::ini::setKey(readFileText(gIniPath), "langue", english ? "en" : "fr");
         std::ofstream f(gIniPath, std::ios::binary | std::ios::trunc); if (f) f << text; };
     gAppConfigGet = [] { return configJson(); }; gAppConfigSet = [](const std::map<std::string, std::string>& q) { return configSet(q); };
+    popupwin::gEnabled = iniFirst(cfg, "popups") != "0";
+    popupwin::gOpen = [](bool settings) { if (settings) { gNavTick = GetTickCount(); ++gNavId; } openUi(gUiPort, true); };
     const bool silent = silentLaunch();
     const bool openWindow = iniFirst(cfg, "ouvrir_fenetre") != "0" && !silent;
     std::printf("Soriq démarre.\n  micro  : %s\n  casque : %s\n  stream : %s\n  port   : %d\n", ea.mic.c_str(), ea.head.c_str(), ea.stream.c_str(), ea.apiPort); std::fflush(stdout);
@@ -414,8 +421,10 @@ static int appMainInner() {
     } else {
         HANDLE tray = CreateThread(nullptr, 0, trayThread, (restarted || silent) ? nullptr : reinterpret_cast<LPVOID>(1), 0, nullptr);
         std::thread opener([&] { if (!restarted && openWindow && waitPort(ea.apiPort, 20000)) openUi(ea.apiPort); });
+        popupwin::start();
         rc = engineMain(en, ea);
         gStop = true;
+        popupwin::stop();
         opener.join();
         if (gTrayWnd) PostMessageW(gTrayWnd, WM_TRAYCLEAN, 0, 0);
         if (tray) { WaitForSingleObject(tray, 2000); CloseHandle(tray); }

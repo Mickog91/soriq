@@ -28,6 +28,7 @@
 #include "../core/ui_page.hpp"
 #include "../core/obs_feed.hpp"
 #include "../core/device_link.hpp"
+#include "../core/popup_model.hpp"
 using namespace soriq;
 
 static int failures = 0;
@@ -1458,6 +1459,44 @@ static void testIni() {
     }
 }
 
+static void testPopups() {
+    using namespace soriq;
+    using namespace soriq::popup;
+    CHECK(shortName("Microphone (2- Casque USB)") == "Casque USB");
+    CHECK(shortName("Haut-parleurs (Realtek(R) Audio)") == "Realtek(R) Audio");
+    CHECK(shortName("CABLE Input") == "CABLE Input");
+    CHECK(shortName("Bizarre)") == "Bizarre)");
+    CHECK(shortName("") == "");
+
+    // un casque USB emporte son micro : une seule carte
+    auto v = changeCards({{"mic", "Microphone (Casque USB)"}, {"head", "Haut-parleurs (2- Casque USB)"}}, false);
+    CHECK(v.size() == 1 && v[0].ids.size() == 2 && v[0].name == "Casque USB" && v[0].tone == Tone::Lost);
+    v = changeCards({{"mic", "Microphone (Micro USB)"}, {"head", "Haut-parleurs (Casque USB)"}}, true);
+    CHECK(v.size() == 2 && v[0].tone == Tone::Back && v[0].glyph == Glyph::Mic && v[1].glyph == Glyph::Head);
+    CHECK(changeCards({{"source", "Entrée ligne (Carte son)"}}, false)[0].ids[0] == "source:Entrée ligne (Carte son)");
+
+    // nouveaux périphériques
+    ArrivalWatch w;
+    const std::set<std::string> mine = {"m"}, none;
+    std::vector<EndpointId> a = {{"m", "Microphone (Micro USB)"}};
+    CHECK(w.poll(a, mine, none, 0.0, false).empty());                 // premier passage : on apprend
+    a.push_back({"o", "Haut-parleurs (Casque sans fil)"}); a.push_back({"i", "Microphone (Casque sans fil)"});
+    CHECK(w.poll(a, mine, none, 20.0, false).empty());                // on attend qu'il reste
+    auto got = w.poll(a, mine, none, 21.1, false);
+    CHECK(got.size() == 1 && got[0] == "Casque sans fil");            // entrée + sortie : annoncé une fois
+    CHECK(w.poll(a, mine, none, 25.0, false).empty());
+    std::vector<EndpointId> b = {a[0]};                               // débranché puis rebranché 3 s après : faux contact, silence
+    w.poll(b, mine, none, 30.0, false); w.poll(a, mine, none, 33.0, false);
+    CHECK(w.poll(a, mine, none, 35.0, false).empty());
+    w.poll(b, mine, none, 40.0, false); w.poll(a, mine, none, 60.0, false);   // longtemps après : on le redit
+    CHECK(w.poll(a, mine, none, 61.5, false).size() == 1);
+    // le matériel que Soriq est en train de retrouver n'est pas « nouveau » (autre prise, ou sa 2e moitié)
+    w.poll(b, mine, {"Casque sans fil"}, 80.0, false); w.poll(a, mine, {"Casque sans fil"}, 100.0, false);
+    CHECK(w.poll(a, mine, {"Casque sans fil"}, 102.0, false).empty());
+    w.poll(b, mine, none, 120.0, false); w.poll(a, mine, none, 140.0, true);  // pendant le démarrage : rien
+    CHECK(w.poll(a, mine, none, 142.0, false).empty());
+}
+
 static void testDeviceLink() {
     using namespace soriq;
     LinkWatch w;
@@ -1536,7 +1575,7 @@ int main() {
     testFlushDenormals();
     testRestartResync();
     testAudioGate();
-    testDeviceLink();
+    testDeviceLink(); testPopups();
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
     std::printf("Tous les tests passent.\n");
     return 0;

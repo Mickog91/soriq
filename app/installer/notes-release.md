@@ -2,10 +2,12 @@ Soriq, la console de mixage pour streamers (Windows 11, ou Windows 10 version 20
 
 <!-- notes:debut (généré depuis app/notes.json) -->
 ## Nouveautés
+- **Nouveau · Popups de périphériques** : Un message aux couleurs de Soriq en bas à droite de l’écran quand un périphérique se débranche, revient ou apparaît. Masqué de la capture d’écran, et désactivable dans les Réglages.
 - **Nouveau · Reconnexion automatique** : Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché.
 - **Nouveau · Alerte de périphérique débranché** : Un bandeau t’indique quel périphérique manque, sur toutes les pages.
 
 ## What’s new
+- **New · Device popups**: A Soriq-coloured message at the bottom right of the screen when a device is unplugged, comes back or appears. Hidden from screen capture, and you can turn it off in Settings.
 - **New · Automatic reconnection**: Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet.
 - **New · Unplugged device alert**: A banner tells you which device is missing, on every page.
 <!-- notes:fin -->

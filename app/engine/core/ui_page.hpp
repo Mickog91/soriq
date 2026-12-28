@@ -550,7 +550,7 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to r
 .bye{position:fixed;inset:0;z-index:100;background:rgba(13,10,24,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}.bye h2{margin:0;font-size:28px}.bye p{max-width:440px;color:var(--muted);margin:0}
 
 .btn.primary{background:var(--accent);color:var(--on-accent,#12060D);border:0;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;box-shadow:0 0 14px rgba(255,46,154,.5)}.btn.primary:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
-#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
+#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .setp+.setp{margin-top:14px}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
 .swrow .btnrow{flex-wrap:nowrap}
 
 /* v0.27 : effets du micro rangés (onglets, tuiles, pastilles, curseurs groupés) et interrupteurs « M’entendre avec… » */
@@ -1934,7 +1934,14 @@ function renderSettings(st){
     else{
       p.appendChild(h('dl',{class:'flds'},[fld('Micro',r.mic),fld('Sortie casque',r.head),fld('Sortie vocal',r.stream)].concat(r.obs?[fld('Sortie live',r.obs)]:[]).concat([fld('Lu par ton logiciel de stream',r.obs?r.obs_other_end:r.obs_device)])));
       p.appendChild(h('p',{class:'hint',text:'Moteur lancé en console : les choix se font avec --mic, --head et --stream. Avec l’installeur, ils se règlent ici.'}));p.appendChild(rs)}
-    panel.appendChild(p)}
+    panel.appendChild(p);
+    if(live){
+      var ex=h('button',{class:'btn',type:'button',id:'set-popup-test',text:'Voir un exemple'});ex.disabled=appCfg.popups===false;
+      ex.addEventListener('click',function(){api('POST','/v1/popup/test').catch(function(e){toast('Refusé : '+e.message)})});
+      panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'Popups','violet'),
+        switchRow('Popups de périphériques','Un message en bas à droite de l’écran quand un périphérique se branche ou se débranche, masqué de la capture d’écran.',appCfg.popups!==false,function(on,b){
+          ex.disabled=!on;saveCfg({popups:on?1:0}).catch(function(e){b.setAttribute('aria-checked',on?'false':'true');ex.disabled=on;toast('Refusé : '+e.message)})},'set-popups'),
+        h('div',{class:'btnrow'},[ex])]))}}
   else if(setTab==='obs'){
     if(r)panel.appendChild(obsSec);else panel.appendChild(h('p',{class:'hint',text:'Le moteur n’a pas encore indiqué sa sortie vers ton logiciel de stream.'}));
   }
@@ -2082,7 +2089,7 @@ function trapKeys(panel,onEsc){
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
 /* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
-var NOTES=[{"v": "0.67", "items": [{"type": "new", "title": "Reconnexion automatique", "text": "Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché."}, {"type": "new", "title": "Alerte de périphérique débranché", "text": "Un bandeau t’indique quel périphérique manque, sur toutes les pages."}]}, {"v": "0.66", "items": [{"type": "new", "title": "Fenêtre des nouveautés", "text": "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."}, {"type": "new", "title": "Alerte de nouvelle version", "text": "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq parle anglais", "text": "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var NOTES=[{"v": "0.67", "items": [{"type": "new", "title": "Popups de périphériques", "text": "Un message aux couleurs de Soriq en bas à droite de l’écran quand un périphérique se débranche, revient ou apparaît. Masqué de la capture d’écran, et désactivable dans les Réglages."}, {"type": "new", "title": "Reconnexion automatique", "text": "Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché."}, {"type": "new", "title": "Alerte de périphérique débranché", "text": "Un bandeau t’indique quel périphérique manque, sur toutes les pages."}]}, {"v": "0.66", "items": [{"type": "new", "title": "Fenêtre des nouveautés", "text": "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."}, {"type": "new", "title": "Alerte de nouvelle version", "text": "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq parle anglais", "text": "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
 var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
 var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
 var news=null,upd=null;
@@ -2340,9 +2347,11 @@ function renderLost(list){
   var key=list.map(function(l){return l.role+'|'+l.name+'|'+(l.stuck?1:0)}).join('\n');
   if(key===lostKey)return;lostKey=key;var box=$('lostbar');box.textContent='';box.hidden=!list.length;
   list.forEach(function(l){var x=lostLine(l);box.appendChild(h('p',{},[h('b',{text:x[0]}),document.createTextNode((l.stuck?'':' : ')+x[1])]))})}
+var navSeen=0;
+function goNav(n){if(!n||n.id===navSeen)return;navSeen=n.id;if(n.ms<15000){setTab='audio';setKey='';showPage('reglages',true)}}   /* clic sur un popup « nouveau périphérique » */
 function tick(){
   if(busy||restarting)return;busy=true;var t0=Date.now();
-  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
+  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);goNav(st.nav);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
 function refreshNow(){tick()}
 var padBusy=false;
 function refreshPads(force){if(padBusy&&!force)return;padBusy=true;api('GET','/v1/pads').then(function(r){renderPads(r)}).catch(function(){}).then(function(){padBusy=false})}
@@ -2378,7 +2387,7 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCsp = "default-src 'none'; script-src 'sha256-NUKZFfynh4aO2NWfEEVjWdrpHh9v3jin6GlnDkf3lrU='; style-src 'sha256-oCVq6UJm+jqnG7kdSkDAqDiHFfbS0ySvMd+ry3selj4='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCsp = "default-src 'none'; script-src 'sha256-PYZTRxG43O6R2vJbiaPdYUuuC8zsOWFt+mfeRjOk6K8='; style-src 'sha256-mOja16GLbTRzF1iUqaXzNpCZdFtHl4o4dKSszUEcE3s='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 static const char* const kHtmlEn = R"SORIQUI(<!doctype html>
 <html lang="en">
 <head>
@@ -2928,7 +2937,7 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to r
 .bye{position:fixed;inset:0;z-index:100;background:rgba(13,10,24,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}.bye h2{margin:0;font-size:28px}.bye p{max-width:440px;color:var(--muted);margin:0}
 
 .btn.primary{background:var(--accent);color:var(--on-accent,#12060D);border:0;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;box-shadow:0 0 14px rgba(255,46,154,.5)}.btn.primary:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
-#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
+#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .setp+.setp{margin-top:14px}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
 .swrow .btnrow{flex-wrap:nowrap}
 
 /* v0.27 : effets du micro rangés (onglets, tuiles, pastilles, curseurs groupés) et interrupteurs « M’entendre avec… » */
@@ -4312,7 +4321,14 @@ function renderSettings(st){
     else{
       p.appendChild(h('dl',{class:'flds'},[fld('Mic',r.mic),fld('Headphone output',r.head),fld('Voice chat output',r.stream)].concat(r.obs?[fld('Stream output',r.obs)]:[]).concat([fld('Read by your streaming software',r.obs?r.obs_other_end:r.obs_device)])));
       p.appendChild(h('p',{class:'hint',text:'Engine started from a console: choices are made with --mic, --head and --stream. With the installer, you set them here.'}));p.appendChild(rs)}
-    panel.appendChild(p)}
+    panel.appendChild(p);
+    if(live){
+      var ex=h('button',{class:'btn',type:'button',id:'set-popup-test',text:'Show an example'});ex.disabled=appCfg.popups===false;
+      ex.addEventListener('click',function(){api('POST','/v1/popup/test').catch(function(e){toast('Rejected: '+e.message)})});
+      panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'Popups','violet'),
+        switchRow('Device popups','A message at the bottom right of the screen when a device is plugged in or unplugged, hidden from screen capture.',appCfg.popups!==false,function(on,b){
+          ex.disabled=!on;saveCfg({popups:on?1:0}).catch(function(e){b.setAttribute('aria-checked',on?'false':'true');ex.disabled=on;toast('Rejected: '+e.message)})},'set-popups'),
+        h('div',{class:'btnrow'},[ex])]))}}
   else if(setTab==='obs'){
     if(r)panel.appendChild(obsSec);else panel.appendChild(h('p',{class:'hint',text:'The engine has not reported its output to your streaming software yet.'}));
   }
@@ -4460,7 +4476,7 @@ function trapKeys(panel,onEsc){
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
 /* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
-var NOTES=[{"v": "0.67", "items": [{"type": "new", "title": "Automatic reconnection", "text": "Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet."}, {"type": "new", "title": "Unplugged device alert", "text": "A banner tells you which device is missing, on every page."}]}, {"v": "0.66", "items": [{"type": "new", "title": "What’s new window", "text": "After each update, Soriq shows you what changed. You can open it again in Settings, About."}, {"type": "new", "title": "New version alert", "text": "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq speaks English", "text": "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var NOTES=[{"v": "0.67", "items": [{"type": "new", "title": "Device popups", "text": "A Soriq-coloured message at the bottom right of the screen when a device is unplugged, comes back or appears. Hidden from screen capture, and you can turn it off in Settings."}, {"type": "new", "title": "Automatic reconnection", "text": "Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet."}, {"type": "new", "title": "Unplugged device alert", "text": "A banner tells you which device is missing, on every page."}]}, {"v": "0.66", "items": [{"type": "new", "title": "What’s new window", "text": "After each update, Soriq shows you what changed. You can open it again in Settings, About."}, {"type": "new", "title": "New version alert", "text": "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq speaks English", "text": "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
 var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
 var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
 var news=null,upd=null;
@@ -4718,9 +4734,11 @@ function renderLost(list){
   var key=list.map(function(l){return l.role+'|'+l.name+'|'+(l.stuck?1:0)}).join('\n');
   if(key===lostKey)return;lostKey=key;var box=$('lostbar');box.textContent='';box.hidden=!list.length;
   list.forEach(function(l){var x=lostLine(l);box.appendChild(h('p',{},[h('b',{text:x[0]}),document.createTextNode((l.stuck?'':': ')+x[1])]))})}
+var navSeen=0;
+function goNav(n){if(!n||n.id===navSeen)return;navSeen=n.id;if(n.ms<15000){setTab='audio';setKey='';showPage('reglages',true)}}   /* clic sur un popup « nouveau périphérique » */
 function tick(){
   if(busy||restarting)return;busy=true;var t0=Date.now();
-  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
+  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);goNav(st.nav);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
 function refreshNow(){tick()}
 var padBusy=false;
 function refreshPads(force){if(padBusy&&!force)return;padBusy=true;api('GET','/v1/pads').then(function(r){renderPads(r)}).catch(function(){}).then(function(){padBusy=false})}
@@ -4756,5 +4774,5 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCspEn = "default-src 'none'; script-src 'sha256-SrPpFman4KeRXr8WQ0KSs9z1RLMWOwxXdkR3yiUyh/E='; style-src 'sha256-oCVq6UJm+jqnG7kdSkDAqDiHFfbS0ySvMd+ry3selj4='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCspEn = "default-src 'none'; script-src 'sha256-L5Y0zIZ21FUx1mINzDmlmuxI/lW5VHO4VZVwkRtQ2gk='; style-src 'sha256-mOja16GLbTRzF1iUqaXzNpCZdFtHl4o4dKSszUEcE3s='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 }  // namespace soriq::ui

@@ -43,6 +43,8 @@
 #include "../core/obs_feed.hpp"
 #include "vsteditor.hpp"   // VST3 : fenêtre du plugin, examen à part, fil principal (v0.18)
 #include "popup.hpp"       // popups « débranché / reconnecté / nouveau périphérique » (v0.67)
+#include "hotkeys.hpp"     // raccourcis clavier globaux (v0.68)
+#include "../core/hotkey_actions.hpp"
 
 using namespace soriq;
 
@@ -178,6 +180,8 @@ static std::atomic<bool> gRestartRequested{false};   // la page (ou le deck) a d
 static std::atomic<bool> gQuitRequested{false};        // mode application : « Quitter » dans le menu de la zone de notification
 static bool (*gWindowMaximize)() = nullptr;                  // renseigné par le mode application (appmode.hpp) : agrandit la fenêtre de l'interface
 static std::atomic<unsigned> gNavId{0}; static std::atomic<DWORD> gNavTick{0};   // clic sur un popup « nouveau périphérique » : la page ouvre les Réglages
+static std::string gHotkeyPath;                       // mode application : fichier des raccourcis clavier, à côté de soriq.ini
+static std::function<void()> gShowWindow;             // mode application : ouvrir la fenêtre Soriq (raccourci clavier)
 static std::function<void(bool)> gSaveLanguage;   // mode application : écrit « langue= » dans soriq.ini
 static bool gAppMode = false;                                // mode application : pas de console visible, réglages dans soriq.ini
 static std::function<std::string()> gAppConfigGet;                                                    // mode application : lecture des réglages de démarrage (JSON)
@@ -785,10 +789,11 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     for (auto& up : srcs) { Source* p = up.get(); api::Source a{p->name, &p->sends, [p] { return p->peak.load(); }, &p->fx, [p] { return p->level.load(); }}; a.kind = p->kind; if (!p->isTone) a.drift = [p, sr] { return driftSourceJson(p, sr); }; a.lost = [p] { return p->lost.load(); }; apiSrcs.push_back(a); apiMap.push_back(p); }
     if (sb.size() > 0 || !ea.pads.empty()) { apiSrcs.push_back({"Soundboard", &sb.sends, [&sb] { return sb.peak(); }, nullptr}); apiMap.push_back(nullptr); }
 
+    hotkeys::Store hotStore; hotkeys::Memory hotMemory;   // avant dir : les requêtes en cours les utilisent jusqu'à l'arrêt du serveur
+    hotkeys::Context hotCtx{apiSrcs, nullptr, nullptr, nullptr, {}, {}};
     api::Directory dir; dir.padsDir = ea.pads; dir.restartEngine = [] { gRestartRequested = true; }; dir.micName = mic.name; dir.headName = head.name; dir.streamName = stream.name; dir.obsName = obsOk ? obsNameReal : std::string(); dir.obsError = obsError; api::AutoAdd autoAdd; autoadd::Policy autoPolicy; dir.autoAdd = &autoAdd;
     if (gAppMode) { dir.saveLanguage = gSaveLanguage; }
     if (gAppMode) {
-        dir.popupTest = [] { popupwin::post(popup::exampleCard(false)); popupwin::post(popup::exampleCard(true), 3.0); };
         dir.nav = [] { const unsigned id = gNavId.load(); return id == 0 ? std::string() : "{\"id\":" + std::to_string(id) + ",\"ms\":" + std::to_string(GetTickCount() - gNavTick.load()) + "}"; };
     }
     if (gAppMode) { dir.quitEngine = [] { gQuitRequested = true; }; dir.appConfig = gAppConfigGet; dir.appConfigSet = gAppConfigSet; }
@@ -1032,6 +1037,14 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
             if (FILE* tf = std::fopen(path.c_str(), "w")) { std::fputs(token.c_str(), tf); std::fclose(tf); }
             std::printf("API : http://127.0.0.1:%d/v1/state   jeton (aussi dans soriq-token.txt) : %s\n", ea.apiPort, token.c_str());
             std::printf("INTERFACE : ouvre http://127.0.0.1:%d/ dans Edge ou Chrome\n\n", ea.apiPort);
+            if (gAppMode && !gHotkeyPath.empty()) {
+                hotCtx.sb = &sb; hotCtx.master = &master; hotCtx.mx = &srcMx; hotCtx.show = gShowWindow; hotCtx.audio = dir.restartAudio;
+                hotkeywin::start([&](const std::string& action, bool released) { hotkeys::run(action, hotCtx, hotMemory, released); });
+                hotStore.registrar = hotkeywin::apply; hotStore.capture = hotkeywin::capture;
+                hotStore.save = [](const std::string& text) { std::ofstream f(gHotkeyPath, std::ios::binary | std::ios::trunc); f << text; return static_cast<bool>(f); };
+                std::ifstream in(gHotkeyPath, std::ios::binary); hotStore.load(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
+                dir.hot = &hotStore;
+            }
             threads.emplace_back(apiServer, &apiSrcs, &master, &sb, token, ea.apiPort, &dir, &srcMx);
         }
     }
@@ -1506,6 +1519,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         Sleep(60);
     }
     gStop = true;
+    hotkeywin::stop();                                                   // avant de libérer les sources : plus aucune touche ne doit les toucher
     for (auto& t : threads) t.join();
     vstMain->join();                                                     // enregistre l'état des plugins et les décharge (sur leur fil), après l'arrêt de l'audio
     for (auto& d : dynSrcs) { if (d->capThread.joinable()) d->capThread.join(); closeDyn(d->dc); }

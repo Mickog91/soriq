@@ -550,7 +550,7 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to r
 .bye{position:fixed;inset:0;z-index:100;background:rgba(13,10,24,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}.bye h2{margin:0;font-size:28px}.bye p{max-width:440px;color:var(--muted);margin:0}
 
 .btn.primary{background:var(--accent);color:var(--on-accent,#12060D);border:0;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;box-shadow:0 0 14px rgba(255,46,154,.5)}.btn.primary:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
-#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .setp+.setp{margin-top:14px}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
+#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .setp+.setp{margin-top:14px}.hkrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}.hkname{flex:1;min-width:0}.hkname b{display:block;font-size:16px;overflow-wrap:anywhere}.hkname small{display:block;color:var(--muted);font-size:13px;line-height:18px;margin-top:2px}.hkname small.hkbad{color:var(--warn,#ffb454)}.btn.hkkey{min-width:220px;min-height:44px;width:auto}.btn.hkkey.set{color:var(--cyan);border-color:var(--cyan);font-weight:700}.btn.hkkey.listening{color:var(--accent);border-color:var(--accent);box-shadow:0 0 12px rgba(255,46,154,.45)}.btn.hkdel{width:44px;min-width:44px;min-height:44px;padding:0}.btn.hkdel.ghost{visibility:hidden}.hkcat>summary,.hksub>summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none}.hkcat>summary::-webkit-details-marker,.hksub>summary::-webkit-details-marker{display:none}.hkcat>summary::before,.hksub>summary::before{content:"▸";color:var(--accent);width:14px}.hkcat[open]>summary::before,.hksub[open]>summary::before{content:"▾"}.hkcat>summary b{font-size:18px}.hksub>summary b{font-size:16px;overflow-wrap:anywhere;min-width:0}.hksub{border-top:1px solid var(--border);padding:4px 0}.hksub .hkrow,.hksub>.hint{margin-left:24px}.hkcount{margin-left:auto;min-width:26px;padding:2px 8px;border-radius:13px;border:1px solid var(--cyan);color:var(--cyan);font-size:13px;font-weight:700;text-align:center}@media(max-width:640px){.hkrow{flex-wrap:wrap}.hkname{flex-basis:100%}.btn.hkkey{flex:1;min-width:0}}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
 .swrow .btnrow{flex-wrap:nowrap}
 
 /* v0.27 : effets du micro rangés (onglets, tuiles, pastilles, curseurs groupés) et interrupteurs « M’entendre avec… » */
@@ -1880,7 +1880,7 @@ function sethead(ic,t,cls){return h('div',{class:'sethead'},[h('span',{class:'si
 function fld(label,value){return h('div',{class:'fld'},[h('dt',{text:label}),h('dd',{text:value||'—',title:value||''})])}
 function deckRow(name,state,ok,ix){return h('div',{class:'deckrow'},[av(name,true),h('div',{},[h('b',{text:name}),h('small',{class:ok?'ok':'',text:state})])])}
 var setTab='audio',appCfg=null,cfgBusy=false,quitAsk=false,cfgVer=0;
-var SET_TABS=[['audio','Audio'],['decks','Decks'],['obs','Stream'],['start','Démarrage'],['look','Apparence'],['about','À propos']];
+var SET_TABS=[['audio','Audio'],['keys','Raccourcis'],['decks','Decks'],['obs','Stream'],['start','Démarrage'],['look','Apparence'],['about','À propos']];
 function loadAppCfg(){if(cfgBusy)return;cfgBusy=true;api('GET','/v1/app/config').then(function(c){appCfg=c}).catch(function(){appCfg=false}).then(function(){cfgBusy=false;cfgVer++;setKey=''})}
 function saveCfg(q){return api('POST','/v1/app/config',q).then(function(c){appCfg=c;return c})}   /* sans reconstruire le panneau : ce que tu viens de taper reste en place */
 function lookGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
@@ -1900,17 +1900,122 @@ function selectRow(label,list,cur,onChange,id,opt){
   if(!seen&&cur){var o=h('option',{value:cur,text:cur+' (introuvable)'});o.selected=true;sel.insertBefore(o,sel.firstChild)}
   sel.addEventListener('change',function(){onChange(sel.value)});
   return h('div',{class:'fld'},[h('label',{for:id,text:label,class:'fldl'}),sel])}
+/* ---- raccourcis clavier globaux ---- */
+var hkData=null,hkBusy=false,hkVer=0,hkCap=null,hkTimer=0,hkSwallow=0,hkSt=null;
+var ICO_KEYS=['M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z','M6 10h.01','M10 10h.01','M14 10h.01','M18 10h.01','M7 14h10'];
+var HK_MICRO=[['mic','Couper mon micro','Les autres ne t’entendent plus (vocal et live), ton retour casque ne change pas.'],
+  ['talk','Parler tant que j’appuie','Coupe d’abord ton micro : il s’ouvre le temps que tu gardes la touche.'],
+  ['hush','Couper tant que j’appuie','Ton micro se coupe le temps que tu gardes la touche, pratique pour tousser.'],
+  ['cut','Tout couper','Coupe toutes les pistes. Un 2e appui remet comme avant.']];
+var HK_FX=[['voice','Changeur de voix'],['preset:0',VOICE_PRESETS[0][0]],['preset:1',VOICE_PRESETS[1][0]],['preset:2',VOICE_PRESETS[2][0]],['preset:3',VOICE_PRESETS[3][0]],
+  ['fx:nr_on','Voix nette (IA)'],['fx:gate_on','Anti-bruit'],['fx:eq_on','Voix claire'],['fx:comp_on','Voix régulière'],['fx:reverb_on','Réverb'],['fx:echo_on','Écho'],
+  ['fx:fx_voice_monitor_on','Retour voix'],['fx:fx_monitor_on','Retour écho et réverb']];
+var HK_TRACK=[['smute','Couper pour les autres'],['hmute','Couper dans mon casque'],['hup','Monter le volume casque'],['hdown','Baisser le volume casque'],['sup','Monter le volume vocal'],['sdown','Baisser le volume vocal'],['vocal','Envoyer dans le vocal ou non'],['live','Envoyer dans le live ou non'],['solo','Solo dans mon casque']];
+var HK_OUT=[['out:head_up','Monter le volume du casque'],['out:head_down','Baisser le volume du casque'],['out:stream_up','Monter le volume du vocal'],['out:stream_down','Baisser le volume du vocal'],['out:obs_up','Monter le volume du live'],['out:obs_down','Baisser le volume du live'],
+  ['out:limiter','Limiteur'],['out:bass','Booster de basses du casque'],['out:level','Égalisation du niveau du casque']];
+var HK_APP=[['show','Ouvrir Soriq','Affiche la fenêtre de Soriq.'],['audio','Redémarrer l’audio','Quand un périphérique ne répond plus.']];
+var hkOpen={micro:true};
+var HK_NAMES={8:'Retour arrière',9:'Tab',13:'Touche Entrée',19:'Pause',32:'Espace',33:'Page haut',34:'Page bas',35:'Fin',36:'Début',37:'Flèche gauche',38:'Flèche haut',39:'Flèche droite',40:'Flèche bas',45:'Inser',46:'Suppr',145:'Arrêt défil'};
+var HK_PAD={106:'*',107:'+',109:'-',110:'.',111:'/'};
+function hkKeyName(vk,typed){
+  if(HK_NAMES[vk])return HK_NAMES[vk];
+  if(vk>=112&&vk<=135)return 'F'+(vk-111);
+  if(vk>=96&&vk<=105)return 'Pavé '+(vk-96);
+  if(HK_PAD[vk])return 'Pavé '+HK_PAD[vk];
+  if((vk>=48&&vk<=57)||(vk>=65&&vk<=90))return String.fromCharCode(vk);
+  return typed&&typed.length===1?typed.toUpperCase():(typed||'Touche '+vk)}
+function hkMods(m){return (m&2?'Ctrl + ':'')+(m&1?'Alt + ':'')+(m&4?'Maj + ':'')+(m&8?'Win + ':'')}
+function hkLoad(){if(hkBusy)return;hkBusy=true;
+  var none=function(){return{}};
+  api('GET','/v1/hotkeys').then(function(k){return Promise.all([api('GET','/v1/pads').catch(none),api('GET','/v1/state').catch(none)]).then(function(r){
+    hkData={items:k.items,obs:!!r[0].obs_on,pads:(r[0].pads||[]).map(function(x){return x.name}),tracks:(r[1].sources||[]).map(function(x){return{name:x.name,mic:x.id===0}})}})})
+    .catch(function(){hkData=false}).then(function(){hkBusy=false;hkRedraw()})}
+function hkRedraw(){hkVer++;setKey='';if(hkSt&&page==='reglages')renderSettings(hkSt)}
+function hkStop(){if(!hkCap)return;hkCap=null;clearTimeout(hkTimer);api('POST','/v1/hotkeys/capture',{on:0}).catch(function(){});hkRedraw()}
+function hkStart(action){
+  hkCap={action:action,mods:0};clearTimeout(hkTimer);hkTimer=setTimeout(hkStop,14000);
+  api('POST','/v1/hotkeys/capture',{on:1}).catch(function(){});hkRedraw()}
+function hkSave(action,mods,vk,name){
+  api('POST','/v1/hotkeys',{action:action,mods:mods,vk:vk,key:name}).then(function(k){
+    if(hkData)hkData.items=k.items;
+    var mine=k.items.filter(function(x){return x.action===action})[0];
+    if(mine&&!mine.ok)toast('Un autre programme utilise déjà cette touche : choisis-en une autre');
+    hkRedraw()}).catch(function(e){toast('Refusé : '+e.message);hkRedraw()})}
+window.addEventListener('keydown',function(e){
+  if(!hkCap)return;
+  var mods=(e.ctrlKey?2:0)|(e.altKey?1:0)|(e.shiftKey?4:0)|(e.metaKey?8:0),vk=e.keyCode;
+  if(vk===9&&!(mods&11)){hkStop();return}
+  e.preventDefault();e.stopPropagation();
+  if(vk===27){hkSwallow=vk;hkStop();return}
+  if((vk>=16&&vk<=18)||vk===91||vk===92||vk===225){if(hkCap.mods!==mods){hkCap.mods=mods;hkRedraw()}return}
+  if(e.repeat||!vk||vk===229)return;
+  if(e.getModifierState&&e.getModifierState('AltGraph')&&e.key.length===1&&!/[a-z0-9]/i.test(e.key)){toast('AltGr sert à écrire des caractères : choisis une autre combinaison');return}
+  var action=hkCap.action,name=hkKeyName(vk,e.key);
+  hkSwallow=vk;hkCap=null;clearTimeout(hkTimer);
+  hkSave(action,mods,vk,name);
+  api('POST','/v1/hotkeys/capture',{on:0}).catch(function(){})},true);
+window.addEventListener('keyup',function(e){if(hkSwallow&&e.keyCode===hkSwallow){hkSwallow=0;e.preventDefault();e.stopPropagation()}else if(hkCap){var m=(e.ctrlKey?2:0)|(e.altKey?1:0)|(e.shiftKey?4:0)|(e.metaKey?8:0);if(m!==hkCap.mods){hkCap.mods=m;hkRedraw()}}},true);
+window.addEventListener('blur',function(){hkStop()});
+function hkRow(action,label,hint,ix){
+  var cur=hkData.items.filter(function(x){return x.action===action})[0],on=hkCap&&hkCap.action===action;
+  var text=on?(hkCap.mods?hkMods(hkCap.mods)+'…':'Appuie sur les touches…'):cur?hkMods(cur.mods)+hkKeyName(cur.vk,cur.key):'Choisir';
+  var b=h('button',{class:'btn hkkey'+(on?' listening':cur?' set':''),type:'button',id:'hk-'+ix,'aria-label':label+' : '+(on?'en attente d’une touche':cur?text:'aucun raccourci'),text:text});
+  b.addEventListener('click',function(){if(on)hkStop();else hkStart(action)});
+  var del=h('button',{class:'btn hkdel',type:'button',id:'hk-del-'+ix,'aria-label':'Retirer le raccourci : '+label,title:'Retirer',text:'✕'});
+  if(!cur||on){del.disabled=true;del.classList.add('ghost')}
+  del.addEventListener('click',function(){hkSave(action,0,0,'')});
+  var left=[h('b',{text:label})];if(hint)left.push(h('small',{text:hint}));
+  if(cur&&!cur.ok&&!on)left.push(h('small',{class:'hkbad',text:'Un autre programme utilise déjà cette touche : choisis-en une autre.'}));
+  return h('div',{class:'hkrow'},[h('div',{class:'hkname'},left),b,del])}
+function hkBound(action){return hkData.items.some(function(x){return x.action===action})}
+function hkFold(key,title,hint,build,sub){
+  var rows=[],count=0;
+  build(function(action,label,note){if(hkBound(action))count++;rows.push(hkRow(action,label,note||'',hkN++))},rows);
+  var head=[h('b',{text:title})];if(count)head.push(h('span',{class:'hkcount',text:String(count),title:'Raccourcis choisis'}));
+  var kids=[h('summary',{id:'hksum-'+hkS++},head)];if(hint)kids.push(h('p',{class:'hint',text:hint}));
+  var d=h('details',{class:sub?'hksub':'panel setp hkcat'},kids.concat(rows));
+  if(hkOpen[key])d.open=true;
+  d.addEventListener('toggle',function(){hkOpen[key]=d.open});
+  d.hkCount=count;return d}
+var hkN=0,hkS=0;
+function hkPanels(panel){
+  if(hkData===null){hkLoad();panel.appendChild(h('p',{class:'hint',text:'Chargement…'}));return}
+  if(!hkData){panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_KEYS,'Raccourcis clavier','pink'),h('p',{class:'hint',text:'Les raccourcis fonctionnent avec la version installée de Soriq.'})]));return}
+  hkN=0;hkS=0;
+  panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_KEYS,'Raccourcis clavier','pink'),h('p',{class:'hint',text:'Ils marchent même quand ton jeu est au premier plan. Une touche donnée à Soriq n’arrive plus au jeu : prends-en une libre, par exemple F9 à F11 ou le pavé numérique.'})]));
+  panel.appendChild(hkFold('micro','Micro','',function(row){HK_MICRO.forEach(function(a){row(a[0],a[1],a[2])})}));
+  panel.appendChild(hkFold('fx','Voix et effets','Chaque touche allume puis éteint. Pour un préréglage de voix, un 2e appui revient à ta voix normale.',function(row){HK_FX.forEach(function(a){row(a[0],a[1])})}));
+  var names=[],mic='';
+  hkData.tracks.forEach(function(t){if(names.indexOf(t.name)<0)names.push(t.name);if(t.mic)mic=t.name});
+  var here=names.slice();
+  hkData.items.forEach(function(x){if(x.action.indexOf('track:')===0){var n=x.action.slice(x.action.indexOf(':',6)+1);if(names.indexOf(n)<0)names.push(n)}});
+  var total=0,tracks=names.map(function(name,i){
+    var d=hkFold('t:'+name,name,here.indexOf(name)<0?'Cette piste n’est plus là.':'',function(row){
+      HK_TRACK.forEach(function(op){var action='track:'+op[0]+':'+name;
+        if(!hkBound(action)&&((op[0]==='live'&&!hkData.obs)||(op[0]==='smute'&&name===mic)||here.indexOf(name)<0))return;
+        row(action,op[1])})},true);
+    total+=d.hkCount;return d});
+  var all=hkFold('tracks','Pistes','Ouvre une piste. Les volumes avancent de 2 dB par appui, et continuent si tu gardes la touche.',function(row,rows){tracks.forEach(function(d){rows.push(d)})});
+  if(total)all.firstChild.appendChild(h('span',{class:'hkcount',text:String(total),title:'Raccourcis choisis'}));
+  panel.appendChild(all);
+  panel.appendChild(hkFold('out','Sorties','Les volumes avancent de 2 dB par appui, et continuent si tu gardes la touche.',function(row){HK_OUT.forEach(function(a){if(a[0].indexOf('out:obs_')===0&&!hkData.obs&&!hkBound(a[0]))return;row(a[0],a[1])})}));
+  var pads=hkData.pads.slice();hkData.items.forEach(function(x){if(x.action.indexOf('pad:')===0&&pads.indexOf(x.action.slice(4))<0)pads.push(x.action.slice(4))});
+  panel.appendChild(hkFold('pads','Soundboard',pads.length?'Un appui joue le son, un second l’arrête.':'Ajoute des sons dans la page Soundboard pour leur donner une touche.',function(row){
+    row('sounds','Arrêter les sons','Stoppe tous les sons du soundboard.');
+    pads.forEach(function(name){row('pad:'+name,name,hkData.pads.indexOf(name)<0?'Ce son n’est plus dans le soundboard.':'')})}));
+  panel.appendChild(hkFold('app','Application','',function(row){HK_APP.forEach(function(a){row(a[0],a[1],a[2])})}))}
 function renderSettings(st){
   var r=st.routing;if(!r)return;
+  hkSt=st;
   if(appCfg===null){if(st.app_mode)loadAppCfg();else appCfg=false}
-  var key=JSON.stringify([r,appCfg===null?null:appCfg===false?false:cfgVer,setTab,quitAsk]);if(key===setKey)return;setKey=key;
+  var key=JSON.stringify([r,appCfg===null?null:appCfg===false?false:cfgVer,setTab,quitAsk,hkVer]);if(key===setKey)return;setKey=key;
   var focusId=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#set-body')?document.activeElement.id:'';
   var obsSec=$('sec-obs');$('obs-home').appendChild(obsSec);   /* la fiche OBS vit hors du panneau pour survivre à sa reconstruction */
   var box=$('set-body');box.textContent='';
   var tabs=h('div',{class:'settabs',role:'tablist','aria-label':'Sections des réglages'});
   SET_TABS.forEach(function(t){var b=h('button',{class:'btn settab',type:'button',role:'tab','aria-selected':setTab===t[0]?'true':'false',id:'settab-'+t[0],text:t[1]});
-    b.addEventListener('click',function(){setTab=t[0];quitAsk=false;setKey='';renderSettings(st)});
-    b.addEventListener('keydown',function(e){var ix=SET_TABS.map(function(x){return x[0]}).indexOf(t[0]);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var n=SET_TABS[(ix+(e.key==='ArrowRight'?1:SET_TABS.length-1))%SET_TABS.length][0];setTab=n;setKey='';renderSettings(st);$('settab-'+n).focus();e.preventDefault()}});
+    b.addEventListener('click',function(){hkStop();hkData=null;setTab=t[0];quitAsk=false;setKey='';renderSettings(st)});
+    b.addEventListener('keydown',function(e){var ix=SET_TABS.map(function(x){return x[0]}).indexOf(t[0]);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var n=SET_TABS[(ix+(e.key==='ArrowRight'?1:SET_TABS.length-1))%SET_TABS.length][0];hkData=null;setTab=n;setKey='';renderSettings(st);$('settab-'+n).focus();e.preventDefault()}});
     tabs.appendChild(b)});
   box.appendChild(tabs);
   var panel=h('div',{class:'setpanel',role:'tabpanel','aria-labelledby':'settab-'+setTab});box.appendChild(panel);
@@ -1934,14 +2039,8 @@ function renderSettings(st){
     else{
       p.appendChild(h('dl',{class:'flds'},[fld('Micro',r.mic),fld('Sortie casque',r.head),fld('Sortie vocal',r.stream)].concat(r.obs?[fld('Sortie live',r.obs)]:[]).concat([fld('Lu par ton logiciel de stream',r.obs?r.obs_other_end:r.obs_device)])));
       p.appendChild(h('p',{class:'hint',text:'Moteur lancé en console : les choix se font avec --mic, --head et --stream. Avec l’installeur, ils se règlent ici.'}));p.appendChild(rs)}
-    panel.appendChild(p);
-    if(live){
-      var ex=h('button',{class:'btn',type:'button',id:'set-popup-test',text:'Voir un exemple'});ex.disabled=appCfg.popups===false;
-      ex.addEventListener('click',function(){api('POST','/v1/popup/test').catch(function(e){toast('Refusé : '+e.message)})});
-      panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'Popups','violet'),
-        switchRow('Popups de périphériques','Un message en bas à droite de l’écran quand un périphérique se branche ou se débranche, masqué de la capture d’écran.',appCfg.popups!==false,function(on,b){
-          ex.disabled=!on;saveCfg({popups:on?1:0}).catch(function(e){b.setAttribute('aria-checked',on?'false':'true');ex.disabled=on;toast('Refusé : '+e.message)})},'set-popups'),
-        h('div',{class:'btnrow'},[ex])]))}}
+    panel.appendChild(p);}
+  else if(setTab==='keys'){hkPanels(panel)}
   else if(setTab==='obs'){
     if(r)panel.appendChild(obsSec);else panel.appendChild(h('p',{class:'hint',text:'Le moteur n’a pas encore indiqué sa sortie vers ton logiciel de stream.'}));
   }
@@ -2013,6 +2112,7 @@ var PAGE_NAME={};PAGES.forEach(function(p){PAGE_NAME[p[0]]=p[1]});
 (function(){var rail=$('rail');PAGES.forEach(function(p){var b=h('button',{type:'button',class:'rb','data-page':p[0]});b.appendChild(icon(p[2]));b.appendChild(h('span',{text:p[1]}));b.addEventListener('click',function(){showPage(p[0],true)});rail.appendChild(b)})})();
 function showPage(p,push){
   if(!PAGE_NAME[p])p='mixeur';page=p;
+  if(p==='reglages'){hkData=null;setKey=''}else hkStop();
   $('view-simple').hidden=!(p==='mixeur'&&view==='simple');$('view-adv').hidden=!(p==='mixeur'&&view==='adv');
   PAGES.forEach(function(q){if(q[0]!=='mixeur')$('page-'+q[0]).hidden=p!==q[0]});
   Array.prototype.forEach.call(document.querySelectorAll('.rb'),function(b){if(b.getAttribute('data-page')===p)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -2089,7 +2189,7 @@ function trapKeys(panel,onEsc){
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
 /* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
-var NOTES=[{"v": "0.67", "items": [{"type": "new", "title": "Popups de périphériques", "text": "Un message aux couleurs de Soriq en bas à droite de l’écran quand un périphérique se débranche, revient ou apparaît. Masqué de la capture d’écran, et désactivable dans les Réglages."}, {"type": "new", "title": "Reconnexion automatique", "text": "Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché."}, {"type": "new", "title": "Alerte de périphérique débranché", "text": "Un bandeau t’indique quel périphérique manque, sur toutes les pages."}]}, {"v": "0.66", "items": [{"type": "new", "title": "Fenêtre des nouveautés", "text": "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."}, {"type": "new", "title": "Alerte de nouvelle version", "text": "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq parle anglais", "text": "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var NOTES=[{"v": "0.69", "items": [{"type": "new", "title": "Raccourcis clavier globaux", "text": "Une touche suffit, même quand ton jeu est au premier plan : parler ou couper tant qu’elle est enfoncée, voix et effets, chaque piste, volume des sorties, soundboard. À choisir dans Réglages, onglet Raccourcis."}, {"type": "new", "title": "Popups de périphériques", "text": "Un message aux couleurs de Soriq en bas à droite de l’écran quand un périphérique se débranche, revient ou apparaît. Masqué de la capture d’écran."}, {"type": "new", "title": "Reconnexion automatique", "text": "Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché."}, {"type": "new", "title": "Alerte de périphérique débranché", "text": "Un bandeau t’indique quel périphérique manque, sur toutes les pages."}]}, {"v": "0.66", "items": [{"type": "new", "title": "Fenêtre des nouveautés", "text": "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."}, {"type": "new", "title": "Alerte de nouvelle version", "text": "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq parle anglais", "text": "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
 var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
 var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
 var news=null,upd=null;
@@ -2387,7 +2487,7 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCsp = "default-src 'none'; script-src 'sha256-PYZTRxG43O6R2vJbiaPdYUuuC8zsOWFt+mfeRjOk6K8='; style-src 'sha256-mOja16GLbTRzF1iUqaXzNpCZdFtHl4o4dKSszUEcE3s='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCsp = "default-src 'none'; script-src 'sha256-KYFN91Ip7m5B7+W6V+NR2Zw5Wad/Qv1opQoMBqFSm78='; style-src 'sha256-57uYuS3NuVzuw6+vpeUOOA0w7/acKJwyeDDDGVTshiA='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 static const char* const kHtmlEn = R"SORIQUI(<!doctype html>
 <html lang="en">
 <head>
@@ -2937,7 +3037,7 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to r
 .bye{position:fixed;inset:0;z-index:100;background:rgba(13,10,24,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}.bye h2{margin:0;font-size:28px}.bye p{max-width:440px;color:var(--muted);margin:0}
 
 .btn.primary{background:var(--accent);color:var(--on-accent,#12060D);border:0;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;box-shadow:0 0 14px rgba(255,46,154,.5)}.btn.primary:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
-#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .setp+.setp{margin-top:14px}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
+#set-body{display:block}.setpanel{max-width:760px}.setpanel .setp{margin:0}.setpanel .setp+.setp{margin-top:14px}.hkrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}.hkname{flex:1;min-width:0}.hkname b{display:block;font-size:16px;overflow-wrap:anywhere}.hkname small{display:block;color:var(--muted);font-size:13px;line-height:18px;margin-top:2px}.hkname small.hkbad{color:var(--warn,#ffb454)}.btn.hkkey{min-width:220px;min-height:44px;width:auto}.btn.hkkey.set{color:var(--cyan);border-color:var(--cyan);font-weight:700}.btn.hkkey.listening{color:var(--accent);border-color:var(--accent);box-shadow:0 0 12px rgba(255,46,154,.45)}.btn.hkdel{width:44px;min-width:44px;min-height:44px;padding:0}.btn.hkdel.ghost{visibility:hidden}.hkcat>summary,.hksub>summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none}.hkcat>summary::-webkit-details-marker,.hksub>summary::-webkit-details-marker{display:none}.hkcat>summary::before,.hksub>summary::before{content:"▸";color:var(--accent);width:14px}.hkcat[open]>summary::before,.hksub[open]>summary::before{content:"▾"}.hkcat>summary b{font-size:18px}.hksub>summary b{font-size:16px;overflow-wrap:anywhere;min-width:0}.hksub{border-top:1px solid var(--border);padding:4px 0}.hksub .hkrow,.hksub>.hint{margin-left:24px}.hkcount{margin-left:auto;min-width:26px;padding:2px 8px;border-radius:13px;border:1px solid var(--cyan);color:var(--cyan);font-size:13px;font-weight:700;text-align:center}@media(max-width:640px){.hkrow{flex-wrap:wrap}.hkname{flex-basis:100%}.btn.hkkey{flex:1;min-width:0}}.setpanel .btn.primary,.setpanel .btnrow .btn{width:auto}
 .swrow .btnrow{flex-wrap:nowrap}
 
 /* v0.27 : effets du micro rangés (onglets, tuiles, pastilles, curseurs groupés) et interrupteurs « M’entendre avec… » */
@@ -4267,7 +4367,7 @@ function sethead(ic,t,cls){return h('div',{class:'sethead'},[h('span',{class:'si
 function fld(label,value){return h('div',{class:'fld'},[h('dt',{text:label}),h('dd',{text:value||'—',title:value||''})])}
 function deckRow(name,state,ok,ix){return h('div',{class:'deckrow'},[av(name,true),h('div',{},[h('b',{text:name}),h('small',{class:ok?'ok':'',text:state})])])}
 var setTab='audio',appCfg=null,cfgBusy=false,quitAsk=false,cfgVer=0;
-var SET_TABS=[['audio','Audio'],['decks','Decks'],['obs','Stream'],['start','Startup'],['look','Appearance'],['about','About']];
+var SET_TABS=[['audio','Audio'],['keys','Shortcuts'],['decks','Decks'],['obs','Stream'],['start','Startup'],['look','Appearance'],['about','About']];
 function loadAppCfg(){if(cfgBusy)return;cfgBusy=true;api('GET','/v1/app/config').then(function(c){appCfg=c}).catch(function(){appCfg=false}).then(function(){cfgBusy=false;cfgVer++;setKey=''})}
 function saveCfg(q){return api('POST','/v1/app/config',q).then(function(c){appCfg=c;return c})}   /* sans reconstruire le panneau : ce que tu viens de taper reste en place */
 function lookGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
@@ -4287,17 +4387,122 @@ function selectRow(label,list,cur,onChange,id,opt){
   if(!seen&&cur){var o=h('option',{value:cur,text:cur+' (not found)'});o.selected=true;sel.insertBefore(o,sel.firstChild)}
   sel.addEventListener('change',function(){onChange(sel.value)});
   return h('div',{class:'fld'},[h('label',{for:id,text:label,class:'fldl'}),sel])}
+/* ---- raccourcis clavier globaux ---- */
+var hkData=null,hkBusy=false,hkVer=0,hkCap=null,hkTimer=0,hkSwallow=0,hkSt=null;
+var ICO_KEYS=['M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z','M6 10h.01','M10 10h.01','M14 10h.01','M18 10h.01','M7 14h10'];
+var HK_MICRO=[['mic','Mute my mic','Others stop hearing you (voice chat and live), your headset monitoring stays as it is.'],
+  ['talk','Push to talk','Mute your mic first: it opens for as long as you hold the key.'],
+  ['hush','Hold to mute','Your mic is muted for as long as you hold the key, handy for coughing.'],
+  ['cut','Mute all','Mutes every track. A second press puts things back.']];
+var HK_FX=[['voice','Voice changer'],['preset:0',VOICE_PRESETS[0][0]],['preset:1',VOICE_PRESETS[1][0]],['preset:2',VOICE_PRESETS[2][0]],['preset:3',VOICE_PRESETS[3][0]],
+  ['fx:nr_on','Clear voice (AI)'],['fx:gate_on','Noise gate'],['fx:eq_on','Brighter voice'],['fx:comp_on','Even voice'],['fx:reverb_on','Reverb'],['fx:echo_on','Echo'],
+  ['fx:fx_voice_monitor_on','Hear my voice'],['fx:fx_monitor_on','Hear echo and reverb']];
+var HK_TRACK=[['smute','Mute for others'],['hmute','Mute in my headphones'],['hup','Headphone volume up'],['hdown','Headphone volume down'],['sup','Voice chat volume up'],['sdown','Voice chat volume down'],['vocal','Toggle in voice chat'],['live','Toggle on stream'],['solo','Solo in my headphones']];
+var HK_OUT=[['out:head_up','Headphone output up'],['out:head_down','Headphone output down'],['out:stream_up','Voice chat output up'],['out:stream_down','Voice chat output down'],['out:obs_up','Stream output up'],['out:obs_down','Stream output down'],
+  ['out:limiter','Limiter'],['out:bass','Headphone bass boost'],['out:level','Headphone loudness leveling']];
+var HK_APP=[['show','Open Soriq','Shows the Soriq window.'],['audio','Restart audio','When a device stops responding.']];
+var hkOpen={micro:true};
+var HK_NAMES={8:'Backspace',9:'Tab',13:'Enter key',19:'Pause',32:'Space',33:'Page Up',34:'Page Down',35:'End',36:'Home',37:'Left Arrow',38:'Up Arrow',39:'Right Arrow',40:'Down Arrow',45:'Insert',46:'Delete',145:'Scroll Lock'};
+var HK_PAD={106:'*',107:'+',109:'-',110:'.',111:'/'};
+function hkKeyName(vk,typed){
+  if(HK_NAMES[vk])return HK_NAMES[vk];
+  if(vk>=112&&vk<=135)return 'F'+(vk-111);
+  if(vk>=96&&vk<=105)return 'Numpad '+(vk-96);
+  if(HK_PAD[vk])return 'Numpad '+HK_PAD[vk];
+  if((vk>=48&&vk<=57)||(vk>=65&&vk<=90))return String.fromCharCode(vk);
+  return typed&&typed.length===1?typed.toUpperCase():(typed||'Key '+vk)}
+function hkMods(m){return (m&2?'Ctrl + ':'')+(m&1?'Alt + ':'')+(m&4?'Shift + ':'')+(m&8?'Win + ':'')}
+function hkLoad(){if(hkBusy)return;hkBusy=true;
+  var none=function(){return{}};
+  api('GET','/v1/hotkeys').then(function(k){return Promise.all([api('GET','/v1/pads').catch(none),api('GET','/v1/state').catch(none)]).then(function(r){
+    hkData={items:k.items,obs:!!r[0].obs_on,pads:(r[0].pads||[]).map(function(x){return x.name}),tracks:(r[1].sources||[]).map(function(x){return{name:x.name,mic:x.id===0}})}})})
+    .catch(function(){hkData=false}).then(function(){hkBusy=false;hkRedraw()})}
+function hkRedraw(){hkVer++;setKey='';if(hkSt&&page==='reglages')renderSettings(hkSt)}
+function hkStop(){if(!hkCap)return;hkCap=null;clearTimeout(hkTimer);api('POST','/v1/hotkeys/capture',{on:0}).catch(function(){});hkRedraw()}
+function hkStart(action){
+  hkCap={action:action,mods:0};clearTimeout(hkTimer);hkTimer=setTimeout(hkStop,14000);
+  api('POST','/v1/hotkeys/capture',{on:1}).catch(function(){});hkRedraw()}
+function hkSave(action,mods,vk,name){
+  api('POST','/v1/hotkeys',{action:action,mods:mods,vk:vk,key:name}).then(function(k){
+    if(hkData)hkData.items=k.items;
+    var mine=k.items.filter(function(x){return x.action===action})[0];
+    if(mine&&!mine.ok)toast('Another program already uses this key: pick another one');
+    hkRedraw()}).catch(function(e){toast('Rejected: '+e.message);hkRedraw()})}
+window.addEventListener('keydown',function(e){
+  if(!hkCap)return;
+  var mods=(e.ctrlKey?2:0)|(e.altKey?1:0)|(e.shiftKey?4:0)|(e.metaKey?8:0),vk=e.keyCode;
+  if(vk===9&&!(mods&11)){hkStop();return}
+  e.preventDefault();e.stopPropagation();
+  if(vk===27){hkSwallow=vk;hkStop();return}
+  if((vk>=16&&vk<=18)||vk===91||vk===92||vk===225){if(hkCap.mods!==mods){hkCap.mods=mods;hkRedraw()}return}
+  if(e.repeat||!vk||vk===229)return;
+  if(e.getModifierState&&e.getModifierState('AltGraph')&&e.key.length===1&&!/[a-z0-9]/i.test(e.key)){toast('AltGr types characters: pick another combination');return}
+  var action=hkCap.action,name=hkKeyName(vk,e.key);
+  hkSwallow=vk;hkCap=null;clearTimeout(hkTimer);
+  hkSave(action,mods,vk,name);
+  api('POST','/v1/hotkeys/capture',{on:0}).catch(function(){})},true);
+window.addEventListener('keyup',function(e){if(hkSwallow&&e.keyCode===hkSwallow){hkSwallow=0;e.preventDefault();e.stopPropagation()}else if(hkCap){var m=(e.ctrlKey?2:0)|(e.altKey?1:0)|(e.shiftKey?4:0)|(e.metaKey?8:0);if(m!==hkCap.mods){hkCap.mods=m;hkRedraw()}}},true);
+window.addEventListener('blur',function(){hkStop()});
+function hkRow(action,label,hint,ix){
+  var cur=hkData.items.filter(function(x){return x.action===action})[0],on=hkCap&&hkCap.action===action;
+  var text=on?(hkCap.mods?hkMods(hkCap.mods)+'…':'Press the keys…'):cur?hkMods(cur.mods)+hkKeyName(cur.vk,cur.key):'Set';
+  var b=h('button',{class:'btn hkkey'+(on?' listening':cur?' set':''),type:'button',id:'hk-'+ix,'aria-label':label+': '+(on?'waiting for a key':cur?text:'no shortcut'),text:text});
+  b.addEventListener('click',function(){if(on)hkStop();else hkStart(action)});
+  var del=h('button',{class:'btn hkdel',type:'button',id:'hk-del-'+ix,'aria-label':'Remove shortcut: '+label,title:'Remove',text:'✕'});
+  if(!cur||on){del.disabled=true;del.classList.add('ghost')}
+  del.addEventListener('click',function(){hkSave(action,0,0,'')});
+  var left=[h('b',{text:label})];if(hint)left.push(h('small',{text:hint}));
+  if(cur&&!cur.ok&&!on)left.push(h('small',{class:'hkbad',text:'Another program already uses this key: pick another one.'}));
+  return h('div',{class:'hkrow'},[h('div',{class:'hkname'},left),b,del])}
+function hkBound(action){return hkData.items.some(function(x){return x.action===action})}
+function hkFold(key,title,hint,build,sub){
+  var rows=[],count=0;
+  build(function(action,label,note){if(hkBound(action))count++;rows.push(hkRow(action,label,note||'',hkN++))},rows);
+  var head=[h('b',{text:title})];if(count)head.push(h('span',{class:'hkcount',text:String(count),title:'Shortcuts set'}));
+  var kids=[h('summary',{id:'hksum-'+hkS++},head)];if(hint)kids.push(h('p',{class:'hint',text:hint}));
+  var d=h('details',{class:sub?'hksub':'panel setp hkcat'},kids.concat(rows));
+  if(hkOpen[key])d.open=true;
+  d.addEventListener('toggle',function(){hkOpen[key]=d.open});
+  d.hkCount=count;return d}
+var hkN=0,hkS=0;
+function hkPanels(panel){
+  if(hkData===null){hkLoad();panel.appendChild(h('p',{class:'hint',text:'Loading…'}));return}
+  if(!hkData){panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_KEYS,'Keyboard shortcuts','pink'),h('p',{class:'hint',text:'Shortcuts work with the installed version of Soriq.'})]));return}
+  hkN=0;hkS=0;
+  panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_KEYS,'Keyboard shortcuts','pink'),h('p',{class:'hint',text:'They work even when your game is in front. A key given to Soriq no longer reaches the game: pick a free one, for example F9 to F11 or the numpad.'})]));
+  panel.appendChild(hkFold('micro','Mic','',function(row){HK_MICRO.forEach(function(a){row(a[0],a[1],a[2])})}));
+  panel.appendChild(hkFold('fx','Voice and effects','Each key turns it on, then off. For a voice preset, a second press brings back your normal voice.',function(row){HK_FX.forEach(function(a){row(a[0],a[1])})}));
+  var names=[],mic='';
+  hkData.tracks.forEach(function(t){if(names.indexOf(t.name)<0)names.push(t.name);if(t.mic)mic=t.name});
+  var here=names.slice();
+  hkData.items.forEach(function(x){if(x.action.indexOf('track:')===0){var n=x.action.slice(x.action.indexOf(':',6)+1);if(names.indexOf(n)<0)names.push(n)}});
+  var total=0,tracks=names.map(function(name,i){
+    var d=hkFold('t:'+name,name,here.indexOf(name)<0?'This track is gone.':'',function(row){
+      HK_TRACK.forEach(function(op){var action='track:'+op[0]+':'+name;
+        if(!hkBound(action)&&((op[0]==='live'&&!hkData.obs)||(op[0]==='smute'&&name===mic)||here.indexOf(name)<0))return;
+        row(action,op[1])})},true);
+    total+=d.hkCount;return d});
+  var all=hkFold('tracks','Tracks','Open a track. Volumes move 2 dB per press, and keep going while you hold the key.',function(row,rows){tracks.forEach(function(d){rows.push(d)})});
+  if(total)all.firstChild.appendChild(h('span',{class:'hkcount',text:String(total),title:'Shortcuts set'}));
+  panel.appendChild(all);
+  panel.appendChild(hkFold('out','Outputs','Volumes move 2 dB per press, and keep going while you hold the key.',function(row){HK_OUT.forEach(function(a){if(a[0].indexOf('out:obs_')===0&&!hkData.obs&&!hkBound(a[0]))return;row(a[0],a[1])})}));
+  var pads=hkData.pads.slice();hkData.items.forEach(function(x){if(x.action.indexOf('pad:')===0&&pads.indexOf(x.action.slice(4))<0)pads.push(x.action.slice(4))});
+  panel.appendChild(hkFold('pads','Soundboard',pads.length?'One press plays the sound, a second one stops it.':'Add sounds on the Soundboard page to give them a key.',function(row){
+    row('sounds','Stop sounds','Stops every soundboard sound.');
+    pads.forEach(function(name){row('pad:'+name,name,hkData.pads.indexOf(name)<0?'This sound is no longer in the soundboard.':'')})}));
+  panel.appendChild(hkFold('app','App','',function(row){HK_APP.forEach(function(a){row(a[0],a[1],a[2])})}))}
 function renderSettings(st){
   var r=st.routing;if(!r)return;
+  hkSt=st;
   if(appCfg===null){if(st.app_mode)loadAppCfg();else appCfg=false}
-  var key=JSON.stringify([r,appCfg===null?null:appCfg===false?false:cfgVer,setTab,quitAsk]);if(key===setKey)return;setKey=key;
+  var key=JSON.stringify([r,appCfg===null?null:appCfg===false?false:cfgVer,setTab,quitAsk,hkVer]);if(key===setKey)return;setKey=key;
   var focusId=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#set-body')?document.activeElement.id:'';
   var obsSec=$('sec-obs');$('obs-home').appendChild(obsSec);   /* la fiche OBS vit hors du panneau pour survivre à sa reconstruction */
   var box=$('set-body');box.textContent='';
   var tabs=h('div',{class:'settabs',role:'tablist','aria-label':'Settings sections'});
   SET_TABS.forEach(function(t){var b=h('button',{class:'btn settab',type:'button',role:'tab','aria-selected':setTab===t[0]?'true':'false',id:'settab-'+t[0],text:t[1]});
-    b.addEventListener('click',function(){setTab=t[0];quitAsk=false;setKey='';renderSettings(st)});
-    b.addEventListener('keydown',function(e){var ix=SET_TABS.map(function(x){return x[0]}).indexOf(t[0]);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var n=SET_TABS[(ix+(e.key==='ArrowRight'?1:SET_TABS.length-1))%SET_TABS.length][0];setTab=n;setKey='';renderSettings(st);$('settab-'+n).focus();e.preventDefault()}});
+    b.addEventListener('click',function(){hkStop();hkData=null;setTab=t[0];quitAsk=false;setKey='';renderSettings(st)});
+    b.addEventListener('keydown',function(e){var ix=SET_TABS.map(function(x){return x[0]}).indexOf(t[0]);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var n=SET_TABS[(ix+(e.key==='ArrowRight'?1:SET_TABS.length-1))%SET_TABS.length][0];hkData=null;setTab=n;setKey='';renderSettings(st);$('settab-'+n).focus();e.preventDefault()}});
     tabs.appendChild(b)});
   box.appendChild(tabs);
   var panel=h('div',{class:'setpanel',role:'tabpanel','aria-labelledby':'settab-'+setTab});box.appendChild(panel);
@@ -4321,14 +4526,8 @@ function renderSettings(st){
     else{
       p.appendChild(h('dl',{class:'flds'},[fld('Mic',r.mic),fld('Headphone output',r.head),fld('Voice chat output',r.stream)].concat(r.obs?[fld('Stream output',r.obs)]:[]).concat([fld('Read by your streaming software',r.obs?r.obs_other_end:r.obs_device)])));
       p.appendChild(h('p',{class:'hint',text:'Engine started from a console: choices are made with --mic, --head and --stream. With the installer, you set them here.'}));p.appendChild(rs)}
-    panel.appendChild(p);
-    if(live){
-      var ex=h('button',{class:'btn',type:'button',id:'set-popup-test',text:'Show an example'});ex.disabled=appCfg.popups===false;
-      ex.addEventListener('click',function(){api('POST','/v1/popup/test').catch(function(e){toast('Rejected: '+e.message)})});
-      panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'Popups','violet'),
-        switchRow('Device popups','A message at the bottom right of the screen when a device is plugged in or unplugged, hidden from screen capture.',appCfg.popups!==false,function(on,b){
-          ex.disabled=!on;saveCfg({popups:on?1:0}).catch(function(e){b.setAttribute('aria-checked',on?'false':'true');ex.disabled=on;toast('Rejected: '+e.message)})},'set-popups'),
-        h('div',{class:'btnrow'},[ex])]))}}
+    panel.appendChild(p);}
+  else if(setTab==='keys'){hkPanels(panel)}
   else if(setTab==='obs'){
     if(r)panel.appendChild(obsSec);else panel.appendChild(h('p',{class:'hint',text:'The engine has not reported its output to your streaming software yet.'}));
   }
@@ -4400,6 +4599,7 @@ var PAGE_NAME={};PAGES.forEach(function(p){PAGE_NAME[p[0]]=p[1]});
 (function(){var rail=$('rail');PAGES.forEach(function(p){var b=h('button',{type:'button',class:'rb','data-page':p[0]});b.appendChild(icon(p[2]));b.appendChild(h('span',{text:p[1]}));b.addEventListener('click',function(){showPage(p[0],true)});rail.appendChild(b)})})();
 function showPage(p,push){
   if(!PAGE_NAME[p])p='mixeur';page=p;
+  if(p==='reglages'){hkData=null;setKey=''}else hkStop();
   $('view-simple').hidden=!(p==='mixeur'&&view==='simple');$('view-adv').hidden=!(p==='mixeur'&&view==='adv');
   PAGES.forEach(function(q){if(q[0]!=='mixeur')$('page-'+q[0]).hidden=p!==q[0]});
   Array.prototype.forEach.call(document.querySelectorAll('.rb'),function(b){if(b.getAttribute('data-page')===p)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -4476,7 +4676,7 @@ function trapKeys(panel,onEsc){
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
 /* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
-var NOTES=[{"v": "0.67", "items": [{"type": "new", "title": "Device popups", "text": "A Soriq-coloured message at the bottom right of the screen when a device is unplugged, comes back or appears. Hidden from screen capture, and you can turn it off in Settings."}, {"type": "new", "title": "Automatic reconnection", "text": "Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet."}, {"type": "new", "title": "Unplugged device alert", "text": "A banner tells you which device is missing, on every page."}]}, {"v": "0.66", "items": [{"type": "new", "title": "What’s new window", "text": "After each update, Soriq shows you what changed. You can open it again in Settings, About."}, {"type": "new", "title": "New version alert", "text": "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq speaks English", "text": "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var NOTES=[{"v": "0.69", "items": [{"type": "new", "title": "Global keyboard shortcuts", "text": "One key is enough, even while your game is in front: push to talk or hold to mute, voice and effects, every track, output volumes, soundboard. Set them in Settings, Shortcuts tab."}, {"type": "new", "title": "Device popups", "text": "A Soriq-coloured message at the bottom right of the screen when a device is unplugged, comes back or appears. Hidden from screen capture."}, {"type": "new", "title": "Automatic reconnection", "text": "Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet."}, {"type": "new", "title": "Unplugged device alert", "text": "A banner tells you which device is missing, on every page."}]}, {"v": "0.66", "items": [{"type": "new", "title": "What’s new window", "text": "After each update, Soriq shows you what changed. You can open it again in Settings, About."}, {"type": "new", "title": "New version alert", "text": "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq speaks English", "text": "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
 var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
 var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
 var news=null,upd=null;
@@ -4774,5 +4974,5 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCspEn = "default-src 'none'; script-src 'sha256-L5Y0zIZ21FUx1mINzDmlmuxI/lW5VHO4VZVwkRtQ2gk='; style-src 'sha256-mOja16GLbTRzF1iUqaXzNpCZdFtHl4o4dKSszUEcE3s='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCspEn = "default-src 'none'; script-src 'sha256-z1cXafT2Qbegltf6n+uwcsmi1qz9ruV8BD09rRxmokg='; style-src 'sha256-57uYuS3NuVzuw6+vpeUOOA0w7/acKJwyeDDDGVTshiA='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 }  // namespace soriq::ui

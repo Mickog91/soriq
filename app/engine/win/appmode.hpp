@@ -285,8 +285,8 @@ static std::string configJson() {
     const std::string of = iniFirst(cfg, "ouvrir_fenetre"); const int port = std::atoi(iniFirst(cfg, "port").c_str());
     return "{\"micro\":\"" + http::jsonEscape(iniFirst(cfg, "micro")) + "\",\"casque\":\"" + http::jsonEscape(iniFirst(cfg, "casque")) + "\",\"stream\":\"" + http::jsonEscape(iniFirst(cfg, "stream")) + "\",\"stream2\":\"" + http::jsonEscape(iniFirst(cfg, "stream2")) +
            "\",\"port\":" + std::to_string(port > 0 ? port : 17900) + ",\"auto_open\":" + (of == "0" ? "false" : "true") + ",\"autostart\":" + (autostartOn() ? "true" : "false") + ",\"assistant_fait\":" + (iniFirst(cfg, "assistant") == "1" ? "true" : "false") +
-           ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"notes_vues\":\"" + http::jsonEscape(iniFirst(cfg, "notes_vues")) + "\",\"maj_vue\":\"" + http::jsonEscape(iniFirst(cfg, "maj_vue")) + "\",\"verif_maj\":" + (iniFirst(cfg, "verif_maj") == "0" ? "false" : "true") + ",\"popups\":" + (iniFirst(cfg, "popups") == "0" ? "false" : "true") +
-           ",\"version\":\"0.67\"}";
+           ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"notes_vues\":\"" + http::jsonEscape(iniFirst(cfg, "notes_vues")) + "\",\"maj_vue\":\"" + http::jsonEscape(iniFirst(cfg, "maj_vue")) + "\",\"verif_maj\":" + (iniFirst(cfg, "verif_maj") == "0" ? "false" : "true") +
+           ",\"version\":\"0.69\"}";
 }
 static std::string configSet(const std::map<std::string, std::string>& q) {
     std::vector<std::string> caps, rens; listNames(caps, rens);
@@ -332,10 +332,6 @@ static std::string configSet(const std::map<std::string, std::string>& q) {
     { auto it = q.find("verif_maj"); if (it != q.end()) {
         if (it->second != "0" && it->second != "1") return TR("Vérification des mises à jour : 0 ou 1.", "Update check: 0 or 1.");
         text = soriq::ini::setKey(text, "verif_maj", it->second); } }
-    int popups = -1;
-    { auto it = q.find("popups"); if (it != q.end()) {
-        if (it->second != "0" && it->second != "1") return TR("Popups : 0 ou 1.", "Popups: 0 or 1.");
-        popups = it->second == "1" ? 1 : 0; text = soriq::ini::setKey(text, "popups", it->second); } }
     bool setAuto = false, autoVal = false;
     { auto it = q.find("autostart"); if (it != q.end()) {
         if (it->second != "0" && it->second != "1") return TR("Démarrage avec Windows : 0 ou 1.", "Start with Windows: 0 or 1.");
@@ -347,7 +343,6 @@ static std::string configSet(const std::map<std::string, std::string>& q) {
         if (!f) return TR("Écriture de soriq.ini incomplète.", "soriq.ini was not fully written.");
     }
     if (setAuto) setAutostart(autoVal);
-    if (popups >= 0) popupwin::setEnabled(popups == 1);
     return std::string();
 }
 
@@ -404,12 +399,12 @@ static int appMainInner() {
     ea.pads = iniFirst(cfg, "sons");
     if (ea.pads.empty()) ea.pads = exeDir() + "sons";            // par défaut : le dossier « sons » à côté de Soriq.exe (on y ajoute des sons depuis la page Soundboard)
     { const int p = std::atoi(iniFirst(cfg, "port").c_str()); if (p > 0 && p < 65536) ea.apiPort = p; }
-    gUiPort = ea.apiPort; gIniPath = iniPath;
+    gUiPort = ea.apiPort; gIniPath = iniPath; gHotkeyPath = dir + "soriq-raccourcis.txt";
     gSaveLanguage = [](bool english) {
         const std::string text = soriq::ini::setKey(readFileText(gIniPath), "langue", english ? "en" : "fr");
         std::ofstream f(gIniPath, std::ios::binary | std::ios::trunc); if (f) f << text; };
+    gShowWindow = [] { openUi(gUiPort, true); };
     gAppConfigGet = [] { return configJson(); }; gAppConfigSet = [](const std::map<std::string, std::string>& q) { return configSet(q); };
-    popupwin::gEnabled = iniFirst(cfg, "popups") != "0";
     popupwin::gOpen = [](bool settings) { if (settings) { gNavTick = GetTickCount(); ++gNavId; } openUi(gUiPort, true); };
     const bool silent = silentLaunch();
     const bool openWindow = iniFirst(cfg, "ouvrir_fenetre") != "0" && !silent;

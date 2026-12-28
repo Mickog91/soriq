@@ -29,6 +29,7 @@
 #include "../core/obs_feed.hpp"
 #include "../core/device_link.hpp"
 #include "../core/popup_model.hpp"
+#include "../core/hotkey_actions.hpp"
 using namespace soriq;
 
 static int failures = 0;
@@ -1459,6 +1460,113 @@ static void testIni() {
     }
 }
 
+static void testHotkeys() {
+    using namespace soriq;
+    namespace hk = soriq::hotkeys;
+    // Validation : une lettre seule est refusée, une touche F ou du pavé passe, les touches de modification jamais.
+    CHECK(!hk::comboError(0, 'M').empty() && !hk::comboError(hk::kShift, 'M').empty() && hk::comboError(hk::kCtrl, 'M').empty() && hk::comboError(hk::kAlt, '1').empty());
+    CHECK(hk::comboError(0, 120).empty() && hk::comboError(0, 96).empty() && !hk::comboError(hk::kCtrl, 17).empty() && !hk::comboError(hk::kCtrl, 27).empty() && !hk::comboError(0, 0).empty() && !hk::comboError(99, 'M').empty());
+    CHECK(hk::validAction("mic") && hk::validAction("pad:Klaxon") && !hk::validAction("pad:") && !hk::validAction("autre") && !hk::validAction(std::string("pad:a\nb")));
+    CHECK(hk::cleanKeyName("a\tb\nc") == "abc" && hk::cleanKeyName(std::string(23, 'a') + "\xC3\xA9") == std::string(23, 'a'));
+    // Fichier : aller-retour, lignes abîmées, doublons et combinaisons interdites ignorés.
+    const auto v = hk::parse("3\t77\tM\tmic\r\n0\t120\tF9\tpad:Air horn\nn'importe quoi\n0\t65\tA\tcut\n3\t77\tM\tcut\n2\t80\tP\tmic\n");
+    CHECK(v.size() == 2 && v[0].action == "mic" && v[0].mods == 3 && v[0].vk == 77 && v[1].action == "pad:Air horn" && v[1].key == "F9");
+    CHECK(hk::parse(hk::serialize(v)).size() == 2);
+    // La liste vivante : enregistrement auprès du système (ici simulé), refus d'un doublon, retrait, son renommé ou supprimé.
+    hk::Store st; std::string saved; int regs = 0;
+    st.registrar = [&](std::vector<hk::Binding>& l) { ++regs; for (auto& b : l) b.ok = b.vk != 121; };
+    st.save = [&](const std::string& t) { saved = t; return true; };
+    CHECK(st.set("mic", hk::kCtrl, 'M', "M").empty() && regs == 1 && saved == "2\t77\tM\tmic\n");
+    CHECK(!st.set("cut", hk::kCtrl, 'M', "M").empty() && !st.set("cut", 0, 'A', "A").empty() && !st.set("rien", 0, 120, "F9").empty() && st.list().size() == 1);
+    CHECK(st.set("cut", 0, 121, "F10").empty() && st.list()[1].ok == false && st.json().find("\"ok\":false") != std::string::npos);
+    CHECK(st.set("mic", hk::kCtrl, 'N', "N").empty() && st.list().size() == 2);                 // remplacer celui d'une action
+    CHECK(st.set("pad:Klaxon", 0, 112, "F1").empty() && st.set("pad:Ancien", 0, 113, "F2").empty());
+    st.padRenamed("Klaxon", "Ancien");                                                          // le reste d'un son disparu du même nom est écarté
+    CHECK(st.list().size() == 3 && st.list()[2].action == "pad:Ancien" && st.list()[2].vk == 112);
+    st.padRemoved("Ancien"); CHECK(st.list().size() == 2 && saved.find("pad:") == std::string::npos);
+    CHECK(st.set("mic", 0, 0, "").empty() && st.set("cut", 0, 0, "").empty() && st.list().empty() && saved.empty() && st.json() == "{\"items\":[]}");
+
+    // Les actions : mêmes effets que les boutons de la page.
+    StripSends mic, music; FxParams fx; Soundboard sb;
+    sb.add("Klaxon", std::vector<float>(48000, 0.1f));
+    std::vector<api::Source> srcs = {{"Micro", &mic, nullptr}, {"Musique", &music, nullptr}};
+    srcs[0].fx = &fx; hk::Memory mem; std::mutex mx;
+    hk::Context ctx{srcs, &sb, nullptr, &mx, {}, {}};
+    hk::Context bare{srcs, nullptr, nullptr, nullptr, {}, {}};
+    hk::run("mic", ctx, mem); CHECK(mic.streamMute && !mic.headMute && !music.streamMute);
+    hk::run("mic", ctx, mem); CHECK(!mic.streamMute);
+    hk::run("voice", ctx, mem); CHECK(fx.voice.on);
+    hk::run("voice", ctx, mem); CHECK(!fx.voice.on);
+    music.headMute = true;                                                                      // état d'avant : à retrouver
+    hk::run("cut", ctx, mem); CHECK(mic.headMute && mic.streamMute && music.headMute && music.streamMute);
+    hk::run("cut", ctx, mem); CHECK(!mic.headMute && !mic.streamMute && music.headMute && !music.streamMute);
+    bool gone = true; srcs[1].removed = [&] { return gone; };                                   // piste retirée : on n'y touche plus
+    hk::run("cut", ctx, mem); CHECK(mic.streamMute && !music.streamMute);
+    SoundboardPath path; std::vector<float> out(480, 0.f);
+    auto render = [&] { for (int i = 0; i < 20; ++i) sb.renderStrip(path, true, out.data(), out.size()); };
+    render();                                                                                   // comme le moteur : le fil audio tourne déjà
+    hk::run("pad:Klaxon", ctx, mem); render(); CHECK(sb.pad(0).playing());          // un appui joue
+    hk::run("pad:Klaxon", ctx, mem); render(); CHECK(!sb.pad(0).playing());         // un second arrête
+    hk::run("pad:Klaxon", ctx, mem); render(); CHECK(sb.pad(0).playing());
+    hk::run("sounds", ctx, mem); render(); CHECK(!sb.pad(0).playing());
+    hk::run("pad:Inconnu", ctx, mem); hk::run("pad:Klaxon", bare, mem);   // rien, sans planter
+
+    // Les actions ajoutées en 0.69.
+    for (const char* a : {"talk", "hush", "show", "audio", "preset:3", "fx:nr_on", "out:limiter", "out:head_up", "track:solo:Musique", "track:sup:Jeu : FPS"}) CHECK(hk::validAction(a));
+    for (const char* a : {"preset:4", "fx:autre", "out:autre", "track:solo:", "track:autre:Musique", "track:solo", "track::Musique"}) CHECK(!hk::validAction(a));
+    CHECK(hk::repeats("out:head_up") && hk::repeats("track:hdown:Musique") && !hk::repeats("out:limiter") && !hk::repeats("track:smute:x_up") && !hk::repeats("mic"));
+    CHECK(hk::stepDb(-6.f, true) == -4.f && hk::stepDb(12.f, true) == 12.f && hk::stepDb(20.f, true) == 20.f && hk::stepDb(-90.f, true) == -60.f);
+    CHECK(hk::stepDb(-60.f, false) == -60.f && hk::stepDb(-90.f, false) == -90.f && hk::stepDb(0.f, false) == -2.f);
+    mic.streamMute = true; mem.held.clear();                                                    // parler tant que la touche est enfoncée
+    hk::run("talk", ctx, mem); CHECK(!mic.streamMute); hk::run("talk", ctx, mem); CHECK(!mic.streamMute);
+    hk::run("talk", ctx, mem, true); CHECK(mic.streamMute);
+    hk::run("talk", ctx, mem, true); CHECK(mic.streamMute);                                     // relâchement de trop : rien
+    mic.streamMute = false; hk::run("hush", ctx, mem); CHECK(mic.streamMute); hk::run("hush", ctx, mem, true); CHECK(!mic.streamMute);
+    hk::run("mic", ctx, mem, true); CHECK(!mic.streamMute);                                     // le relâchement ne compte que pour les actions tenues
+    hk::run("preset:2", ctx, mem); CHECK(fx.voice.on && fx.voice.pitchSt.load() == -4.f && fx.voice.formantSt.load() == -1.5f);
+    hk::run("preset:1", ctx, mem); CHECK(fx.voice.on && fx.voice.pitchSt.load() == 6.f);
+    hk::run("preset:1", ctx, mem); CHECK(!fx.voice.on);                                         // second appui : voix normale
+    hk::run("preset:1", ctx, mem); hk::run("preset:0", ctx, mem); CHECK(!fx.voice.on && fx.voice.pitchSt.load() == 0.f);
+    hk::run("fx:reverb_on", ctx, mem); CHECK(fx.rev.on); hk::run("fx:reverb_on", ctx, mem); CHECK(!fx.rev.on);
+    gone = false; music.headMute = false; music.streamMute = false; music.headDb = 0.f; music.streamDb = -6.f;
+    hk::run("track:smute:Musique", ctx, mem); CHECK(music.streamMute && !music.headMute);
+    hk::run("track:hmute:Musique", ctx, mem); CHECK(music.headMute);
+    hk::run("track:sup:Musique", ctx, mem); hk::run("track:hdown:Musique", ctx, mem); CHECK(music.streamDb.load() == -4.f && music.headDb.load() == -2.f);
+    hk::run("track:vocal:Musique", ctx, mem); hk::run("track:live:Musique", ctx, mem); hk::run("track:solo:Musique", ctx, mem); CHECK(!music.toStream && !music.toObs && music.solo);
+    gone = true; hk::run("track:solo:Musique", ctx, mem); CHECK(music.solo);                     // piste retirée : on n'y touche pas
+    hk::run("track:solo:Inconnue", ctx, mem);
+    MasterParams master; int shown = 0, restarted = 0;
+    hk::Context full{srcs, &sb, &master, &mx, [&] { ++shown; }, [&] { ++restarted; }};
+    hk::run("out:head_up", full, mem); hk::run("out:stream_down", full, mem); hk::run("out:obs_up", full, mem);
+    CHECK(master.outHeadDb.load() == 2.f && master.outStreamDb.load() == -2.f && master.outObsDb.load() == 2.f);
+    const bool lim = master.limiterOn, bass = master.head.bassOn, lvl = master.head.levelOn;
+    hk::run("out:limiter", full, mem); hk::run("out:bass", full, mem); hk::run("out:level", full, mem);
+    CHECK(master.limiterOn != lim && master.head.bassOn != bass && master.head.levelOn != lvl);
+    hk::run("out:limiter", ctx, mem); hk::run("show", ctx, mem); hk::run("audio", ctx, mem);      // rien de branché : sans planter
+    hk::run("show", full, mem); hk::run("audio", full, mem); CHECK(shown == 1 && restarted == 1);
+    {   // une piste renommée garde ses raccourcis
+        hk::Store t; std::string file; t.save = [&](const std::string& x) { file = x; return true; };
+        CHECK(t.set("track:solo:Musique", 0, 112, "F1").empty() && t.set("track:sup:Musique", 0, 113, "F2").empty() && t.set("track:solo:Jeu", 0, 114, "F3").empty());
+        t.trackRenamed("Musique", "Spotify");
+        CHECK(t.list().size() == 3 && t.list()[0].action == "track:solo:Spotify" && t.list()[1].action == "track:sup:Spotify" && t.list()[2].action == "track:solo:Jeu");
+        CHECK(file.find("Spotify") != std::string::npos && file.find("Musique") == std::string::npos);
+    }
+
+    // L'API : liste, ajout, erreur lisible, retrait, saisie en cours.
+    api::Directory dir; hk::Store api_; int cap = -1; api_.capture = [&](bool on) { cap = on ? 1 : 0; };
+    const std::string tok = "abc123";
+    auto call = [&](const std::string& line) { return api::handle(req(line, "X-Soriq-Token: abc123\r\n"), srcs, tok, 0, 0, nullptr, &sb, nullptr, &dir, nullptr); };
+    CHECK(call("GET /v1/hotkeys HTTP/1.1").status == 404);                                      // moteur sans raccourcis
+    dir.hot = &api_;
+    CHECK(call("GET /v1/hotkeys HTTP/1.1").body == "{\"items\":[]}");
+    CHECK(call("POST /v1/hotkeys?action=mic&mods=3&vk=77&key=M HTTP/1.1").status == 200 && api_.list().size() == 1);
+    CHECK(call("POST /v1/hotkeys?action=cut&mods=0&vk=65&key=A HTTP/1.1").status == 400 && call("POST /v1/hotkeys?action=cut&mods=abc&vk=120 HTTP/1.1").status == 400);
+    CHECK(call("POST /v1/hotkeys?action=cut HTTP/1.1").status == 400 && call("DELETE /v1/hotkeys HTTP/1.1").status == 405);
+    CHECK(call("POST /v1/hotkeys/capture?on=1 HTTP/1.1").status == 200 && cap == 1 && call("POST /v1/hotkeys/capture?on=0 HTTP/1.1").status == 200 && cap == 0);
+    CHECK(call("POST /v1/hotkeys?action=mic&vk=0 HTTP/1.1").status == 200 && api_.list().empty());
+    CHECK(api::handle(req("GET /v1/hotkeys HTTP/1.1"), srcs, tok, 0, 0, nullptr, &sb, nullptr, &dir, nullptr).status == 401);
+}
+
 static void testPopups() {
     using namespace soriq;
     using namespace soriq::popup;
@@ -1575,7 +1683,7 @@ int main() {
     testFlushDenormals();
     testRestartResync();
     testAudioGate();
-    testDeviceLink(); testPopups();
+    testDeviceLink(); testPopups(); testHotkeys();
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
     std::printf("Tous les tests passent.\n");
     return 0;

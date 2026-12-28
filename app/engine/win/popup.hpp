@@ -20,7 +20,6 @@ namespace Gdiplus { using std::min; using std::max; }
 
 namespace soriq { namespace popupwin {
 
-inline std::atomic<bool> gEnabled{true};                      // Réglages > Popups de périphériques
 inline void (*gOpen)(bool settings) = nullptr;                // clic sur une carte : ouvrir Soriq (sur les Réglages pour un nouveau périphérique)
 
 // Cotes en « unités de dessin » : la carte fait 440 × 108, la fenêtre ajoute la place du halo.
@@ -320,7 +319,6 @@ inline LRESULT CALLBACK ctlProc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     State& s = state();
     if (msg == WM_POPUP_NEW) {
         std::vector<Pending> in; { std::lock_guard<std::mutex> g(s.mx); in.swap(s.inbox); }
-        if (!gEnabled.load()) { s.wins.clear(); s.later.clear(); return 0; }
         if (!s.ticking && !in.empty()) { QueryPerformanceCounter(&s.last); SetTimer(hw, 1, 15, nullptr); s.ticking = true; }
         for (const auto& p : in) { if (p.delay > 0) s.later.push_back(p); else add(p.card); }
         return 0;
@@ -358,15 +356,11 @@ inline void start() {
     s.thread = CreateThread(nullptr, 0, popupThread, nullptr, 0, nullptr);
     if (s.thread) WaitForSingleObject(s.ready, 3000);
 }
-inline void post(const popup::Card& card, double delay = 0) {      // appelable depuis n'importe quel fil ; sans effet si les popups sont coupés
+inline void post(const popup::Card& card, double delay = 0) {      // appelable depuis n'importe quel fil ; sans effet si les popups ne sont pas démarrés
     State& s = state(); const HWND ctl = s.ctl.load();
-    if (!ctl || !gEnabled.load()) return;
+    if (!ctl) return;
     { std::lock_guard<std::mutex> g(s.mx); s.inbox.push_back({card, delay}); }
     PostMessageW(ctl, WM_POPUP_NEW, 0, 0);
-}
-inline void setEnabled(bool on) {
-    gEnabled = on;
-    State& s = state(); const HWND ctl = s.ctl.load(); if (ctl && !on) PostMessageW(ctl, WM_POPUP_NEW, 0, 0);
 }
 inline void stop() {
     State& s = state(); if (!s.thread) return;

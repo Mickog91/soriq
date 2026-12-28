@@ -3,6 +3,7 @@
 // une requête venant d'une page web est refusée : en-tête Origin, Host ou Sec-Fetch-Site qui ne viennent pas de la page du moteur lui-même.
 // v0.7 : le moteur sert aussi sa propre page (GET /) ; seule cette page, chargée depuis 127.0.0.1 ou localhost, a le droit d'avoir un Origin.
 #pragma once
+#include "hotkeys.hpp"
 #include "lang.hpp"
 #include <algorithm>
 #include <cstdio>
@@ -68,7 +69,7 @@ struct VstControl {
 struct LostDevice { std::string role, name; bool stuck = false; };
 struct Directory {
     std::function<std::vector<LostDevice>()> lostDevices;   // nul : pas de surveillance dans ce moteur
-    std::function<void()> popupTest;                         // nul : pas de popups ; sinon montre un exemple
+    hotkeys::Store* hot = nullptr;                           // nul : pas de raccourcis clavier dans ce moteur
     std::function<std::string()> nav;                        // « » ou {"id":N,"ms":âge} : un clic sur un popup demande les Réglages
     std::function<std::vector<Candidate>()> devices, apps;
     std::function<std::string(const std::string& kind, const std::string& key, const std::string& name)> add;   // « » = fait (la source est AJOUTÉE à la fin de la liste), sinon le message d'erreur
@@ -455,6 +456,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         const std::string nm = trimSpaces(r.query.count("name") ? r.query.at("name") : "");
         if (nm.empty() || !validName(nm)) return err(400, TR("nom invalide (1 à 64 caractères, sans caractère de contrôle)", "invalid name (1 to 64 characters, no control characters)"));
         if (srcs[id].origName.empty()) srcs[id].origName = srcs[id].name;
+        if (dir && dir->hot) dir->hot->trackRenamed(srcs[id].name, nm);
         srcs[id].name = nm;
         return {200, sourceJson(id, srcs[id])};
     }
@@ -594,11 +596,22 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         if (dir && dir->saveLanguage) dir->saveLanguage(v->second == "en");
         return {200, std::string("{\"lang\":\"") + v->second + "\"}"};
     }
-    if (r.path == "/v1/popup/test") {        // Réglages > Popups de périphériques > « Voir un exemple »
+    if (r.path == "/v1/hotkeys") {           // Réglages > Raccourcis : GET la liste ; POST ?action=&mods=&vk=&key= (vk=0 : retirer)
+        if (!dir || !dir->hot) return err(404, TR("raccourcis non disponibles dans ce moteur", "shortcuts are not available in this engine"));
+        if (r.method == "GET") return {200, dir->hot->json()};
+        if (r.method != "POST") return err(405, TR("GET ou POST seulement", "GET or POST only"));
+        double mods = 0, vk = 0;
+        if (!r.query.count("action") || !r.query.count("vk") || !parseDouble(r.query.at("vk"), vk) || vk < 0 || vk > 254 || (r.query.count("mods") && (!parseDouble(r.query.at("mods"), mods) || mods < 0 || mods > 15))) return err(400, TR("raccourci invalide", "invalid shortcut"));
+        const std::string bad = dir->hot->set(r.query.at("action"), static_cast<unsigned>(mods), static_cast<unsigned>(vk), r.query.count("key") ? r.query.at("key") : std::string());
+        if (!bad.empty()) return err(400, bad);
+        return {200, dir->hot->json()};
+    }
+    if (r.path == "/v1/hotkeys/capture") {   // la page saisit une combinaison : on relâche les raccourcis (repris seuls après 15 s)
         if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
-        if (!dir || !dir->popupTest) return err(404, TR("popups non disponibles dans ce moteur", "popups are not available in this engine"));
-        dir->popupTest();
-        return {200, "{\"shown\":true}"};
+        if (!dir || !dir->hot) return err(404, TR("raccourcis non disponibles dans ce moteur", "shortcuts are not available in this engine"));
+        const bool on = r.query.count("on") && r.query.at("on") == "1";
+        dir->hot->setCapture(on);
+        return {200, std::string("{\"capture\":") + (on ? "true" : "false") + "}"};
     }
     if (r.path == "/v1/engine/quit") {
         if (r.method != "POST") return err(405, TR("POST seulement", "POST only"));
@@ -688,13 +701,16 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         const std::string padsDir = dir ? dir->padsDir : std::string();
         if (action == "rename") {
             if (!r.query.count("name")) return err(400, TR("name manquant", "missing name"));
+            const std::string before = sb->nameOf(id);
             const PadOp op = renamePad(*sb, padsDir, id, r.query.at("name"));
             if (!op.ok) return err(400, op.error);
+            if (dir && dir->hot) dir->hot->padRenamed(before, op.name);
             return {200, "{\"pad\":" + padJson(id, sb->pad(id), op.name) + "}"};
         }
         if (action == "remove") {
             const PadOp op = removePad(*sb, padsDir, id);
             if (!op.ok) return err(400, op.error);
+            if (dir && dir->hot) dir->hot->padRemoved(op.name);
             return {200, "{\"command\":\"remove\",\"id\":" + std::to_string(id) + ",\"name\":\"" + http::jsonEscape(op.name) + "\"}"};
         }
         Pad& pad = sb->pad(id);

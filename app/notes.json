@@ -2,10 +2,11 @@
   "_lisez_moi": "Notes de version : la fenêtre « Quoi de neuf » de l'application et le texte de la release GitHub viennent d'ici. À chaque nouvelle version, ajouter une entrée EN HAUT puis relancer engine/tools/embed_ui.py. type : new, better ou fix.",
   "versions": [
     {
-      "v": "0.67",
+      "v": "0.69",
       "date": "2026-12-28",
       "items": [
-        {"type": "new", "fr": ["Popups de périphériques", "Un message aux couleurs de Soriq en bas à droite de l’écran quand un périphérique se débranche, revient ou apparaît. Masqué de la capture d’écran, et désactivable dans les Réglages."], "en": ["Device popups", "A Soriq-coloured message at the bottom right of the screen when a device is unplugged, comes back or appears. Hidden from screen capture, and you can turn it off in Settings."]},
+        {"type": "new", "fr": ["Raccourcis clavier globaux", "Une touche suffit, même quand ton jeu est au premier plan : parler ou couper tant qu’elle est enfoncée, voix et effets, chaque piste, volume des sorties, soundboard. À choisir dans Réglages, onglet Raccourcis."], "en": ["Global keyboard shortcuts", "One key is enough, even while your game is in front: push to talk or hold to mute, voice and effects, every track, output volumes, soundboard. Set them in Settings, Shortcuts tab."]},
+        {"type": "new", "fr": ["Popups de périphériques", "Un message aux couleurs de Soriq en bas à droite de l’écran quand un périphérique se débranche, revient ou apparaît. Masqué de la capture d’écran."], "en": ["Device popups", "A Soriq-coloured message at the bottom right of the screen when a device is unplugged, comes back or appears. Hidden from screen capture."]},
         {"type": "new", "fr": ["Reconnexion automatique", "Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché."], "en": ["Automatic reconnection", "Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet."]},
         {"type": "new", "fr": ["Alerte de périphérique débranché", "Un bandeau t’indique quel périphérique manque, sur toutes les pages."], "en": ["Unplugged device alert", "A banner tells you which device is missing, on every page."]}
       ]

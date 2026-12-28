@@ -27,6 +27,7 @@
 #include "../core/head_boost.hpp"
 #include "../core/ui_page.hpp"
 #include "../core/obs_feed.hpp"
+#include "../core/device_link.hpp"
 using namespace soriq;
 
 static int failures = 0;
@@ -1457,6 +1458,55 @@ static void testIni() {
     }
 }
 
+static void testDeviceLink() {
+    using namespace soriq;
+    LinkWatch w;
+    CHECK(!w.poll(true, false, 0.0) && !w.lost());                  // tout va bien : rien à faire
+    CHECK(!w.poll(false, false, 0.5) && w.lost());                  // disparu : perdu, pas d'essai tant qu'il est absent
+    CHECK(!w.poll(false, false, 10.0));
+    CHECK(!w.poll(true, false, 20.0));                              // revenu : on laisse Windows finir son installation
+    CHECK(!w.poll(true, false, 20.5));
+    CHECK(w.poll(true, false, 20.7));                               // puis on essaie
+    w.reopened(false, 20.7); CHECK(w.lost() && w.failedOnce());
+    CHECK(!w.poll(true, false, 21.0) && w.poll(true, false, 21.3)); // 0,5 s après
+    w.reopened(false, 21.3); CHECK(!w.poll(true, false, 22.2) && w.poll(true, false, 22.4));   // puis 1 s
+    w.reopened(false, 22.4); w.reopened(false, 24.5); w.reopened(false, 30.0); w.reopened(false, 40.0);
+    CHECK(!w.poll(true, false, 43.9) && w.poll(true, false, 44.1));  // jamais plus de 4 s d'attente
+    w.reopened(true, 44.1); CHECK(!w.lost() && !w.failedOnce() && !w.poll(true, false, 45.0));
+    CHECK(!w.poll(true, true, 50.0) && w.lost());                   // flux invalidé alors que le périphérique est là : on le rouvre après le même délai
+    CHECK(w.poll(true, false, 50.7));
+    w.reopened(true, 50.7);
+    w.poll(false, false, 60.0); w.poll(true, false, 61.0); w.poll(false, false, 61.3);   // rebranché puis retiré aussitôt : le délai repart de zéro
+    CHECK(!w.poll(true, false, 62.0) && !w.poll(true, false, 62.5) && w.poll(true, false, 62.7));
+
+    CHECK(plainDeviceName("Microphone (2- USB Audio Device)") == plainDeviceName("Microphone (USB Audio Device)"));
+    CHECK(plainDeviceName("Casque (12- Arctis 7)") == "casque (arctis 7)");
+    CHECK(plainDeviceName("Micro (3D Audio)") == "micro (3d audio)" && plainDeviceName("Micro (") == "micro (");
+
+    const std::set<std::string> before = {"a", "b"};                 // présents avant la coupure (« a » est celui qu'on utilise)
+    CHECK(findReturned("a", "Micro (USB)", before, {{"b", "Micro (USB)"}, {"a", "Micro (USB)"}}) == 1);   // même identifiant d'abord
+    CHECK(findReturned("a", "Micro (USB)", before, {{"b", "Micro (USB)"}}) == -1);                        // le 2e micro identique déjà branché n'est pas pris
+    CHECK(findReturned("a", "Micro (USB)", before, {{"b", "Micro (USB)"}, {"c", "Micro (2- USB)"}}) == 1); // autre prise USB : nouvel identifiant, même nom
+    CHECK(findReturned("a", "Micro (USB)", before, {{"c", "Micro (2- USB)"}, {"d", "Micro (3- USB)"}}) == -1); // deux candidats : on ne devine pas
+    CHECK(findReturned("a", "Micro (USB)", before, {{"c", "Webcam (HD)"}}) == -1);
+
+    // réglage sans identifiant (pas branché au lancement)
+    const std::vector<EndpointId> devs = {{"1", "Microphone (Fifine SC3)"}, {"2", "Microphone (Webcam)"}, {"3", "Casque (2- Arctis 7)"}};
+    CHECK(findConfigured("microphone (fifine sc3)", devs) == 0);
+    CHECK(findConfigured("Casque (Arctis 7)", devs) == 2);          // autre prise USB
+    CHECK(findConfigured("arctis", devs) == 2 && findConfigured("Microphone", devs) == -2);
+    CHECK(findConfigured("Enceintes", devs) == -1 && findConfigured("", devs) == -1);
+    CHECK(findConfigured("Micro", {{"a", "Micro"}, {"b", "Micro USB"}}) == 0);      // nom complet exact : jamais ambigu
+    CHECK(findConfigured("Micro", {{"a", "Micro"}, {"b", "micro"}}) == -2);
+
+    const std::string j = api::lostJson({{"mic", "Micro \"Pro\"", false}, {"head", "Casque", true}});
+    CHECK(j == "[{\"role\":\"mic\",\"name\":\"Micro \\\"Pro\\\"\",\"stuck\":false},{\"role\":\"head\",\"name\":\"Casque\",\"stuck\":true}]");
+    CHECK(api::lostJson({}) == "[]");
+    StripSends ss; api::Source src{"Micro", &ss, [] { return 0.0; }, nullptr};
+    CHECK(api::sourceJson(0, src).find("\"lost\":false") != std::string::npos);
+    src.lost = [] { return true; }; CHECK(api::sourceJson(0, src).find("\"lost\":true") != std::string::npos);
+}
+
 int main() {
     testIni();
     testLatencyMath();
@@ -1486,6 +1536,7 @@ int main() {
     testFlushDenormals();
     testRestartResync();
     testAudioGate();
+    testDeviceLink();
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
     std::printf("Tous les tests passent.\n");
     return 0;

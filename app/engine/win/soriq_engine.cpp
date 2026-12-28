@@ -20,6 +20,7 @@
 #include <deque>
 #include <mutex>
 #include <memory>
+#include <set>
 #include <winsock2.h>
 #include <chrono>
 #include "../core/mixer.hpp"
@@ -38,6 +39,7 @@
 #include "../core/audio_health.hpp"
 #include "../core/rt_thread.hpp"
 #include "../core/audio_gate.hpp"
+#include "../core/device_link.hpp"
 #include "../core/obs_feed.hpp"
 #include "vsteditor.hpp"   // VST3 : fenêtre du plugin, examen à part, fil principal (v0.18)
 
@@ -119,7 +121,24 @@ struct Source {
     std::string otherKey, otherName; int otherStreak = 0;   // l'appli est muette alors qu'un autre processus du même programme joue (sous srcMx) : processus proposé, et nombre de passages de suite
     std::atomic<bool> offline{false};   // piste d'application gardée en historique : son programme est fermé (rien n'est capté, la piste reste silencieuse) ; repasse à faux dès qu'il revient
     std::atomic<bool> stopCap{false};   // demande d'arrêt du fil de capture seul (rattachement à un nouveau processus), sans retirer la source
+    // périphérique débranché : la piste est silencieuse (lost) ; au retour, chaque chemin vide sa file et se recale (rejoinH / rejoinS)
+    std::atomic<bool> lost{false}, rejoinH{false}, rejoinS{false}, back{false};   // back : revenu après une coupure (ne doit plus faire taire le casque le temps de se remplir)
+    std::atomic<bool> capBroken{false};          // Windows a invalidé le flux de capture (pistes ajoutées à chaud)
+    LinkWatch watch; std::set<std::string> known;   // pistes « périphérique » : surveillance (fil principal, sous srcMx)
     ~Source() { closeDyn(dc); }
+};
+
+// Windows signale ainsi qu'un flux ne vaut plus rien : périphérique retiré, format changé dans les réglages Windows, service audio relancé.
+static bool isGone(HRESULT h) { return h == (HRESULT)0x88890004L /*DEVICE_INVALIDATED*/ || h == (HRESULT)0x88890026L /*RESOURCES_INVALIDATED*/ || h == (HRESULT)0x88890010L /*SERVICE_NOT_RUNNING*/; }
+
+// Un périphérique ouvert par le moteur (micro, casque, sorties, entrées --src), surveillé pour être rouvert s'il est débranché.
+struct Link {
+    const char* role = ""; std::string id, name; IMMDevice* dev = nullptr;
+    Stream* st = nullptr; ExclFmt* ef = nullptr;      // ef non nul : flux exclusif
+    bool capture = false; Source* src = nullptr;      // src : la piste alimentée (entrées seulement)
+    LinkWatch watch; std::set<std::string> known;     // known : périphériques présents au dernier passage où tout allait bien
+    AudioGate gate; std::atomic<bool> broken{false};  // gate : gare LE fil audio de ce lien pendant la fermeture / réouverture, les autres continuent
+    bool open = true;
 };
 
 // Table des sources lues par les fils casque et stream : taille fixe, jamais déplacée. On ajoute en écrivant le pointeur PUIS le compteur.
@@ -206,12 +225,14 @@ static bool pull(Source& s, bool head, UINT32 n, std::vector<float>& tmp) {
         s.peak.store(0.5); s.level.store(0.5);
         return true;
     }
+    if (s.lost.load()) { s.level.store(0.0); return true; }   // débranchée : silence (la piste reste dans le mélange, le casque n'est pas coupé)
     RingBuffer& ring = head ? s.ringH : s.ringS;
     DriftReader& rd = head ? *s.readH : *s.readS;
     bool& started = head ? s.startedH : s.startedS; bool& warm = head ? s.warmH : s.warmS; double& t0 = head ? s.tStartH : s.tStartS;
     const double target = head ? s.targetH : s.targetS;
+    if ((head ? s.rejoinH : s.rejoinS).exchange(false)) { started = false; warm = false; rd.resync(qpcNowSeconds()); }
     if (!started) {
-        if (ring.available() < n + (UINT32)target + 40) return false;
+        if (ring.available() < n + (UINT32)target + 40) return s.back.load();
         started = true; t0 = qpcNowSeconds();
     }
     rd.read(tmp.data(), n, qpcNowSeconds());
@@ -258,6 +279,33 @@ static std::string friendlyName(IMMDevice* d) {
         PropVariantClear(&v);
     }
     safeRelease(ps); return name;
+}
+// Identifiants et noms des périphériques dans les états voulus (actifs, ou débranchés). Faux si Windows ne répond pas.
+static bool listIds(IMMDeviceEnumerator* en, EDataFlow flow, DWORD states, std::vector<EndpointId>& out) {
+    IMMDeviceCollection* coll = nullptr; if (FAILED(en->EnumAudioEndpoints(flow, states, &coll)) || !coll) return false;
+    UINT n = 0; coll->GetCount(&n);
+    for (UINT i = 0; i < n; ++i) {
+        IMMDevice* d = nullptr; if (FAILED(coll->Item(i, &d)) || !d) continue;
+        LPWSTR id = nullptr; if (SUCCEEDED(d->GetId(&id)) && id) { out.push_back({narrow(id), friendlyName(d)}); CoTaskMemFree(id); }
+        safeRelease(d);
+    }
+    safeRelease(coll); return true;
+}
+// Le périphérique d'un réglage, au lancement. S'il n'est pas branché, rend une fiche sans « dev » (nom et identifiant repris de la liste des
+// débranchés de Windows quand il y figure) : Soriq démarre sans lui et la surveillance l'ouvrira à son retour. Faux : nom ambigu.
+static bool pickAtLaunch(IMMDeviceEnumerator* en, const std::vector<Endpoint>& active, EDataFlow flow, const std::string& wanted, const char* what, Endpoint& out) {
+    const int i = resolveEndpoint(active, -1, wanted, what);
+    if (i >= 0) { out = active[(size_t)i]; return true; }
+    std::vector<EndpointId> ids; for (const auto& e : active) ids.push_back({e.id, e.name});
+    const int k = findConfigured(wanted, ids);
+    if (k >= 0) { out = active[(size_t)k]; return true; }      // même périphérique, autre prise USB
+    if (k == -2) return false;
+    std::vector<EndpointId> gone; listIds(en, flow, DEVICE_STATE_DISABLED | DEVICE_STATE_NOTPRESENT | DEVICE_STATE_UNPLUGGED, gone);
+    out = Endpoint{}; out.name = wanted;
+    const int g = findConfigured(wanted, gone);
+    if (g >= 0) { out.id = gone[(size_t)g].id; out.name = gone[(size_t)g].name; }
+    std::printf("[!] %s « %s » : pas branché. Soriq démarre sans et l'ouvrira dès qu'il sera là.\n", what, out.name.c_str());
+    return true;
 }
 // Le programme tourne-t-il encore ? (une source application dont le programme s'est arrêté ne reçoit plus rien : l'ajout automatique la remplace à la relance)
 static bool processRunning(DWORD pid) {
@@ -528,7 +576,7 @@ static void dynCaptureLoop(Source* sp, double sr) {
     const bool live = d.event != nullptr;                       // sans capture (piste hors ligne) : le fil ne fait que fournir du silence, au rythme normal
     if (live) audioThreadInit();
     const UINT32 B = 480; std::vector<float> acc, zero(B, 0.f); acc.reserve(8192);
-    double lastData = qpcNowSeconds(), idleT = 0; bool idle = false;
+    double lastData = qpcNowSeconds(), idleT = 0, lastCheck = lastData; bool idle = false;
     auto emit = [&](const float* x, double t) {
         double bp = 0; for (UINT32 i = 0; i < B; ++i) bp = std::max(bp, (double)std::fabs(x[i]));
         s.peak.store(std::max(s.peak.load(), bp));
@@ -544,6 +592,7 @@ static void dynCaptureLoop(Source* sp, double sr) {
         if (signaled) for (;;) {
             BYTE* data = nullptr; UINT32 n = 0; DWORD flags = 0;
             const HRESULT h = d.cap->GetBuffer(&data, &n, &flags, nullptr, nullptr);
+            if (isGone(h)) s.capBroken.store(true);
             if (h == AUDCLNT_S_BUFFER_EMPTY || FAILED(h) || n == 0) break;
             const size_t o = acc.size(); acc.resize(o + n, 0.f);
             if (!(flags & AUDCLNT_BUFFERFLAGS_SILENT)) {
@@ -554,6 +603,7 @@ static void dynCaptureLoop(Source* sp, double sr) {
         }
         const double now = qpcNowSeconds();
         if (got) { lastData = now; idle = false; }
+        else if (live && now - lastData > 0.5 && now - lastCheck > 0.5) { lastCheck = now; UINT32 pd = 0; if (isGone(d.client->GetCurrentPadding(&pd))) s.capBroken.store(true); }
         const size_t blocks = acc.size() / B;
         for (size_t k = 0; k < blocks; ++k) emit(acc.data() + k * B, now - (double)(blocks - 1 - k) * B / sr);
         if (blocks) acc.erase(acc.begin(), acc.begin() + (std::ptrdiff_t)(blocks * B));
@@ -608,37 +658,46 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         return 1;
     }
     auto caps = listEndpoints(en, eCapture), rens = listEndpoints(en, eRender);
-    const int ci = resolveEndpoint(caps, -1, ea.mic, "Micro");
-    const int hi = resolveEndpoint(rens, -1, ea.head, "Casque");
-    const int si = resolveEndpoint(rens, -1, ea.stream, "Stream");
-    if (ci < 0 || hi < 0 || si < 0) { std::printf("Périphérique introuvable ou ambigu (lance « spike0 list »).\n"); return 1; }
+    Endpoint mic, head, stream;
+    if (!pickAtLaunch(en, caps, eCapture, ea.mic, "Micro", mic) || !pickAtLaunch(en, rens, eRender, ea.head, "Casque", head) || !pickAtLaunch(en, rens, eRender, ea.stream, "Stream", stream)) {
+        std::printf("Nom de périphérique ambigu (lance « spike0 list »).\n"); return 1; }
+    auto isOpen = [](const Endpoint& e) { return e.dev != nullptr; };
+    std::set<std::string> launchIn, launchOut; for (const auto& e : caps) launchIn.insert(e.id); for (const auto& e : rens) launchOut.insert(e.id);   // présents au lancement
     const double sr = 48000.0;
 
     std::vector<std::unique_ptr<Source>> srcs;
-    std::printf("Micro (exclusif) : %s\nCasque (exclusif) : %s\nStream (partagé) : %s\n", caps[ci].name.c_str(), rens[hi].name.c_str(), rens[si].name.c_str());
+    std::printf("Micro (exclusif) : %s\nCasque (exclusif) : %s\nStream (partagé) : %s\n", mic.name.c_str(), head.name.c_str(), stream.name.c_str());
 
     Stream hs, ss; ExclFmt hf;
-    struct Reopen { Source* s; IMMDevice* dev; bool excl; };   // flux de capture à rouvrir lors d'un redémarrage léger de l'audio (le micro en exclusif, les entrées --src en partagé)
-    std::vector<Reopen> reopen;
+    std::vector<std::unique_ptr<Link>> links;                  // tous les périphériques ouverts : reconnexion un par un, et redémarrage léger de l'audio
+    auto addLink = [&](const char* role, const Endpoint& e, Stream* st, ExclFmt* ef, bool capture, Source* src) -> Link* {
+        auto l = std::make_unique<Link>(); l->role = role; l->id = e.id; l->name = e.name; l->dev = e.dev; if (l->dev) l->dev->AddRef();
+        l->st = st; l->ef = ef; l->capture = capture; l->src = src;
+        if (!l->dev) {            // pas branché au lancement : déjà « perdu », la surveillance l'ouvrira
+            l->watch.markLost(); l->open = false; l->known = capture ? launchIn : launchOut; if (src) src->lost.store(true);
+            st->bufferFrames = ef ? 144 : 960; st->periodFrames = ef ? 144 : 480;      // tailles provisoires, remplacées à l'ouverture
+        }
+        links.push_back(std::move(l)); return links.back().get();
+    };
     {   // source 1 : le micro, en exclusif
         auto m = std::make_unique<Source>();
-        m->name = caps[ci].name; m->exclusive = true;
-        openExcl(m->cs, m->cf, caps[ci].dev, true, ea.headMs, sr);
+        m->name = mic.name; m->exclusive = true;
+        if (isOpen(mic)) openExcl(m->cs, m->cf, mic.dev, true, ea.headMs, sr);
         m->targetH = ea.headTarget; m->targetS = ea.streamTarget;
-        reopen.push_back({m.get(), caps[ci].dev, true});
+        addLink("mic", mic, &m->cs, &m->cf, true, m.get());
         srcs.push_back(std::move(m));
     }
-    openExcl(hs, hf, rens[hi].dev, false, ea.headMs, sr);
-    openStream(ss, rens[si].dev, false, 0);
-    if (!isFloat(ss.fmt) || ss.fmt->nSamplesPerSec != 48000) { std::printf("Le périphérique stream n'est pas en 48 kHz flottant : non géré.\n"); return 1; }
+    if (isOpen(head)) openExcl(hs, hf, head.dev, false, ea.headMs, sr);
+    if (isOpen(stream)) openStream(ss, stream.dev, false, 0);
+    if (isOpen(stream) && (!isFloat(ss.fmt) || ss.fmt->nSamplesPerSec != 48000)) { std::printf("Le périphérique stream n'est pas en 48 kHz flottant : non géré.\n"); return 1; }
     // 2e sortie stream (OBS) : facultative. Un échec ne bloque jamais Soriq : on le note (la page l'affiche) et tout marche comme avant.
     Stream os; bool obsOk = false; std::string obsError, obsNameReal; int oi = -1;
     ObsFeed obsFeed;
     if (!ea.obs.empty()) {
         oi = resolveEndpoint(rens, -1, ea.obs, "Live");
         if (oi < 0) obsError = TR("périphérique introuvable ou ambigu : vérifie le nom dans Réglages", "device not found or ambiguous: check the name in Settings");
-        else if (oi == si) obsError = TR("c'est la même sortie que le stream : choisis un deuxième câble virtuel", "this is the same output as the voice chat: pick a second virtual cable");
-        else if (oi == hi) obsError = TR("c'est la sortie du casque : choisis un deuxième câble virtuel", "this is the headphone output: pick a second virtual cable");
+        else if (rens[oi].id == stream.id) obsError = TR("c'est la même sortie que le stream : choisis un deuxième câble virtuel", "this is the same output as the voice chat: pick a second virtual cable");
+        else if (rens[oi].id == head.id) obsError = TR("c'est la sortie du casque : choisis un deuxième câble virtuel", "this is the headphone output: pick a second virtual cable");
         else {
             gHrThrows = true;
             try {
@@ -654,19 +713,24 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     }
 
     for (const auto& nm : ea.srcs) {    // sources supplémentaires, en partagé
-        const int idx = resolveEndpoint(caps, -1, nm, "Source");
-        if (idx < 0) return 1;
-        if (idx == ci) { std::printf("« %s » est déjà le micro.\n", nm.c_str()); return 1; }
+        Endpoint in;
+        if (!pickAtLaunch(en, caps, eCapture, nm, "Source", in)) return 1;
+        if (!in.id.empty() && in.id == mic.id) { std::printf("« %s » est déjà le micro.\n", nm.c_str()); return 1; }
         auto s = std::make_unique<Source>();
-        s->name = caps[idx].name; s->kind = "device";
+        s->name = in.name; s->kind = "device";
         std::printf("Source supplémentaire (partagé) : %s\n", s->name.c_str()); std::fflush(stdout);
-        openStream(s->cs, caps[idx].dev, true, 0);
-        if (!isFloat(s->cs.fmt) || s->cs.fmt->nSamplesPerSec != 48000) { std::printf("« %s » n'est pas en 48 kHz flottant : non géré.\n", s->name.c_str()); return 1; }
+        if (isOpen(in)) {
+            openStream(s->cs, in.dev, true, 0);
+            if (!isFloat(s->cs.fmt) || s->cs.fmt->nSamplesPerSec != 48000) { std::printf("« %s » n'est pas en 48 kHz flottant : non géré.\n", s->name.c_str()); return 1; }
+        }
         s->targetH = ea.srcTarget; s->targetS = ea.srcTarget;
         s->sends.streamDb = -6.f; s->sends.headDb = -6.f;
-        reopen.push_back({s.get(), caps[idx].dev, false});
+        addLink("source", in, &s->cs, nullptr, true, s.get());
         srcs.push_back(std::move(s));
     }
+    Link* headLink = addLink("head", head, &hs, &hf, false, nullptr);
+    Link* streamLink = addLink("stream", stream, &ss, nullptr, false, nullptr);
+    Link* obsLink = obsOk ? addLink("obs", rens[oi], &os, nullptr, false, nullptr) : nullptr;
     if (ea.tone) {
         auto t = std::make_unique<Source>();
         t->name = "Test 440 Hz"; t->isTone = true; t->kind = "test";
@@ -714,15 +778,16 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     std::vector<api::Source> apiSrcs; std::vector<Source*> apiMap;      // apiMap[i] = la source du numéro i de l'API (nullptr pour le soundboard)
     settings::Store settingsStore; std::string settingsPath; const std::string intTok = "interne";   // réglages sauvegardés ; intTok : jeton des requêtes internes (rejouées par api::handle)
     std::mutex srcMx; std::vector<std::unique_ptr<Source>> dynSrcs;       // sources ajoutées à chaud ; srcMx protège apiSrcs, apiMap et dynSrcs
-    for (auto& up : srcs) { Source* p = up.get(); api::Source a{p->name, &p->sends, [p] { return p->peak.load(); }, &p->fx, [p] { return p->level.load(); }}; a.kind = p->kind; if (!p->isTone) a.drift = [p, sr] { return driftSourceJson(p, sr); }; apiSrcs.push_back(a); apiMap.push_back(p); }
+    for (auto& up : srcs) { Source* p = up.get(); api::Source a{p->name, &p->sends, [p] { return p->peak.load(); }, &p->fx, [p] { return p->level.load(); }}; a.kind = p->kind; if (!p->isTone) a.drift = [p, sr] { return driftSourceJson(p, sr); }; a.lost = [p] { return p->lost.load(); }; apiSrcs.push_back(a); apiMap.push_back(p); }
     if (sb.size() > 0 || !ea.pads.empty()) { apiSrcs.push_back({"Soundboard", &sb.sends, [&sb] { return sb.peak(); }, nullptr}); apiMap.push_back(nullptr); }
 
-    api::Directory dir; dir.padsDir = ea.pads; dir.restartEngine = [] { gRestartRequested = true; }; dir.micName = caps[ci].name; dir.headName = rens[hi].name; dir.streamName = rens[si].name; dir.obsName = obsOk ? obsNameReal : std::string(); dir.obsError = obsError; api::AutoAdd autoAdd; autoadd::Policy autoPolicy; dir.autoAdd = &autoAdd;
+    api::Directory dir; dir.padsDir = ea.pads; dir.restartEngine = [] { gRestartRequested = true; }; dir.micName = mic.name; dir.headName = head.name; dir.streamName = stream.name; dir.obsName = obsOk ? obsNameReal : std::string(); dir.obsError = obsError; api::AutoAdd autoAdd; autoadd::Policy autoPolicy; dir.autoAdd = &autoAdd;
     if (gAppMode) { dir.saveLanguage = gSaveLanguage; }
     if (gAppMode) { dir.quitEngine = [] { gQuitRequested = true; }; dir.appConfig = gAppConfigGet; dir.appConfigSet = gAppConfigSet; }
     dir.restartAudio = [] { int idle = 0; if (gArState.compare_exchange_strong(idle, 1) || gArState.load() >= 2) { gArState = 1; gSoftRestartRequested = true; } };   // une demande déjà en cours n'en lance pas une deuxième
     dir.audioRestartStatus = [] { return audioRestartJson(); };
-    const std::string micId = caps[ci].id, streamName = rens[si].name;
+    std::string micId = mic.id; const std::string streamName = stream.name;   // micId change si le micro revient sur une autre prise (écrit sous srcMx)
+    std::vector<api::LostDevice> lostNow; dir.lostDevices = [&lostNow] { return lostNow; };   // lu et écrit sous srcMx
     auto aliveKey = [&](const std::string& kind, const std::string& key) { for (auto& d : dynSrcs) if (!d->removed.load() && d->kind == kind && d->key == key) return true; return false; };
     dir.devices = [&] { std::vector<api::Candidate> v = listCaptureDevices(); for (auto& c : v) c.added = c.key == micId || aliveKey("device", c.key); return v; };
     dir.apps = [&] { std::vector<api::Candidate> v = listAppSessions(); for (auto& c : v) c.added = aliveKey("app", c.key); return v; };
@@ -747,6 +812,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         api::Source a{p->name, &p->sends, [p] { return p->peak.load(); }, nullptr, [p] { return p->level.load(); }};
         a.kind = p->kind; a.removable = true; a.removed = [p] { return p->removed.load(); }; a.teq = &p->teq; a.drift = [p, sr] { return driftSourceJson(p, sr); };
         a.offline = [p] { return p->offline.load(); };
+        a.lost = [p] { return p->lost.load(); };
         if (p->kind == "app") a.other = [p] { return p->otherKey.empty() ? std::string() : p->otherKey + "|" + p->otherName; };
         if (p->kind == "app") { a.icon = [p] { return p->iconUri; }; a.hasIcon = !p->iconUri.empty(); }
         a.key = p->kind == "device" ? key : std::string();
@@ -964,16 +1030,20 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     for (auto& up : srcs) {
         Source* sp = up.get();
         if (sp->isTone) continue;
-        threads.emplace_back([sp, sr] {
+        Link* lk = nullptr; for (auto& l : links) if (l->src == sp) lk = l.get();
+        threads.emplace_back([sp, sr, lk] {
             Source& s = *sp;
             audioThreadInit();
             std::vector<float> mono;
             while (!gStop) {
                 gGate.checkpoint(gStop);   // redémarrage léger de l'audio : on se gare ici, jamais au milieu d'un cycle
-                if (WaitForSingleObject(s.cs.event, 200) != WAIT_OBJECT_0) continue;
+                lk->gate.checkpoint(gStop);   // débranchement / retour de CE périphérique
+                if (!s.cs.client) { Sleep(20); continue; }
+                if (WaitForSingleObject(s.cs.event, 200) != WAIT_OBJECT_0) { UINT32 pd = 0; if (isGone(s.cs.client->GetCurrentPadding(&pd))) lk->broken.store(true); continue; }
                 for (;;) {
                     BYTE* data = nullptr; UINT32 n = 0; DWORD flags = 0; UINT64 devPos = 0, qpcPos = 0;
                     HRESULT h = s.cs.cap->GetBuffer(&data, &n, &flags, &devPos, &qpcPos);
+                    if (isGone(h)) lk->broken.store(true);
                     if (h == AUDCLNT_S_BUFFER_EMPTY || FAILED(h) || n == 0) break;
                     mono.assign(n, 0.f);
                     if (!(flags & AUDCLNT_BUFFERFLAGS_SILENT)) {
@@ -1000,15 +1070,17 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
 
     // Casque : exclusif ; somme de toutes les sources, chacune avec son gain « casque ».
     IAudioClock* headClock = nullptr; UINT64 headClockFreq = 0;          // horloge de la carte son : sert à mesurer la marge réelle (images écrites − images déjà jouées)
-    if (SUCCEEDED(hs.client->GetService(__uuidof(IAudioClock), reinterpret_cast<void**>(&headClock))) && headClock) { if (FAILED(headClock->GetFrequency(&headClockFreq))) headClockFreq = 0; }
+    if (hs.client && SUCCEEDED(hs.client->GetService(__uuidof(IAudioClock), reinterpret_cast<void**>(&headClock))) && headClock) { if (FAILED(headClock->GetFrequency(&headClockFreq))) headClockFreq = 0; }
     threads.emplace_back([&] {
         audioThreadInit();
         std::vector<float> tmp, shaped, mix;
         health::Bus& hb = master.healthHead;
         UINT64 headWritten = hs.bufferFrames; unsigned headCycles = 0;     // images remises à la carte son (le premier tampon est posé en silence au démarrage)
         while (!gStop) {
-            if (gGate.checkpoint(gStop)) { headWritten = hs.bufferFrames; headCycles = 0; hb.forgetPrev(); }   // flux rouvert : le premier tampon est posé en silence, la marge se remesure, la pause ne compte pas comme un réveil en retard
-            if (WaitForSingleObject(hs.event, 200) != WAIT_OBJECT_0) continue;
+            const bool gAll = gGate.checkpoint(gStop), gOne = headLink->gate.checkpoint(gStop);
+            if (gAll || gOne) { headWritten = hs.bufferFrames; headCycles = 0; hb.forgetPrev(); }   // flux rouvert : le premier tampon est posé en silence, la marge se remesure, la pause ne compte pas comme un réveil en retard
+            if (!hs.client) { Sleep(20); continue; }                  // casque débranché : le stream continue, on attend son retour
+            if (WaitForSingleObject(hs.event, 200) != WAIT_OBJECT_0) { UINT32 pd = 0; if (isGone(hs.client->GetCurrentPadding(&pd))) headLink->broken.store(true); continue; }
             BusyTimer busy(gBusyHeadNs);
             const UINT32 n = hs.bufferFrames; BYTE* data = nullptr;
             hb.begin(qpcNowSeconds(), n * 1000.0 / sr);                                   // mesure du cycle (voir audio_health.hpp)
@@ -1016,7 +1088,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
                 UINT64 pos = 0, qpc = 0;
                 if (SUCCEEDED(headClock->GetPosition(&pos, &qpc))) hb.noteLead((static_cast<double>(headWritten) - static_cast<double>(pos) * sr / static_cast<double>(headClockFreq)) * 1000.0 / sr);
             }
-            if (FAILED(hs.ren->GetBuffer(n, &data))) continue;
+            { const HRESULT h = hs.ren->GetBuffer(n, &data); if (FAILED(h)) { if (isGone(h)) headLink->broken.store(true); continue; } }
             const int bytes = hf.bits / 8;
             mix.assign(n, 0.f); shaped.assign(n, 0.f);
             bool micReady = true;
@@ -1064,12 +1136,14 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         std::vector<float> tmp, shaped, mix, mixO;
         health::Bus& sbh = master.healthStream;
         const bool obsAct = obsOk;                                   // 2e sortie : seulement si elle a pu s'ouvrir
-        const int ch = ss.fmt->nChannels;
         while (!gStop) {
-            if (gGate.checkpoint(gStop)) sbh.forgetPrev();
-            if (WaitForSingleObject(ss.event, 200) != WAIT_OBJECT_0) continue;
+            const bool gAll = gGate.checkpoint(gStop), gOne = streamLink->gate.checkpoint(gStop);
+            if (gAll || gOne) sbh.forgetPrev();
+            if (!ss.client) { Sleep(20); continue; }
+            if (WaitForSingleObject(ss.event, 200) != WAIT_OBJECT_0) { UINT32 pd = 0; if (isGone(ss.client->GetCurrentPadding(&pd))) streamLink->broken.store(true); continue; }
+            const int ch = ss.fmt->nChannels;
             BusyTimer busy(gBusyStreamNs);
-            UINT32 pad = 0; ss.client->GetCurrentPadding(&pad);
+            UINT32 pad = 0; if (isGone(ss.client->GetCurrentPadding(&pad))) { streamLink->broken.store(true); continue; }
             const UINT32 n = ss.bufferFrames - pad;
             if (n == 0) continue;
             sbh.begin(qpcNowSeconds(), n * 1000.0 / sr);                                  // mesure du cycle (voir audio_health.hpp)
@@ -1122,11 +1196,13 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     if (obsOk) threads.emplace_back([&] {     // 2e sortie stream (OBS) : son propre réveil (sa carte / son câble a sa propre horloge), alimentée par la file du fil stream
         audioThreadInit();
         std::vector<float> tmp;
-        const int ch = os.fmt->nChannels;
         while (!gStop) {
-            if (gGate.checkpoint(gStop)) obsFeed.reset();
-            if (WaitForSingleObject(os.event, 200) != WAIT_OBJECT_0) continue;
-            UINT32 pad = 0; os.client->GetCurrentPadding(&pad);
+            const bool gAll = gGate.checkpoint(gStop), gOne = obsLink->gate.checkpoint(gStop);
+            if (gAll || gOne) obsFeed.reset();
+            if (!os.client) { Sleep(20); continue; }
+            if (WaitForSingleObject(os.event, 200) != WAIT_OBJECT_0) { UINT32 pd = 0; if (isGone(os.client->GetCurrentPadding(&pd))) obsLink->broken.store(true); continue; }
+            const int ch = os.fmt->nChannels;
+            UINT32 pad = 0; if (isGone(os.client->GetCurrentPadding(&pad))) { obsLink->broken.store(true); continue; }
             const UINT32 n = os.bufferFrames - pad;
             if (n == 0) continue;
             BYTE* data = nullptr;
@@ -1138,67 +1214,177 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         }
     });
 
-    { BYTE* d0 = nullptr; HR(hs.ren->GetBuffer(hs.bufferFrames, &d0)); HR(hs.ren->ReleaseBuffer(hs.bufferFrames, AUDCLNT_BUFFERFLAGS_SILENT)); }
-    for (auto& s : srcs) if (!s->isTone) HR(s->cs.client->Start());
-    HR(hs.client->Start()); HR(ss.client->Start()); if (obsOk) HR(os.client->Start());
+    if (hs.client) { BYTE* d0 = nullptr; HR(hs.ren->GetBuffer(hs.bufferFrames, &d0)); HR(hs.ren->ReleaseBuffer(hs.bufferFrames, AUDCLNT_BUFFERFLAGS_SILENT)); }
+    for (auto& s : srcs) if (!s->isTone && s->cs.client) HR(s->cs.client->Start());
+    if (hs.client) HR(hs.client->Start());
+    if (ss.client) HR(ss.client->Start());
+    if (obsOk) HR(os.client->Start());
 
     std::printf("Réglage Windows : %s.\n", gThrottleMsg);
     std::printf("En marche. Tab = source suivante, ↑/↓ casque, ←/→ stream, m = muet casque, s = muet stream,\n"
                 "  g = gate, n = anti-bruit de voix (stream), e = égaliseur, c = compresseur, v = voix (p = préréglage), o = écho, r = réverb, h = écoute écho+réverb au casque, w = écoute de la voix changée au casque (de la source choisie), l = limiteur, 1-9 = pads, 0 = stop pads, q = quitter.\n\n");
     const int gateParticipants = 2 + (obsOk ? 1 : 0) + (int)std::count_if(srcs.begin(), srcs.end(), [](const std::unique_ptr<Source>& x) { return !x->isTone; });   // fils casque + stream + une capture par source ouverte au lancement
+    // Ouvre le flux d'un lien (fil audio du lien garé). Rend « » ou le code d'erreur de Windows ; en cas d'échec rien ne reste ouvert.
+    auto openLink = [&](Link& l, IMMDevice* dev) -> std::string {
+        std::string err; gHrThrows = true;
+        try {
+            if (l.ef) openExcl(*l.st, *l.ef, dev, l.capture, ea.headMs, sr);
+            else { openStream(*l.st, dev, l.capture, 0); if (!isFloat(l.st->fmt) || l.st->fmt->nSamplesPerSec != 48000) throw HrFail{0x88890008UL}; }
+        } catch (const HrFail& f) { err = hexHr((HRESULT)f.hr); closeStream(*l.st); }
+        gHrThrows = false; return err;
+    };
+    auto startLink = [&](Link& l) -> std::string {
+        std::string err; gHrThrows = true;
+        try {
+            if (&l == headLink) {
+                if (SUCCEEDED(hs.client->GetService(__uuidof(IAudioClock), reinterpret_cast<void**>(&headClock))) && headClock) { if (FAILED(headClock->GetFrequency(&headClockFreq))) headClockFreq = 0; }
+                BYTE* d0 = nullptr; HR(hs.ren->GetBuffer(hs.bufferFrames, &d0)); HR(hs.ren->ReleaseBuffer(hs.bufferFrames, AUDCLNT_BUFFERFLAGS_SILENT));
+            }
+            HR(l.st->client->Start());
+        } catch (const HrFail& f) { err = hexHr((HRESULT)f.hr); }
+        gHrThrows = false; return err;
+    };
+    auto flowList = [&](EDataFlow flow, std::vector<EndpointId>& out) { return listIds(en, flow, DEVICE_STATE_ACTIVE, out); };      // faux si Windows ne répond pas (on ne conclut alors rien)
+    auto isActive = [&](const Link& l) { std::vector<EndpointId> v; if (!flowList(l.capture ? eCapture : eRender, v)) return true; for (const auto& e : v) if (e.id == l.id) return true; return false; };
+
     // Redémarrage léger de l'audio. Rend « » si tout est reparti, sinon la raison ; en cas d'échec les fils restent garés et le moteur se relance entièrement (jamais de reprise sur des flux à moitié rouverts).
+    // Un périphérique débranché est simplement laissé de côté : la surveillance le rouvrira à son retour.
     auto softRestartAudio = [&]() -> std::string {
         struct Snap { UINT32 buf, per; int ch, bits; };
-        auto snapOf = [](const Stream& st, const ExclFmt* f) { return Snap{st.bufferFrames, st.periodFrames, f ? f->ch : 0, f ? f->bits : 0}; };
+        auto snapOf = [](const Link& l) { return Snap{l.st->bufferFrames, l.st->periodFrames, l.ef ? l.ef->ch : 0, l.ef ? l.ef->bits : 0}; };
         auto same = [](const Snap& a, const Snap& b) { return a.buf == b.buf && a.per == b.per && a.ch == b.ch && a.bits == b.bits; };
         if (!gGate.pause(gateParticipants, 3000, gStop)) return TR("les fils audio n'ont pas répondu à temps", "the audio threads did not answer in time");
-        const Snap oldH = snapOf(hs, &hf), oldS = snapOf(ss, nullptr), oldO = snapOf(os, nullptr);
-        std::vector<Snap> oldSrc; for (const auto& r : reopen) oldSrc.push_back(snapOf(r.s->cs, r.excl ? &r.s->cf : nullptr));
+        std::vector<Snap> old; for (const auto& l : links) old.push_back(snapOf(*l));
         safeRelease(headClock); headClockFreq = 0;
-        auto closeAll = [&] { closeStream(hs); closeStream(ss); if (obsOk) closeStream(os); for (auto& r : reopen) closeStream(r.s->cs); };
+        auto closeAll = [&] { for (auto& l : links) closeStream(*l->st); };
         closeAll();
         std::string err = TR("aucune tentative", "no attempt");
         for (int attempt = 0; attempt < 6 && !err.empty(); ++attempt) {      // un périphérique exclusif met parfois un instant à se libérer
             Sleep(attempt == 0 ? 120 : 250);
-            gHrThrows = true;
-            try {
-                for (auto& r : reopen) {
-                    if (r.excl) openExcl(r.s->cs, r.s->cf, r.dev, true, ea.headMs, sr);
-                    else { openStream(r.s->cs, r.dev, true, 0); if (!isFloat(r.s->cs.fmt) || r.s->cs.fmt->nSamplesPerSec != 48000) throw HrFail{0x88890008UL}; }
-                }
-                openExcl(hs, hf, rens[hi].dev, false, ea.headMs, sr);
-                openStream(ss, rens[si].dev, false, 0);
-                if (!isFloat(ss.fmt) || ss.fmt->nSamplesPerSec != 48000) throw HrFail{0x88890008UL};
-                if (obsOk) { openStream(os, rens[oi].dev, false, 0); if (!isFloat(os.fmt) || os.fmt->nSamplesPerSec != 48000) throw HrFail{0x88890008UL}; }
-                err.clear();
-            } catch (const HrFail& f) { err = TR("Windows a refusé de rouvrir un flux audio (", "Windows refused to reopen an audio stream (") + hexHr((HRESULT)f.hr) + ")"; closeAll(); }
-            gHrThrows = false;
+            err.clear();
+            for (auto& l : links) {
+                if (l->watch.lost()) continue;
+                const std::string e = openLink(*l, l->dev);
+                if (e.empty()) continue;
+                if (!isActive(*l)) { l->watch.markLost(); if (l->src) l->src->lost.store(true); continue; }   // il vient d'être débranché
+                err = TR("Windows a refusé de rouvrir un flux audio (", "Windows refused to reopen an audio stream (") + e + ")";
+                closeAll(); break;
+            }
         }
         if (!err.empty()) return err;
-        bool sameFormat = same(oldH, snapOf(hs, &hf)) && same(oldS, snapOf(ss, nullptr)) && (!obsOk || same(oldO, snapOf(os, nullptr)));
-        for (size_t i = 0; i < reopen.size(); ++i) sameFormat = sameFormat && same(oldSrc[i], snapOf(reopen[i].s->cs, reopen[i].excl ? &reopen[i].s->cf : nullptr));
-        if (!sameFormat) return TR("le format audio a changé (fréquence ou taille de tampon) : relance complète nécessaire", "the audio format changed (sample rate or buffer size): a full restart is needed");
+        for (size_t i = 0; i < links.size(); ++i) if (!links[i]->watch.lost() && !same(old[i], snapOf(*links[i]))) return TR("le format audio a changé (fréquence ou taille de tampon) : relance complète nécessaire", "the audio format changed (sample rate or buffer size): a full restart is needed");
         // état des files : producteurs rouverts → horloge à zéro ; toutes les sources (même ajoutées à chaud, dont la capture n'a pas bougé) → file vidée et estimation recalée
-        for (auto& r : reopen) { r.s->clkH->reset(); r.s->clkS->reset(); }
+        for (auto& l : links) { l->open = !l->watch.lost(); l->broken.store(false); if (l->open && l->src) { l->src->clkH->reset(); l->src->clkS->reset(); } }
         const size_t nSl = gSlotCount.load(std::memory_order_acquire); const double tNow = qpcNowSeconds();
         for (size_t k = 0; k < nSl; ++k) {
             Source* sp = gSlots[k].load(std::memory_order_acquire);
             if (!sp || sp->isTone || !sp->readH) continue;
-            sp->startedH = sp->startedS = false; sp->warmH = sp->warmS = false;       // les sources redémarrent comme au lancement : muettes le temps de remplir la file
+            sp->startedH = sp->startedS = false; sp->warmH = sp->warmS = false; sp->back.store(false);       // les sources redémarrent comme au lancement : muettes le temps de remplir la file
             sp->readH->resync(tNow); sp->readS->resync(tNow);
         }
         master.healthHead.resetCounters(); master.healthStream.resetCounters(); master.catchups = 0;   // page de santé repartie de zéro : on voit tout de suite si le grésillement revient
-        gHrThrows = true;
-        try {
-            if (SUCCEEDED(hs.client->GetService(__uuidof(IAudioClock), reinterpret_cast<void**>(&headClock))) && headClock) { if (FAILED(headClock->GetFrequency(&headClockFreq))) headClockFreq = 0; }
-            BYTE* d0 = nullptr; HR(hs.ren->GetBuffer(hs.bufferFrames, &d0)); HR(hs.ren->ReleaseBuffer(hs.bufferFrames, AUDCLNT_BUFFERFLAGS_SILENT));
-            for (auto& r : reopen) HR(r.s->cs.client->Start());
-            HR(hs.client->Start()); HR(ss.client->Start()); if (obsOk) HR(os.client->Start());
-        } catch (const HrFail& f) { gHrThrows = false; return TR("Windows a refusé de redémarrer un flux audio (", "Windows refused to restart an audio stream (") + hexHr((HRESULT)f.hr) + ")"; }
-        gHrThrows = false;
+        for (auto& l : links) {
+            if (!l->open) continue;
+            const std::string e = startLink(*l);
+            if (!e.empty()) return TR("Windows a refusé de redémarrer un flux audio (", "Windows refused to restart an audio stream (") + e + ")";
+        }
         gGate.resume();
         return "";
     };
+
+    // ── Reconnexion automatique : deux fois par seconde, chaque périphérique ouvert est vérifié (core/device_link.hpp décide, testé sous Linux).
+    auto closeLink = [&](Link& l) {
+        if (l.src) l.src->lost.store(true);
+        if (!l.gate.pause(1, 1000, gStop)) return;                 // fil occupé : on réessaie au passage suivant
+        if (&l == headLink) { safeRelease(headClock); headClockFreq = 0; }
+        closeStream(*l.st); l.open = false; l.gate.resume();
+    };
+    auto reopenLink = [&](Link& l, const EndpointId& found) -> bool {
+        IMMDevice* dev = nullptr; if (FAILED(en->GetDevice(widen(found.id).c_str(), &dev)) || !dev) return false;
+        if (!l.gate.pause(1, 1000, gStop)) { safeRelease(dev); return false; }
+        std::string e = openLink(l, dev);
+        if (e.empty()) { e = startLink(l); if (!e.empty()) { if (&l == headLink) { safeRelease(headClock); headClockFreq = 0; } closeStream(*l.st); } }
+        const bool ok = e.empty();
+        if (ok) {
+            safeRelease(l.dev); l.dev = dev; l.open = true; l.broken.store(false);
+            { std::lock_guard<std::mutex> g(srcMx);
+              l.id = found.id; l.name = found.name;
+              if (std::string(l.role) == "mic") { micId = found.id; dir.micName = found.name; }
+              else if (&l == headLink) dir.headName = found.name; }
+            const size_t nSl = gSlotCount.load(std::memory_order_acquire);
+            if (l.src) {                                             // entrée : horloge neuve (la période peut différer), puis chaque chemin se recale
+                const UINT32 per = l.ef ? l.st->bufferFrames : l.st->periodFrames;
+                std::lock_guard<std::mutex> g(srcMx);                // le bilan de dérive (API) lit ces horloges
+                *l.src->clkH = ProducerClock(sr, per); *l.src->clkS = ProducerClock(sr, per);
+                l.src->rejoinH.store(true); l.src->rejoinS.store(true); l.src->back.store(true); l.src->lost.store(false);
+            } else for (size_t k = 0; k < nSl; ++k) {                // sortie : ses files se sont remplies pendant la coupure, on jette ce vieux son
+                Source* sp = gSlots[k].load(std::memory_order_acquire); if (!sp || sp->isTone) continue;
+                if (&l == headLink) { sp->rejoinH.store(true); sp->fx.periodFrames = (int)hs.bufferFrames; }
+                else if (&l == streamLink) sp->rejoinS.store(true);
+            }
+        } else { safeRelease(dev); std::printf("\n[!] %s : impossible de rouvrir pour l'instant (%s), nouvel essai bientôt.\n", l.name.c_str(), e.c_str()); }
+        l.gate.resume();
+        return ok;
+    };
+    // Piste « périphérique » ajoutée à chaud : on remplace sa capture (nul = silence en attendant). Appelé avec srcMx pris.
+    auto swapCapture = [&](Source* p, const std::string* id) -> bool {
+        p->stopCap.store(true); if (p->capThread.joinable()) p->capThread.join(); p->stopCap.store(false);
+        closeDyn(p->dc); p->dc = DynCap{}; p->capBroken.store(false);
+        bool ok = false; IMMDevice* dev = nullptr;
+        if (id && SUCCEEDED(en->GetDevice(widen(*id).c_str(), &dev)) && dev) {
+            ok = openDeviceCapture(dev, p->dc).empty() && SUCCEEDED(p->dc.client->Start());
+            if (!ok) { closeDyn(p->dc); p->dc = DynCap{}; }
+            safeRelease(dev);
+        }
+        p->capThread = std::thread(dynCaptureLoop, p, sr);
+        return ok;
+    };
+    auto idsOf = [](const std::vector<EndpointId>& v) { std::set<std::string> s; for (const auto& e : v) s.insert(e.id); return s; };
+    auto pollLinks = [&] {
+        std::vector<EndpointId> ins, outs;
+        if (!flowList(eCapture, ins) || !flowList(eRender, outs)) return;
+        const double now = qpcNowSeconds();
+        // Perdu : on attend le même périphérique (ou le même nom sur une autre prise). Sinon : seulement l'identifiant exact.
+        auto find = [](const LinkWatch& w, const std::string& id, const std::string& name, const std::set<std::string>& known, const std::vector<EndpointId>& act) {
+            if (w.lost()) return id.empty() ? std::max(-1, findConfigured(name, act)) : findReturned(id, name, known, act);
+            for (size_t i = 0; i < act.size(); ++i) if (act[i].id == id) return (int)i;
+            return -1;
+        };
+        for (auto& up : links) {
+            Link& l = *up; const std::vector<EndpointId>& act = l.capture ? ins : outs;
+            const int k = find(l.watch, l.id, l.name, l.known, act);
+            const bool was = l.watch.lost();
+            const bool retry = l.watch.poll(k >= 0, l.broken.load(), now);
+            if (!l.watch.lost()) { l.known = idsOf(act); continue; }
+            if (!was) std::printf("\n[!] %s : débranché. Soriq attend son retour, le reste continue.\n", l.name.c_str());
+            if (l.open) closeLink(l);
+            if (retry && !l.open && k >= 0) {
+                const bool ok = reopenLink(l, act[(size_t)k]);
+                l.watch.reopened(ok, qpcNowSeconds());
+                if (ok) std::printf("\n%s : reconnecté.\n", l.name.c_str());
+            }
+        }
+        std::lock_guard<std::mutex> g(srcMx);
+        std::vector<api::LostDevice> gone;
+        for (const auto& l : links) if (l->watch.lost()) gone.push_back({l->role, l->name, l->watch.failedOnce()});
+        for (size_t i = 0; i < apiMap.size(); ++i) {
+            Source* p = apiMap[i]; if (!p || !p->removable || p->kind != "device" || p->removed.load()) continue;
+            const std::string name = apiSrcs[i].origName.empty() ? apiSrcs[i].name : apiSrcs[i].origName;   // nom Windows de départ (la piste a pu être renommée)
+            const int k = find(p->watch, p->key, name, p->known, ins);
+            const bool retry = p->watch.poll(k >= 0, p->capBroken.load(), now);
+            if (!p->watch.lost()) { p->known = idsOf(ins); continue; }
+            p->lost.store(true);
+            if (p->dc.client) swapCapture(p, nullptr);
+            if (retry && k >= 0) {
+                const bool ok = swapCapture(p, &ins[(size_t)k].id);
+                p->watch.reopened(ok, qpcNowSeconds());
+                if (ok) { p->key = ins[(size_t)k].id; apiSrcs[i].key = p->key; p->rejoinH.store(true); p->rejoinS.store(true); p->back.store(true); p->lost.store(false); std::printf("\n%s : reconnecté.\n", apiSrcs[i].name.c_str()); continue; }
+            }
+            gone.push_back({"source", apiSrcs[i].name, p->watch.failedOnce()});
+        }
+        lostNow = std::move(gone);
+    };
+    auto lastLinkPoll = std::chrono::steady_clock::now();
     size_t sel = 0;
     auto lastDraw = std::chrono::steady_clock::now() - std::chrono::seconds(1);   // l'écriture dans la console coûte cher sous Windows : on rafraîchit 4 fois par seconde, pas 16
     for (;;) {
@@ -1211,6 +1397,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
             if (e.empty()) { { std::lock_guard<std::mutex> g(gArMx); gArMsg.clear(); } ++gArCount; gArState = 2; std::printf("Audio redémarré en %d ms.\n", ms); }
             else { { std::lock_guard<std::mutex> g(gArMx); gArMsg = e; } gArState = 3; std::printf("Redémarrage de l'audio impossible : %s.\nRelance complète du moteur…\n", e.c_str()); gRestartRequested = true; }
         }
+        if (!gRestartRequested.load() && std::chrono::steady_clock::now() - lastLinkPoll >= std::chrono::milliseconds(500)) { lastLinkPoll = std::chrono::steady_clock::now(); pollLinks(); }
         if (gQuitRequested.load()) { std::printf("\nArrêt demandé depuis la zone de notification.\n"); break; }
         if (gRestartRequested.load()) { std::printf("\nRedémarrage du moteur demandé depuis la page : arrêt propre, puis relance…\n"); break; }
         bool keyHit = false;
@@ -1311,6 +1498,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     }
     for (auto& s : srcs) closeStream(s->cs);
     closeStream(hs); closeStream(ss); if (obsOk) closeStream(os);
+    for (auto& l : links) safeRelease(l->dev);
     return 0;
 }
 

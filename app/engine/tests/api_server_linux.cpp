@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
     // réglages de démarrage factices (Réglages > Audio, Démarrage) ; /test/quits donne le nombre de demandes « Quitter »
     static std::atomic<int> quitCount{0}; static std::mutex cfgMx;
     static std::atomic<int> cableMode{std::getenv("SORIQ_FAKE_NOCABLE") ? 0 : 2};   // nombre de câbles virtuels « installés » ; /test/cables?n= le change (test de l'encart « pas de câble »)
-    static std::map<std::string, std::string> cfg = {{"micro", "Microphone (Fifine SC3)"}, {"casque", "Haut-parleurs (Realtek Audio)"}, {"stream", cableMode.load() ? "CABLE Input (VB-Audio Virtual Cable)" : "24G2W1G4 (NVIDIA High Definition Audio)"}, {"stream2", std::getenv("SORIQ_FAKE_OBS") ? "CABLE-B Input (VB-Audio Cable B)" : ""}, {"port", "17900"}, {"auto_open", "1"}, {"autostart", "0"}, {"assistant_fait", std::getenv("SORIQ_FAKE_FIRST_RUN") ? "0" : "1"}, {"notes_vues", std::getenv("SORIQ_FAKE_SEEN") ? std::getenv("SORIQ_FAKE_SEEN") : "0.66"}, {"maj_vue", ""}, {"verif_maj", "1"}};
+    static std::map<std::string, std::string> cfg = {{"micro", "Microphone (Fifine SC3)"}, {"casque", "Haut-parleurs (Realtek Audio)"}, {"stream", cableMode.load() ? "CABLE Input (VB-Audio Virtual Cable)" : "24G2W1G4 (NVIDIA High Definition Audio)"}, {"stream2", std::getenv("SORIQ_FAKE_OBS") ? "CABLE-B Input (VB-Audio Cable B)" : ""}, {"port", "17900"}, {"auto_open", "1"}, {"autostart", "0"}, {"assistant_fait", std::getenv("SORIQ_FAKE_FIRST_RUN") ? "0" : "1"}, {"notes_vues", std::getenv("SORIQ_FAKE_SEEN") ? std::getenv("SORIQ_FAKE_SEEN") : "0.67"}, {"maj_vue", ""}, {"verif_maj", "1"}};
     static const std::vector<std::string> fakeCaps = {"Microphone (Fifine SC3)", "Micro Câble virtuel A (Virtual Cable)", "Entrée ligne (Realtek Audio)"};
     static const std::vector<std::string> fakeRens = {"Haut-parleurs (Realtek Audio)", "24G2W1G4 (NVIDIA High Definition Audio)", "CABLE Input (VB-Audio Virtual Cable)", "CABLE-B Input (VB-Audio Cable B)", "Casque (Fifine SC3)"};
     if (std::getenv("SORIQ_FAKE_APP")) {
@@ -85,7 +85,7 @@ int main(int argc, char** argv) {
             std::lock_guard<std::mutex> g(cfgMx);
             auto list = [](const std::vector<std::string>& v) { std::string j = "["; for (size_t i = 0; i < v.size(); ++i) j += (i ? ",\"" : "\"") + http::jsonEscape(v[i]) + "\""; return j + "]"; };
             return "{\"micro\":\"" + http::jsonEscape(cfg["micro"]) + "\",\"casque\":\"" + http::jsonEscape(cfg["casque"]) + "\",\"stream\":\"" + http::jsonEscape(cfg["stream"]) + "\",\"stream2\":\"" + http::jsonEscape(cfg["stream2"]) + "\",\"port\":" + cfg["port"] + ",\"auto_open\":" + (cfg["auto_open"] == "1" ? "true" : "false") +
-                   ",\"autostart\":" + (cfg["autostart"] == "1" ? "true" : "false") + ",\"assistant_fait\":" + (cfg["assistant_fait"] == "1" ? "true" : "false") + ",\"ini_path\":\"C:\\\\Users\\\\toi\\\\AppData\\\\Local\\\\Programs\\\\Soriq\\\\soriq.ini\",\"capture\":" + list(fakeCaps) + ",\"render\":" + list([&] { std::vector<std::string> v; int k = 0; for (const auto& n : fakeRens) { if (n.rfind("CABLE", 0) == 0 && ++k > cableMode.load()) continue; v.push_back(n); } return v; }()) + ",\"notes_vues\":\"" + cfg["notes_vues"] + "\",\"maj_vue\":\"" + cfg["maj_vue"] + "\",\"verif_maj\":" + (cfg["verif_maj"] == "0" ? "false" : "true") + ",\"version\":\"0.66\"}";
+                   ",\"autostart\":" + (cfg["autostart"] == "1" ? "true" : "false") + ",\"assistant_fait\":" + (cfg["assistant_fait"] == "1" ? "true" : "false") + ",\"ini_path\":\"C:\\\\Users\\\\toi\\\\AppData\\\\Local\\\\Programs\\\\Soriq\\\\soriq.ini\",\"capture\":" + list(fakeCaps) + ",\"render\":" + list([&] { std::vector<std::string> v; int k = 0; for (const auto& n : fakeRens) { if (n.rfind("CABLE", 0) == 0 && ++k > cableMode.load()) continue; v.push_back(n); } return v; }()) + ",\"notes_vues\":\"" + cfg["notes_vues"] + "\",\"maj_vue\":\"" + cfg["maj_vue"] + "\",\"verif_maj\":" + (cfg["verif_maj"] == "0" ? "false" : "true") + ",\"version\":\"0.67\"}";
         };
         dir.appConfigSet = [](const std::map<std::string, std::string>& q) -> std::string {
             std::lock_guard<std::mutex> g(cfgMx);
@@ -100,6 +100,14 @@ int main(int argc, char** argv) {
     }
     if (!std::getenv("SORIQ_FAKE_NOPADDIR")) { char tmpl[] = "/tmp/soriq-sons-XXXXXX"; if (mkdtemp(tmpl)) dir.padsDir = tmpl; }   // dossier des sons ajoutés depuis la page (un dossier neuf à chaque lancement)
     dir.micName = "Microphone (Fifine SC3)"; dir.headName = "Haut-parleurs (Realtek Audio)"; dir.streamName = "CABLE Input (VB-Audio Virtual Cable)";
+    // Débranchements simulés : SORIQ_FAKE_LOST_FILE = fichier relu à chaque état, une ligne « role|nom|bloqué(0/1) » par périphérique perdu.
+    if (const char* lf = std::getenv("SORIQ_FAKE_LOST_FILE")) {
+        static const std::string path = lf;
+        dir.lostDevices = [] { std::vector<api::LostDevice> v; std::ifstream in(path); std::string line;
+            while (std::getline(in, line)) { const size_t a = line.find('|'), b = line.rfind('|'); if (a == std::string::npos || b <= a) continue; v.push_back({line.substr(0, a), line.substr(a + 1, b - a - 1), line.substr(b + 1) == "1"}); }
+            return v; };
+        srcs[0].lost = [] { std::ifstream in(path); std::string line; while (std::getline(in, line)) if (line.rfind("mic|", 0) == 0) return true; return false; };
+    }
     if (std::getenv("SORIQ_FAKE_OBS")) { dir.obsName = "CABLE-B Input (VB-Audio Cable B)"; master.obsOn = true; }
     else if (std::getenv("SORIQ_FAKE_OBS_ERR")) dir.obsError = "périphérique introuvable ou ambigu : vérifie le nom dans Réglages";
     // Activité factice des applications, réglable pendant le test (/test/active?key=4242&v=0|1, /test/proc?key=4242&alive=0|1) : sert à tester l'ajout automatique.

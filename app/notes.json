@@ -2,6 +2,14 @@
   "_lisez_moi": "Notes de version : la fenêtre « Quoi de neuf » de l'application et le texte de la release GitHub viennent d'ici. À chaque nouvelle version, ajouter une entrée EN HAUT puis relancer engine/tools/embed_ui.py. type : new, better ou fix.",
   "versions": [
     {
+      "v": "0.67",
+      "date": "2026-12-28",
+      "items": [
+        {"type": "new", "fr": ["Reconnexion automatique", "Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché."], "en": ["Automatic reconnection", "Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet."]},
+        {"type": "new", "fr": ["Alerte de périphérique débranché", "Un bandeau t’indique quel périphérique manque, sur toutes les pages."], "en": ["Unplugged device alert", "A banner tells you which device is missing, on every page."]}
+      ]
+    },
+    {
       "v": "0.66",
       "date": "2026-12-28",
       "items": [

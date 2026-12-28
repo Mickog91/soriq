@@ -286,7 +286,7 @@ static std::string configJson() {
     return "{\"micro\":\"" + http::jsonEscape(iniFirst(cfg, "micro")) + "\",\"casque\":\"" + http::jsonEscape(iniFirst(cfg, "casque")) + "\",\"stream\":\"" + http::jsonEscape(iniFirst(cfg, "stream")) + "\",\"stream2\":\"" + http::jsonEscape(iniFirst(cfg, "stream2")) +
            "\",\"port\":" + std::to_string(port > 0 ? port : 17900) + ",\"auto_open\":" + (of == "0" ? "false" : "true") + ",\"autostart\":" + (autostartOn() ? "true" : "false") + ",\"assistant_fait\":" + (iniFirst(cfg, "assistant") == "1" ? "true" : "false") +
            ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"notes_vues\":\"" + http::jsonEscape(iniFirst(cfg, "notes_vues")) + "\",\"maj_vue\":\"" + http::jsonEscape(iniFirst(cfg, "maj_vue")) + "\",\"verif_maj\":" + (iniFirst(cfg, "verif_maj") == "0" ? "false" : "true") +
-           ",\"version\":\"0.66\"}";
+           ",\"version\":\"0.67\"}";
 }
 static std::string configSet(const std::map<std::string, std::string>& q) {
     std::vector<std::string> caps, rens; listNames(caps, rens);
@@ -300,7 +300,7 @@ static std::string configSet(const std::map<std::string, std::string>& q) {
         for (unsigned char c : v) if (c < 0x20) return std::string(d.label) + TR(" : caractères interdits.", " : forbidden characters.");
         if (!caps.empty() || !rens.empty()) {
             const int n = matchCount(*d.list, v);
-            if (n != 1) return std::string(d.label) + TR(" : « ", " : “ ") + v + TR(" » ", " ” ") + (n == 0 ? TR("n'existe pas.", "does not exist.") : TR("correspond à plusieurs périphériques.", "matches several devices."));
+            if (n != 1 && !(n == 0 && v == iniFirst(readIni(gIniPath), d.key))) return std::string(d.label) + TR(" : « ", " : “ ") + v + TR(" » ", " ” ") + (n == 0 ? TR("n'existe pas.", "does not exist.") : TR("correspond à plusieurs périphériques.", "matches several devices."));
         }
         text = soriq::ini::setKey(text, d.key, v);
     }
@@ -310,7 +310,7 @@ static std::string configSet(const std::map<std::string, std::string>& q) {
         for (unsigned char c : v) if (c < 0x20) return TR("Sortie live : caractères interdits.", "Stream output: forbidden characters.");
         if (!v.empty() && (!caps.empty() || !rens.empty())) {
             const int n = matchCount(rens, v);
-            if (n != 1) return TR("Sortie live : « ", "Stream output: “ ") + v + TR(" » ", " ” ") + (n == 0 ? TR("n'existe pas.", "does not exist.") : TR("correspond à plusieurs périphériques.", "matches several devices."));
+            if (n != 1 && !(n == 0 && v == iniFirst(readIni(gIniPath), "stream2"))) return TR("Sortie live : « ", "Stream output: “ ") + v + TR(" » ", " ” ") + (n == 0 ? TR("n'existe pas.", "does not exist.") : TR("correspond à plusieurs périphériques.", "matches several devices."));
         }
         auto st = q.find("stream"); const std::string other = trimStr(st != q.end() ? st->second : iniFirst(readIni(gIniPath), "stream"));
         auto hd = q.find("casque"); const std::string head = trimStr(hd != q.end() ? hd->second : iniFirst(readIni(gIniPath), "casque"));

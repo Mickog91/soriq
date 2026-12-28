@@ -608,7 +608,12 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to r
 .othernote .btn{flex:none;min-height:36px;padding:4px 14px}
 .off .who{flex-wrap:wrap}
 .off .teqbox,.off .eqbtn{display:none}   /* piste dont le programme est fermé : juste la piste, comme le Soundboard ; l'égaliseur revient avec le programme */
-.off .vm2{opacity:.45}
+.off .vm2,.unplug .vm2{opacity:.45}
+.chan.unplug,.strip.unplug{border-color:var(--warn);border-style:dashed}
+/* périphérique débranché : bandeau en haut de toutes les pages, il disparaît quand le moteur l'a repris */
+.lostbar{margin:16px 24px 0;padding:10px 14px;border:1px solid var(--warn);border-radius:12px;background:rgba(255,194,71,.1);color:var(--text);font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.lostbar[hidden]{display:none}.lostbar p{margin:0}.lostbar p+p{margin-top:6px}.lostbar b{color:var(--warn)}
+#toast.ok{border-color:var(--ok)}
 .chan.off .routerow,.chan.off .teqbox,.chan.off .fxmore,.strip.off .routerow,.strip.off .eqbtn{display:none}   /* piste d'un programme fermé : juste la piste, sans tous les détails (ils reviennent avec le programme) */
 .addtile b{font-size:16px}
 .addtile small{font-size:13px;color:var(--muted)}
@@ -801,6 +806,7 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
 <div class="shell">
 <nav class="rail" id="rail" aria-label="Pages"></nav>
 <div class="stage">
+<div class="lostbar" id="lostbar" role="alert" hidden></div>
 <main id="view-simple" data-page="mixeur"><h2 class="ptitle">Mixeur</h2>
   <section class="flat" aria-label="Sources du mixeur"><p class="hint">Casque : ce que tu entends. Vocal : ce qui part vers Discord et ton live. « Part vers » choisit où. Les deux curseurs sont indépendants.</p><div id="sources"></div></section>
 </main>
@@ -846,7 +852,7 @@ function pct(v){var d=toDb(v);return Math.max(0,Math.min(100,(d+60)/60*100))}
 function setMeterDb(el,d){el.style.width=Math.max(0,Math.min(100,(d+60)/60*100)).toFixed(1)+'%';el.className=d>-3?'clip':d>-12?'warn':''}
 function setMeter(el,v){setMeterDb(el,toDb(v))}
 function srcDb(s){return s.level_db!==undefined?s.level_db:toDb(s.peak)}
-var toastT=0;function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none'},3500)}
+var toastT=0;function toast(m,good){var t=$('toast');t.textContent=m;t.classList.toggle('ok',!!good);t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none'},3500)}
 
 /* ---- API ---- */
 var connOk=null;
@@ -1173,7 +1179,7 @@ function buildCard(s){
   Array.prototype.forEach.call(root.querySelectorAll('details[data-keep]'),function(d){var k='soriq-open-'+d.getAttribute('data-keep').replace(/\d+$/,'');var v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==='1')d.open=true;d.addEventListener('toggle',function(){try{localStorage.setItem(k,d.open?'1':'0')}catch(e){}})});
   c.root=root;return c}
 function updateCard(c,s){
-  paintRoute(c.route,s);c.root.classList.toggle('off',!!s.offline);if(c.other)c.other.update(s);
+  paintRoute(c.route,s);c.root.classList.toggle('off',!!s.offline);c.root.classList.toggle('unplug',!!s.lost);if(c.other)c.other.update(s);
   setVM2(c.meter,srcDb(s));c.lvl.textContent=srcDb(s)<=-90?'−∞':srcDb(s).toFixed(0).replace('-','−');
   [['head','head_db','head_mute'],['stream','stream_db','stream_mute']].forEach(function(p){var o=c[p[0]];o.sl.setDb(s[p[1]]);if(!o.sl.busy()){o.val.textContent=fmt(s[p[1]])+' dB'}o.mute.setAttribute('aria-pressed',s[p[2]]?'true':'false');var cut=!!s[p[2]];if(o.mute.cut!==cut){o.mute.cut=cut;var ni=icon(cut?MUTE_ICON:o.mute.glyph,18);o.mute.replaceChild(ni,o.mute.ic);o.mute.ic=ni}});
   if(c.teq&&s.teq)c.teq.update(s.teq);
@@ -1581,7 +1587,7 @@ function toggleAdvEq(a){
   var x=h('button',{class:'btn',type:'button',text:'Fermer','aria-label':'Fermer l’égaliseur : '+a.name});x.addEventListener('click',function(){toggleAdvEq(a)});
   box.appendChild(h('div',{class:'eqdhead'},[h('h3',{text:'Égaliseur : '+a.name}),x]));box.appendChild(a.teq.root);box.hidden=false}
 function updateAdv(a,s){
-  paintRoute(a.route,s);a.strip.classList.toggle('off',!!s.offline);if(a.other)a.other.update(s);
+  paintRoute(a.route,s);a.strip.classList.toggle('off',!!s.offline);a.strip.classList.toggle('unplug',!!s.lost);if(a.other)a.other.update(s);
   var d=srcDb(s);setVM2(a.meter,d);a.lvl.textContent=d<=-90?'−∞':d.toFixed(0).replace('-','−');
   [[a.fh,'head_db'],[a.fs,'stream_db']].forEach(function(p){p[0].sl.setDb(s[p[1]]);if(!p[0].sl.busy())p[0].val.textContent=fmt(s[p[1]])+' dB'});
   a.mh.setAttribute('aria-pressed',s.head_mute?'true':'false');a.ms.setAttribute('aria-pressed',s.stream_mute?'true':'false');
@@ -2076,7 +2082,7 @@ function trapKeys(panel,onEsc){
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
 /* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
-var NOTES=[{"v": "0.66", "items": [{"type": "new", "title": "Fenêtre des nouveautés", "text": "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."}, {"type": "new", "title": "Alerte de nouvelle version", "text": "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq parle anglais", "text": "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var NOTES=[{"v": "0.67", "items": [{"type": "new", "title": "Reconnexion automatique", "text": "Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché."}, {"type": "new", "title": "Alerte de périphérique débranché", "text": "Un bandeau t’indique quel périphérique manque, sur toutes les pages."}]}, {"v": "0.66", "items": [{"type": "new", "title": "Fenêtre des nouveautés", "text": "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."}, {"type": "new", "title": "Alerte de nouvelle version", "text": "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq parle anglais", "text": "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
 var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
 var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
 var news=null,upd=null;
@@ -2321,9 +2327,22 @@ function startTour(){
 
 /* ---- boucle ---- */
 var busy=false,wake=0;
+/* ---- périphérique débranché : le moteur le signale (« lost » dans l'état) et le reprend seul ---- */
+var lostKey='',lostSeen={};
+function lostLine(l){
+  if(l.stuck)return [l.name,' est revenu, mais Windows refuse de le rouvrir. Ferme le logiciel qui l’utilise, Soriq réessaie tout seul.'];
+  var title=l.role==='mic'?'Micro débranché':l.role==='head'?'Casque débranché':l.role==='stream'?'Sortie Vocal introuvable':l.role==='obs'?'Sortie Live introuvable':'Entrée débranchée';
+  var help=l.role==='stream'||l.role==='obs'?'Soriq la reprend dès qu’elle revient, le reste continue.':'Rebranche, Soriq reprend tout seul. Le reste continue, et tu peux en choisir un autre dans Réglages.';
+  return [title,l.name+'. '+help]}
+function renderLost(list){
+  list=list||[];var now={};list.forEach(function(l){now[l.role+'|'+l.name]=l.name});
+  Object.keys(lostSeen).forEach(function(k){if(!(k in now))toast(lostSeen[k]+' : reconnecté',true)});lostSeen=now;
+  var key=list.map(function(l){return l.role+'|'+l.name+'|'+(l.stuck?1:0)}).join('\n');
+  if(key===lostKey)return;lostKey=key;var box=$('lostbar');box.textContent='';box.hidden=!list.length;
+  list.forEach(function(l){var x=lostLine(l);box.appendChild(h('p',{},[h('b',{text:x[0]}),document.createTextNode((l.stuck?'':' : ')+x[1])]))})}
 function tick(){
   if(busy||restarting)return;busy=true;var t0=Date.now();
-  api('GET','/v1/state').then(function(st){setConn(true);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
+  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
 function refreshNow(){tick()}
 var padBusy=false;
 function refreshPads(force){if(padBusy&&!force)return;padBusy=true;api('GET','/v1/pads').then(function(r){renderPads(r)}).catch(function(){}).then(function(){padBusy=false})}
@@ -2359,7 +2378,7 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCsp = "default-src 'none'; script-src 'sha256-mFi8M6yx7NcrMhaMkqxRvbVabzOSTQUZRvNTRCWzfhQ='; style-src 'sha256-DUEYJ2mUL1jlZ6jelPwm7Cdjy+HmLajMYa2TQZZr+jQ='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCsp = "default-src 'none'; script-src 'sha256-NUKZFfynh4aO2NWfEEVjWdrpHh9v3jin6GlnDkf3lrU='; style-src 'sha256-oCVq6UJm+jqnG7kdSkDAqDiHFfbS0ySvMd+ry3selj4='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 static const char* const kHtmlEn = R"SORIQUI(<!doctype html>
 <html lang="en">
 <head>
@@ -2967,7 +2986,12 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to r
 .othernote .btn{flex:none;min-height:36px;padding:4px 14px}
 .off .who{flex-wrap:wrap}
 .off .teqbox,.off .eqbtn{display:none}   /* piste dont le programme est fermé : juste la piste, comme le Soundboard ; l'égaliseur revient avec le programme */
-.off .vm2{opacity:.45}
+.off .vm2,.unplug .vm2{opacity:.45}
+.chan.unplug,.strip.unplug{border-color:var(--warn);border-style:dashed}
+/* périphérique débranché : bandeau en haut de toutes les pages, il disparaît quand le moteur l'a repris */
+.lostbar{margin:16px 24px 0;padding:10px 14px;border:1px solid var(--warn);border-radius:12px;background:rgba(255,194,71,.1);color:var(--text);font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.lostbar[hidden]{display:none}.lostbar p{margin:0}.lostbar p+p{margin-top:6px}.lostbar b{color:var(--warn)}
+#toast.ok{border-color:var(--ok)}
 .chan.off .routerow,.chan.off .teqbox,.chan.off .fxmore,.strip.off .routerow,.strip.off .eqbtn{display:none}   /* piste d'un programme fermé : juste la piste, sans tous les détails (ils reviennent avec le programme) */
 .addtile b{font-size:16px}
 .addtile small{font-size:13px;color:var(--muted)}
@@ -3160,6 +3184,7 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
 <div class="shell">
 <nav class="rail" id="rail" aria-label="Pages"></nav>
 <div class="stage">
+<div class="lostbar" id="lostbar" role="alert" hidden></div>
 <main id="view-simple" data-page="mixeur"><h2 class="ptitle">Mixer</h2>
   <section class="flat" aria-label="Mixer sources"><p class="hint">Headphones: what you hear. Voice chat: what goes to Discord and your stream. “Sends to” picks where. The two sliders are independent.</p><div id="sources"></div></section>
 </main>
@@ -3205,7 +3230,7 @@ function pct(v){var d=toDb(v);return Math.max(0,Math.min(100,(d+60)/60*100))}
 function setMeterDb(el,d){el.style.width=Math.max(0,Math.min(100,(d+60)/60*100)).toFixed(1)+'%';el.className=d>-3?'clip':d>-12?'warn':''}
 function setMeter(el,v){setMeterDb(el,toDb(v))}
 function srcDb(s){return s.level_db!==undefined?s.level_db:toDb(s.peak)}
-var toastT=0;function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none'},3500)}
+var toastT=0;function toast(m,good){var t=$('toast');t.textContent=m;t.classList.toggle('ok',!!good);t.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){t.style.display='none'},3500)}
 
 /* ---- API ---- */
 var connOk=null;
@@ -3532,7 +3557,7 @@ function buildCard(s){
   Array.prototype.forEach.call(root.querySelectorAll('details[data-keep]'),function(d){var k='soriq-open-'+d.getAttribute('data-keep').replace(/\d+$/,'');var v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==='1')d.open=true;d.addEventListener('toggle',function(){try{localStorage.setItem(k,d.open?'1':'0')}catch(e){}})});
   c.root=root;return c}
 function updateCard(c,s){
-  paintRoute(c.route,s);c.root.classList.toggle('off',!!s.offline);if(c.other)c.other.update(s);
+  paintRoute(c.route,s);c.root.classList.toggle('off',!!s.offline);c.root.classList.toggle('unplug',!!s.lost);if(c.other)c.other.update(s);
   setVM2(c.meter,srcDb(s));c.lvl.textContent=srcDb(s)<=-90?'−∞':srcDb(s).toFixed(0).replace('-','−');
   [['head','head_db','head_mute'],['stream','stream_db','stream_mute']].forEach(function(p){var o=c[p[0]];o.sl.setDb(s[p[1]]);if(!o.sl.busy()){o.val.textContent=fmt(s[p[1]])+' dB'}o.mute.setAttribute('aria-pressed',s[p[2]]?'true':'false');var cut=!!s[p[2]];if(o.mute.cut!==cut){o.mute.cut=cut;var ni=icon(cut?MUTE_ICON:o.mute.glyph,18);o.mute.replaceChild(ni,o.mute.ic);o.mute.ic=ni}});
   if(c.teq&&s.teq)c.teq.update(s.teq);
@@ -3940,7 +3965,7 @@ function toggleAdvEq(a){
   var x=h('button',{class:'btn',type:'button',text:'Close','aria-label':'Close the equalizer: '+a.name});x.addEventListener('click',function(){toggleAdvEq(a)});
   box.appendChild(h('div',{class:'eqdhead'},[h('h3',{text:'Equalizer: '+a.name}),x]));box.appendChild(a.teq.root);box.hidden=false}
 function updateAdv(a,s){
-  paintRoute(a.route,s);a.strip.classList.toggle('off',!!s.offline);if(a.other)a.other.update(s);
+  paintRoute(a.route,s);a.strip.classList.toggle('off',!!s.offline);a.strip.classList.toggle('unplug',!!s.lost);if(a.other)a.other.update(s);
   var d=srcDb(s);setVM2(a.meter,d);a.lvl.textContent=d<=-90?'−∞':d.toFixed(0).replace('-','−');
   [[a.fh,'head_db'],[a.fs,'stream_db']].forEach(function(p){p[0].sl.setDb(s[p[1]]);if(!p[0].sl.busy())p[0].val.textContent=fmt(s[p[1]])+' dB'});
   a.mh.setAttribute('aria-pressed',s.head_mute?'true':'false');a.ms.setAttribute('aria-pressed',s.stream_mute?'true':'false');
@@ -4435,7 +4460,7 @@ function trapKeys(panel,onEsc){
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
 /* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
-var NOTES=[{"v": "0.66", "items": [{"type": "new", "title": "What’s new window", "text": "After each update, Soriq shows you what changed. You can open it again in Settings, About."}, {"type": "new", "title": "New version alert", "text": "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq speaks English", "text": "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var NOTES=[{"v": "0.67", "items": [{"type": "new", "title": "Automatic reconnection", "text": "Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet."}, {"type": "new", "title": "Unplugged device alert", "text": "A banner tells you which device is missing, on every page."}]}, {"v": "0.66", "items": [{"type": "new", "title": "What’s new window", "text": "After each update, Soriq shows you what changed. You can open it again in Settings, About."}, {"type": "new", "title": "New version alert", "text": "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq speaks English", "text": "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
 var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
 var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
 var news=null,upd=null;
@@ -4680,9 +4705,22 @@ function startTour(){
 
 /* ---- boucle ---- */
 var busy=false,wake=0;
+/* ---- périphérique débranché : le moteur le signale (« lost » dans l'état) et le reprend seul ---- */
+var lostKey='',lostSeen={};
+function lostLine(l){
+  if(l.stuck)return [l.name,' is back, but Windows won’t reopen it. Close the app that is using it, Soriq keeps trying.'];
+  var title=l.role==='mic'?'Mic unplugged':l.role==='head'?'Headset unplugged':l.role==='stream'?'Voice output not found':l.role==='obs'?'Live output not found':'Input unplugged';
+  var help=l.role==='stream'||l.role==='obs'?'Soriq picks it up as soon as it is back, everything else keeps running.':'Plug it back in, Soriq picks it up on its own. Everything else keeps running, and you can pick another one in Settings.';
+  return [title,l.name+'. '+help]}
+function renderLost(list){
+  list=list||[];var now={};list.forEach(function(l){now[l.role+'|'+l.name]=l.name});
+  Object.keys(lostSeen).forEach(function(k){if(!(k in now))toast(lostSeen[k]+': reconnected',true)});lostSeen=now;
+  var key=list.map(function(l){return l.role+'|'+l.name+'|'+(l.stuck?1:0)}).join('\n');
+  if(key===lostKey)return;lostKey=key;var box=$('lostbar');box.textContent='';box.hidden=!list.length;
+  list.forEach(function(l){var x=lostLine(l);box.appendChild(h('p',{},[h('b',{text:x[0]}),document.createTextNode((l.stuck?'':': ')+x[1])]))})}
 function tick(){
   if(busy||restarting)return;busy=true;var t0=Date.now();
-  api('GET','/v1/state').then(function(st){setConn(true);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
+  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
 function refreshNow(){tick()}
 var padBusy=false;
 function refreshPads(force){if(padBusy&&!force)return;padBusy=true;api('GET','/v1/pads').then(function(r){renderPads(r)}).catch(function(){}).then(function(){padBusy=false})}
@@ -4718,5 +4756,5 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCspEn = "default-src 'none'; script-src 'sha256-82ki03QETtGDmDfe8CGz260G+fOV5lk6o3sH9eSYb9I='; style-src 'sha256-DUEYJ2mUL1jlZ6jelPwm7Cdjy+HmLajMYa2TQZZr+jQ='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCspEn = "default-src 'none'; script-src 'sha256-SrPpFman4KeRXr8WQ0KSs9z1RLMWOwxXdkR3yiUyh/E='; style-src 'sha256-oCVq6UJm+jqnG7kdSkDAqDiHFfbS0ySvMd+ry3selj4='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 }  // namespace soriq::ui

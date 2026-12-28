@@ -30,6 +30,15 @@
   ]
  ],
  "js": {
+    " est revenu, mais Windows refuse de le rouvrir. Ferme le logiciel qui l’utilise, Soriq réessaie tout seul.": " is back, but Windows won’t reopen it. Close the app that is using it, Soriq keeps trying.",
+    "Micro débranché": "Mic unplugged",
+    "Casque débranché": "Headset unplugged",
+    "Sortie Vocal introuvable": "Voice output not found",
+    "Sortie Live introuvable": "Live output not found",
+    "Entrée débranchée": "Input unplugged",
+    "Soriq la reprend dès qu’elle revient, le reste continue.": "Soriq picks it up as soon as it is back, everything else keeps running.",
+    "Rebranche, Soriq reprend tout seul. Le reste continue, et tu peux en choisir un autre dans Réglages.": "Plug it back in, Soriq picks it up on its own. Everything else keeps running, and you can pick another one in Settings.",
+    " : reconnecté": ": reconnected",
   "Moteur connecté": "Engine connected",
   "Moteur injoignable": "Engine unreachable",
   "Jeton invalide : recharge la page (F5)": "Invalid token: reload the page (F5)",

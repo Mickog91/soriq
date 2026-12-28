@@ -1,4 +1,4 @@
-# Soriq : installeur et mode application (v0.66)
+# Soriq : installeur et mode application (v0.67)
 
 > Chaque voix à sa place.
 > La console de mixage simple pour streamers : retour casque sans décalage, VST3 et soundboard.
@@ -15,7 +15,7 @@
 
 ## Construire
 ```
-sh installer/make_installer.sh /tmp      # compile Soriq.exe (GUI=1) puis Soriq-Setup-0.66.exe avec NSIS
+sh installer/make_installer.sh /tmp      # compile Soriq.exe (GUI=1) puis Soriq-Setup-0.67.exe avec NSIS
 ```
 Prérequis : mingw-w64 et `nsis`. Installation par utilisateur dans `%LOCALAPPDATA%\Programs\Soriq` (pas d'administrateur).
 

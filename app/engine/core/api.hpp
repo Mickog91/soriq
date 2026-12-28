@@ -34,6 +34,7 @@ struct Source { std::string name; StripSends* sends; std::function<double()> pea
     bool hasIcon = false;                          // vrai si la page peut demander l'icône de l'application (GET /v1/sources/N/icon)
     std::function<std::string()> icon = nullptr;
     std::function<std::string()> other = nullptr;  // application muette alors qu'un autre processus du même programme joue du son : « clé de processus|nom » (texte vide : rien à signaler) ; la page propose « Basculer »
+    std::function<bool()> lost = nullptr;          // périphérique d'entrée débranché : la piste reste là, silencieuse, et reprend toute seule
     std::function<bool()> offline = nullptr;       // application dont le programme est fermé : la piste reste là (historique), silencieuse, et se rebranche toute seule à son retour
     TrackEqParams* teq = nullptr;
     std::function<std::string()> drift = nullptr; };   // diagnostic : état des lecteurs de cette source, objet JSON {"head":{...},"stream":{...}} (rattrapages, retard, trous) ; nul pour le soundboard et le test                // égaliseur de la piste (applications et périphériques) ; nul pour le micro, la piste de test et le soundboard  // « data:image/png;base64,… » ou « »    // vrai quand la source a été retirée : elle disparaît de l'état, son numéro n'est jamais réutilisé
@@ -63,7 +64,10 @@ struct VstControl {
     virtual std::string folder(const std::string& path, bool add) = 0;
     virtual void dismiss() = 0;                                                            // efface l'avis affiché (plantage au dernier lancement)
 };
+// Périphérique ouvert par le moteur et actuellement débranché. role : mic | head | stream | obs | source. stuck : il est revenu mais Windows refuse encore de le rouvrir.
+struct LostDevice { std::string role, name; bool stuck = false; };
 struct Directory {
+    std::function<std::vector<LostDevice>()> lostDevices;   // nul : pas de surveillance dans ce moteur
     std::function<std::vector<Candidate>()> devices, apps;
     std::function<std::string(const std::string& kind, const std::string& key, const std::string& name)> add;   // « » = fait (la source est AJOUTÉE à la fin de la liste), sinon le message d'erreur
     std::function<std::string(size_t id, const std::string& key)> retarget;                                      // « » = fait : la source application capte désormais ce processus (réglages intacts), sinon le message d'erreur
@@ -194,6 +198,11 @@ inline std::string audioHealthJson(MasterParams& m) { return "{\"head\":" + heal
 inline std::string masterJson(MasterParams& m) { return "{\"limiter_on\":" + boolean(m.limiterOn.load()) + ",\"limiter_ceiling_db\":" + num(m.ceilingDb.load()) + ",\"out_head_db\":" + num(m.outHeadDb.load()) + ",\"out_stream_db\":" + num(m.outStreamDb.load()) + ",\"out_obs_db\":" + num(m.outObsDb.load()) + ",\"obs_on\":" + boolean(m.obsOn.load()) + ",\"head_bass_on\":" + boolean(m.head.bassOn.load()) + ",\"head_bass_db\":" + num(m.head.bassDb.load()) + ",\"head_bass_hz\":" + num(m.head.bassHz.load()) + ",\"head_level_on\":" + boolean(m.head.levelOn.load()) + ",\"head_level_pct\":" + num(m.head.levelPct.load()) + "}"; }
 
 // Où chaque bout du moteur est branché, avec le nom que OBS verra pour récupérer le stream (« obs_device », vide si le câble ne suit pas la convention Input/Output).
+inline std::string lostJson(const std::vector<LostDevice>& v) {
+    std::string j = "[";
+    for (size_t i = 0; i < v.size(); ++i) j += std::string(i ? "," : "") + "{\"role\":\"" + http::jsonEscape(v[i].role) + "\",\"name\":\"" + http::jsonEscape(v[i].name) + "\",\"stuck\":" + (v[i].stuck ? "true" : "false") + "}";
+    return j + "]";
+}
 inline std::string routingJson(const Directory& d) {
     return "{\"mic\":\"" + http::jsonEscape(d.micName) + "\",\"head\":\"" + http::jsonEscape(d.headName) + "\",\"stream\":\"" + http::jsonEscape(d.streamName) + "\",\"obs_device\":\"" + http::jsonEscape(cableOtherEnd(d.streamName)) + "\",\"obs\":\"" + http::jsonEscape(d.obsName) + "\",\"obs_other_end\":\"" + http::jsonEscape(cableOtherEnd(d.obsName)) + "\",\"obs_error\":\"" + http::jsonEscape(d.obsError) + "\"}";
 }
@@ -213,7 +222,7 @@ inline std::string otherJson(const Source& s) {          // ,"other":{"key":"…
     return ",\"other\":{\"key\":\"" + http::jsonEscape(o.substr(0, k)) + "\",\"name\":\"" + http::jsonEscape(o.substr(k + 1)) + "\"}";
 }
 inline std::string sourceJson(size_t i, const Source& s) {
-    return "{\"id\":" + std::to_string(i) + ",\"name\":\"" + http::jsonEscape(s.name) + "\",\"orig_name\":\"" + http::jsonEscape(s.origName.empty() ? s.name : s.origName) + "\",\"kind\":\"" + s.kind + "\",\"removable\":" + boolean(s.removable) + ",\"has_icon\":" + boolean(s.hasIcon) + ",\"offline\":" + boolean(s.offline && s.offline()) + otherJson(s) + ",\"head_db\":" + num(s.sends->headDb.load()) +
+    return "{\"id\":" + std::to_string(i) + ",\"name\":\"" + http::jsonEscape(s.name) + "\",\"orig_name\":\"" + http::jsonEscape(s.origName.empty() ? s.name : s.origName) + "\",\"kind\":\"" + s.kind + "\",\"removable\":" + boolean(s.removable) + ",\"has_icon\":" + boolean(s.hasIcon) + ",\"offline\":" + boolean(s.offline && s.offline()) + ",\"lost\":" + boolean(s.lost && s.lost()) + otherJson(s) + ",\"head_db\":" + num(s.sends->headDb.load()) +
            ",\"stream_db\":" + num(s.sends->streamDb.load()) + ",\"head_mute\":" + boolean(s.sends->headMute.load()) +
            ",\"stream_mute\":" + boolean(s.sends->streamMute.load()) + ",\"to_stream\":" + boolean(s.sends->toStream.load()) + ",\"to_obs\":" + boolean(s.sends->toObs.load()) + ",\"solo\":" + boolean(s.sends->solo.load()) + ",\"peak\":" + num(s.peak ? s.peak() : 0.0) + ",\"level\":" + num(s.level ? s.level() : (s.peak ? s.peak() : 0.0)) + ",\"level_db\":" + dbfs(s.level ? s.level() : (s.peak ? s.peak() : 0.0)) + (s.fx ? ",\"fx\":" + fxJson(*s.fx) : std::string()) + (s.teq ? ",\"teq\":" + teqJson(*s.teq) : std::string()) + "}";
 }
@@ -480,7 +489,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         if (r.method != "GET") return err(405, TR("GET seulement", "GET only"));
         std::string b = "{\"sources\":[";
         { bool first = true; for (size_t i = 0; i < srcs.size(); ++i) { if (gone(i)) continue; b += (first ? "" : ",") + sourceJson(i, srcs[i]); first = false; } }
-        b += "],\"written_peak\":{\"head\":" + num(outHead) + ",\"stream\":" + num(outStream) + ",\"obs\":" + num(master ? master->obsPeak.load() : 0.0) + "}" + (master ? ",\"master\":" + masterJson(*master) + ",\"load\":{\"head_pct\":" + num(master->loadHeadPct.load()) + ",\"stream_pct\":" + num(master->loadStreamPct.load()) + ",\"process_pct\":" + num(master->loadProcessPct.load()) + ",\"catchups\":" + std::to_string(master->catchups.load()) + "},\"audio_health\":" + audioHealthJson(*master) + ",\"drift\":" + driftJson(srcs, gone) : std::string()) + (dir && dir->autoAdd ? ",\"auto_add\":" + autoAddJson(*dir->autoAdd) : std::string()) + (dir && dir->waitingApps ? ",\"waiting\":" + waitingJson(dir->waitingApps()) : std::string()) + (dir && dir->vst ? ",\"vst\":" + dir->vst->stateJson() : std::string()) + (dir && !dir->streamName.empty() ? ",\"routing\":" + routingJson(*dir) : std::string()) + (dir && dir->appConfig ? ",\"app_mode\":true" : std::string()) + "}";
+        b += "],\"written_peak\":{\"head\":" + num(outHead) + ",\"stream\":" + num(outStream) + ",\"obs\":" + num(master ? master->obsPeak.load() : 0.0) + "}" + (master ? ",\"master\":" + masterJson(*master) + ",\"load\":{\"head_pct\":" + num(master->loadHeadPct.load()) + ",\"stream_pct\":" + num(master->loadStreamPct.load()) + ",\"process_pct\":" + num(master->loadProcessPct.load()) + ",\"catchups\":" + std::to_string(master->catchups.load()) + "},\"audio_health\":" + audioHealthJson(*master) + ",\"drift\":" + driftJson(srcs, gone) : std::string()) + (dir && dir->lostDevices ? ",\"lost\":" + lostJson(dir->lostDevices()) : std::string()) + (dir && dir->autoAdd ? ",\"auto_add\":" + autoAddJson(*dir->autoAdd) : std::string()) + (dir && dir->waitingApps ? ",\"waiting\":" + waitingJson(dir->waitingApps()) : std::string()) + (dir && dir->vst ? ",\"vst\":" + dir->vst->stateJson() : std::string()) + (dir && !dir->streamName.empty() ? ",\"routing\":" + routingJson(*dir) : std::string()) + (dir && dir->appConfig ? ",\"app_mode\":true" : std::string()) + "}";
         return {200, b};
     }
     const std::string prefix = "/v1/sources/", suffix = "/sends";

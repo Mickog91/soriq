@@ -56,6 +56,15 @@ Ton micro, ton jeu, Discord et ta musique vont chacun où il faut. Tu choisis ce
 
 <sub>Captures de la vraie application, avec des données d'exemple.</sub>
 
+**Aussi dans Soriq**
+
+- **Ducking** : la musique baisse toute seule quand tu parles.
+- **Profils** : un jeu de réglages par type de live, à exporter et à partager.
+- **Raccourcis clavier**, y compris un effet de voix tant que tu maintiens la touche.
+- **VOD sans musique** sur une 3e sortie, avec un câble virtuel de plus.
+- **« Pourquoi on ne m'entend pas ? »** : un bouton cherche la panne et propose la réparation.
+- **Mise à jour en un clic** : Soriq télécharge la nouvelle version, l'installe et redémarre, après ton accord.
+
 ## Télécharger
 
 1. Ouvre la [dernière release](https://github.com/Mickog91/soriq/releases/latest) et prends **`Soriq-Setup-<version>.exe`** dans la liste « Assets ».
@@ -71,7 +80,7 @@ Le plugin **Ulanzi D200X** pilote les faders, les coupures, les effets, les pads
 
 ## Vie privée
 
-Soriq fonctionne sur ton PC : l'audio et les réglages restent chez toi, et l'interface n'est servie qu'en local. Une seule demande part sur Internet : à partir de la version 0.66, Soriq interroge GitHub à l'ouverture pour savoir s'il existe une nouvelle version. Tu peux la couper dans Réglages, À propos.
+Soriq fonctionne sur ton PC : l'audio et les réglages restent chez toi, et l'interface n'est servie qu'en local. Soriq va sur Internet pour deux choses, toutes les deux chez GitHub. À partir de la version 0.66, il demande à l'ouverture s'il existe une nouvelle version (tu peux le couper dans Réglages, À propos). À partir de la version 0.70, il télécharge cette version quand tu cliques sur « Installer la mise à jour », puis vérifie le fichier avec l'empreinte publiée dans la release.
 
 ## Statut
 

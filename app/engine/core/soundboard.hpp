@@ -131,7 +131,7 @@ public:
     // Ajoute la somme des pads (avec les envois du soundboard) dans `out`. À appeler depuis le fil du chemin concerné.
     // Chemin stream à deux sorties : `out2` (live) non nul → la somme va dans `out` si sends.toStream, dans `out2` si sends.toObs ;
     // chaque pad choisit en plus (toStream / toObs) dans laquelle il est entendu.
-    void renderStrip(SoundboardPath& p, bool head, float* out, std::size_t n, bool anySolo = false, float* out2 = nullptr) {
+    void renderStrip(SoundboardPath& p, bool head, float* out, std::size_t n, bool anySolo = false, float* out2 = nullptr, float* vod = nullptr) {
         const std::size_t used = used_.load();
         if (used == 0) return;
         if (p.cursors.size() < kMaxPads) p.cursors.resize(kMaxPads);
@@ -148,8 +148,10 @@ public:
         if (out2) {
             gainO_.process(sc2, sc2, n, sends.streamTarget());
             addRouted(out, p.scratch.data(), n, routeS_, sends.toStream.load()); addRouted(out2, sc2, n, routeO_, sends.toObs.load());
+            if (vod) addRouted(vod, sc2, n, routeV_, sends.toObs.load() && sends.toVod.load());   // la VOD suit le live
             return;
         }
+        if (vod) addRouted(vod, p.scratch.data(), n, routeV_, sends.toVod.load());
         for (std::size_t i = 0; i < n; ++i) out[i] += p.scratch[i];
     }
 
@@ -210,7 +212,7 @@ private:
     std::atomic<std::size_t> used_{0};
     std::uint64_t lastUid_ = 0;
     SmoothGain gainH_, gainS_, gainO_;
-    float routeS_ = 1.f, routeO_ = 1.f;   // rampes de routage vers les deux sorties stream (fil stream seulement)
+    float routeS_ = 1.f, routeO_ = 1.f, routeV_ = 1.f;   // rampes de routage vers les deux sorties stream (fil stream seulement)
 };
 
 }  // namespace soriq

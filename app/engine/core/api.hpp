@@ -70,6 +70,8 @@ struct LostDevice { std::string role, name; bool stuck = false; };
 struct Directory {
     std::function<std::vector<LostDevice>()> lostDevices;   // nul : pas de surveillance dans ce moteur
     hotkeys::Store* hot = nullptr;                           // nul : pas de raccourcis clavier dans ce moteur
+    std::function<std::pair<int, std::string>(const http::Request&)> profiles;   // profils (voir profiles.hpp) : statut et JSON ; vide : pas de profils
+    std::function<std::pair<int,std::string>(const http::Request&)> update;     // mise à jour depuis l'application (update.hpp) ; vide : la page renvoie vers GitHub
     std::function<std::string()> nav;                        // « » ou {"id":N,"ms":âge} : un clic sur un popup demande les Réglages
     std::function<std::vector<Candidate>()> devices, apps;
     std::function<std::string(const std::string& kind, const std::string& key, const std::string& name)> add;   // « » = fait (la source est AJOUTÉE à la fin de la liste), sinon le message d'erreur
@@ -91,6 +93,7 @@ struct Directory {
     std::string obsError;                             // 2e sortie configurée mais impossible à ouvrir : la raison (vide sinon)
     std::string padsDir;                              // dossier des sons du soundboard (vide : on ne peut pas ajouter de son depuis la page)
     std::string obsName;                              // 2e sortie stream (OBS) : nom Windows réel, vide si non configurée
+    std::string vodName, vodError;                    // sortie VOD : nom Windows réel (vide si non configurée), ou pourquoi elle n'a pas pu s'ouvrir
     std::string micName, headName, streamName;        // noms Windows réels du micro, du casque et de la sortie stream (vides : pas de bloc « routing » dans l'état)
 };
 struct Response {
@@ -198,7 +201,7 @@ template <class Gone> inline std::string driftJson(const std::vector<Source>& sr
     return o + "]";
 }
 inline std::string audioHealthJson(MasterParams& m) { return "{\"head\":" + healthBusJson(m.healthHead) + ",\"stream\":" + healthBusJson(m.healthStream) + "}"; }
-inline std::string masterJson(MasterParams& m) { return "{\"limiter_on\":" + boolean(m.limiterOn.load()) + ",\"limiter_ceiling_db\":" + num(m.ceilingDb.load()) + ",\"out_head_db\":" + num(m.outHeadDb.load()) + ",\"out_stream_db\":" + num(m.outStreamDb.load()) + ",\"out_obs_db\":" + num(m.outObsDb.load()) + ",\"obs_on\":" + boolean(m.obsOn.load()) + ",\"head_bass_on\":" + boolean(m.head.bassOn.load()) + ",\"head_bass_db\":" + num(m.head.bassDb.load()) + ",\"head_bass_hz\":" + num(m.head.bassHz.load()) + ",\"head_level_on\":" + boolean(m.head.levelOn.load()) + ",\"head_level_pct\":" + num(m.head.levelPct.load()) + "}"; }
+inline std::string masterJson(MasterParams& m) { return "{\"limiter_on\":" + boolean(m.limiterOn.load()) + ",\"limiter_ceiling_db\":" + num(m.ceilingDb.load()) + ",\"out_head_db\":" + num(m.outHeadDb.load()) + ",\"out_stream_db\":" + num(m.outStreamDb.load()) + ",\"out_obs_db\":" + num(m.outObsDb.load()) + ",\"obs_on\":" + boolean(m.obsOn.load()) + ",\"vod_on\":" + boolean(m.vodOn.load()) + ",\"duck_on\":" + boolean(m.duck.on.load()) + ",\"duck_head\":" + boolean(m.duck.head.load()) + ",\"duck_db\":" + num(m.duck.db.load()) + ",\"duck_threshold_db\":" + num(m.duck.thresholdDb.load()) + ",\"duck_release_ms\":" + num(m.duck.releaseMs.load()) + ",\"duck_gain\":" + num(m.duck.gain.load()) + ",\"mic_out\":" + num(m.micOut.load()) + ",\"head_bass_on\":" + boolean(m.head.bassOn.load()) + ",\"head_bass_db\":" + num(m.head.bassDb.load()) + ",\"head_bass_hz\":" + num(m.head.bassHz.load()) + ",\"head_level_on\":" + boolean(m.head.levelOn.load()) + ",\"head_level_pct\":" + num(m.head.levelPct.load()) + "}"; }
 
 // Où chaque bout du moteur est branché, avec le nom que OBS verra pour récupérer le stream (« obs_device », vide si le câble ne suit pas la convention Input/Output).
 inline std::string lostJson(const std::vector<LostDevice>& v) {
@@ -207,7 +210,7 @@ inline std::string lostJson(const std::vector<LostDevice>& v) {
     return j + "]";
 }
 inline std::string routingJson(const Directory& d) {
-    return "{\"mic\":\"" + http::jsonEscape(d.micName) + "\",\"head\":\"" + http::jsonEscape(d.headName) + "\",\"stream\":\"" + http::jsonEscape(d.streamName) + "\",\"obs_device\":\"" + http::jsonEscape(cableOtherEnd(d.streamName)) + "\",\"obs\":\"" + http::jsonEscape(d.obsName) + "\",\"obs_other_end\":\"" + http::jsonEscape(cableOtherEnd(d.obsName)) + "\",\"obs_error\":\"" + http::jsonEscape(d.obsError) + "\"}";
+    return "{\"mic\":\"" + http::jsonEscape(d.micName) + "\",\"head\":\"" + http::jsonEscape(d.headName) + "\",\"stream\":\"" + http::jsonEscape(d.streamName) + "\",\"obs_device\":\"" + http::jsonEscape(cableOtherEnd(d.streamName)) + "\",\"obs\":\"" + http::jsonEscape(d.obsName) + "\",\"obs_other_end\":\"" + http::jsonEscape(cableOtherEnd(d.obsName)) + "\",\"obs_error\":\"" + http::jsonEscape(d.obsError) + "\",\"vod\":\"" + http::jsonEscape(d.vodName) + "\",\"vod_other_end\":\"" + http::jsonEscape(cableOtherEnd(d.vodName)) + "\",\"vod_error\":\"" + http::jsonEscape(d.vodError) + "\"}";
 }
 
 inline std::string waitingJson(const std::vector<std::string>& v) {
@@ -227,7 +230,7 @@ inline std::string otherJson(const Source& s) {          // ,"other":{"key":"…
 inline std::string sourceJson(size_t i, const Source& s) {
     return "{\"id\":" + std::to_string(i) + ",\"name\":\"" + http::jsonEscape(s.name) + "\",\"orig_name\":\"" + http::jsonEscape(s.origName.empty() ? s.name : s.origName) + "\",\"kind\":\"" + s.kind + "\",\"removable\":" + boolean(s.removable) + ",\"has_icon\":" + boolean(s.hasIcon) + ",\"offline\":" + boolean(s.offline && s.offline()) + ",\"lost\":" + boolean(s.lost && s.lost()) + otherJson(s) + ",\"head_db\":" + num(s.sends->headDb.load()) +
            ",\"stream_db\":" + num(s.sends->streamDb.load()) + ",\"head_mute\":" + boolean(s.sends->headMute.load()) +
-           ",\"stream_mute\":" + boolean(s.sends->streamMute.load()) + ",\"to_stream\":" + boolean(s.sends->toStream.load()) + ",\"to_obs\":" + boolean(s.sends->toObs.load()) + ",\"solo\":" + boolean(s.sends->solo.load()) + ",\"peak\":" + num(s.peak ? s.peak() : 0.0) + ",\"level\":" + num(s.level ? s.level() : (s.peak ? s.peak() : 0.0)) + ",\"level_db\":" + dbfs(s.level ? s.level() : (s.peak ? s.peak() : 0.0)) + (s.fx ? ",\"fx\":" + fxJson(*s.fx) : std::string()) + (s.teq ? ",\"teq\":" + teqJson(*s.teq) : std::string()) + "}";
+           ",\"stream_mute\":" + boolean(s.sends->streamMute.load()) + ",\"to_stream\":" + boolean(s.sends->toStream.load()) + ",\"to_obs\":" + boolean(s.sends->toObs.load()) + ",\"to_vod\":" + boolean(s.sends->toVod.load()) + ",\"duck\":" + boolean(s.sends->duck.load()) + ",\"solo\":" + boolean(s.sends->solo.load()) + ",\"peak\":" + num(s.peak ? s.peak() : 0.0) + ",\"level\":" + num(s.level ? s.level() : (s.peak ? s.peak() : 0.0)) + ",\"level_db\":" + dbfs(s.level ? s.level() : (s.peak ? s.peak() : 0.0)) + (s.fx ? ",\"fx\":" + fxJson(*s.fx) : std::string()) + (s.teq ? ",\"teq\":" + teqJson(*s.teq) : std::string()) + "}";
 }
 
 // Un nom affiché : UTF-8 valide, sans caractère de contrôle, 64 octets au plus.
@@ -506,7 +509,7 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         double hd = 0, sd = 0; const bool hasH = r.query.count("head_db"), hasS = r.query.count("stream_db");
         if (hasH && !parseDouble(r.query.at("head_db"), hd)) return err(400, "head_db invalide");
         if (hasS && !parseDouble(r.query.at("stream_db"), sd)) return err(400, "stream_db invalide");
-        for (const char* k : {"head_mute", "stream_mute", "solo", "to_stream", "to_obs"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + TR(" invalide (1, 0 ou toggle)", " invalid (1, 0 or toggle)")); }
+        for (const char* k : {"head_mute", "stream_mute", "solo", "to_stream", "to_obs", "to_vod", "duck"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + TR(" invalide (1, 0 ou toggle)", " invalid (1, 0 or toggle)")); }
         if (hasH) s.sends->headDb = StripSends::clampDb(static_cast<float>(hd));
         if (hasS) s.sends->streamDb = StripSends::clampDb(static_cast<float>(sd));
         if (r.query.count("head_mute")) applyMute(r.query.at("head_mute"), s.sends->headMute);
@@ -514,6 +517,8 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         if (r.query.count("solo")) applyMute(r.query.at("solo"), s.sends->solo);
         if (r.query.count("to_stream")) applyMute(r.query.at("to_stream"), s.sends->toStream);
         if (r.query.count("to_obs")) applyMute(r.query.at("to_obs"), s.sends->toObs);
+        if (r.query.count("to_vod")) applyMute(r.query.at("to_vod"), s.sends->toVod);
+        if (r.query.count("duck")) applyMute(r.query.at("duck"), s.sends->duck);
         return {200, sourceJson((size_t)idv, s)};
     }
 
@@ -596,6 +601,14 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         if (dir && dir->saveLanguage) dir->saveLanguage(v->second == "en");
         return {200, std::string("{\"lang\":\"") + v->second + "\"}"};
     }
+    if (r.path == "/v1/app/update") {
+        if (!dir || !dir->update) return err(404, TR("mise à jour automatique non disponible dans ce moteur", "automatic update is not available in this engine"));
+        const auto u = dir->update(r); return {u.first, u.second};
+    }
+    if (r.path == "/v1/profiles" || r.path.rfind("/v1/profiles/", 0) == 0) {
+        if (!dir || !dir->profiles) return err(404, TR("profils non disponibles dans ce moteur", "profiles are not available in this engine"));
+        const auto p = dir->profiles(r); return {p.first, p.second};
+    }
     if (r.path == "/v1/hotkeys") {           // Réglages > Raccourcis : GET la liste ; POST ?action=&mods=&vk=&key= (vk=0 : retirer)
         if (!dir || !dir->hot) return err(404, TR("raccourcis non disponibles dans ce moteur", "shortcuts are not available in this engine"));
         if (r.method == "GET") return {200, dir->hot->json()};
@@ -651,6 +664,16 @@ inline Response handle(const http::Request& r, std::vector<Source>& srcs, const 
         if (hasHbh && !parseDouble(r.query.at("head_bass_hz"), hbh)) return err(400, "head_bass_hz invalide");
         if (hasHlp && !parseDouble(r.query.at("head_level_pct"), hlp)) return err(400, TR("head_level_pct invalide", "invalid head_level_pct"));
         for (const char* k : {"head_bass_on", "head_level_on"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + TR(" invalide (1, 0 ou toggle)", " invalid (1, 0 or toggle)")); }
+        double dd = 0, dt = 0, dr = 0; const bool hasDd = r.query.count("duck_db"), hasDt = r.query.count("duck_threshold_db"), hasDr = r.query.count("duck_release_ms");
+        if (hasDd && !parseDouble(r.query.at("duck_db"), dd)) return err(400, "duck_db invalide");
+        if (hasDt && !parseDouble(r.query.at("duck_threshold_db"), dt)) return err(400, "duck_threshold_db invalide");
+        if (hasDr && !parseDouble(r.query.at("duck_release_ms"), dr)) return err(400, "duck_release_ms invalide");
+        for (const char* k : {"duck_on", "duck_head"}) if (r.query.count(k)) { const std::string& v = r.query.at(k); if (v != "1" && v != "0" && v != "true" && v != "false" && v != "toggle") return err(400, std::string(k) + TR(" invalide (1, 0 ou toggle)", " invalid (1, 0 or toggle)")); }
+        if (hasDd) master->duck.db = static_cast<float>(std::clamp(dd, 3.0, 30.0));
+        if (hasDt) master->duck.thresholdDb = static_cast<float>(std::clamp(dt, -60.0, -10.0));
+        if (hasDr) master->duck.releaseMs = static_cast<float>(std::clamp(dr, 100.0, 3000.0));
+        if (r.query.count("duck_on")) applyMute(r.query.at("duck_on"), master->duck.on);
+        if (r.query.count("duck_head")) applyMute(r.query.at("duck_head"), master->duck.head);
         if (hasC) master->ceilingDb = static_cast<float>(std::clamp(c, -12.0, 0.0));
         if (hasOH) master->outHeadDb = static_cast<float>(std::clamp(oh, -60.0, 12.0));
         if (hasOS) master->outStreamDb = static_cast<float>(std::clamp(os, -60.0, 12.0));

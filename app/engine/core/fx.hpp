@@ -68,8 +68,17 @@ struct HeadBoostParams {                    // renfort du casque seulement (ni l
     std::atomic<float> bassDb{6.f}, bassHz{80.f};      // booster de basses : étagère grave, 0 à +12 dB, 40 à 250 Hz ; 6 dB à 80 Hz = les réglages qu'avait la sortie Windows de Mike
     std::atomic<float> levelPct{60.f};                 // égalisation du niveau sonore : 0 = aucune, 100 = très forte (rapproche les sons forts et faibles)
 };
+struct DuckParams {                         // ducking : voir ducker.hpp
+    std::atomic<bool>  on{false}, head{false};        // head : aussi dans le casque
+    std::atomic<float> db{12.f}, thresholdDb{-35.f}, releaseMs{600.f};
+    std::atomic<float> gain{1.f};                     // gain en cours (écrit par le fil stream, lu par le casque et la page)
+};
 struct MasterParams {                       // limiteur de sortie, un par bus (casque, stream), mêmes réglages
     HeadBoostParams head;
+    DuckParams duck;
+    std::atomic<bool>  vodOn{false};          // vrai quand la sortie VOD (3e) est configurée et ouverte : écrit par le moteur
+    std::atomic<double> vodPeak{0.0};
+    std::atomic<float> micOut{0.f};           // niveau de ta voix après les effets (retombe seul) : pour « pourquoi on ne m'entend pas ? »
     std::atomic<bool>  limiterOn{true};
     std::atomic<double> obsPeak{0.0};         // crête écrite vers la 2e sortie (OBS), pour la jauge de la page
     std::atomic<bool>  obsOn{false};          // vrai quand une 2e sortie stream (OBS) est configurée et ouverte : écrit par le moteur, lu par la page

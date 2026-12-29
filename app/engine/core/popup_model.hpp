@@ -20,7 +20,7 @@ struct Card {
     std::string title, name, tail;                   // affiché : titre, puis « nom. tail » (seul le nom est raccourci s'il est trop long)
 };
 
-struct Change { std::string role, name; };           // role : mic, head, stream, obs, source
+struct Change { std::string role, name; };           // role : mic, head, stream, obs, vod, source
 
 // « Microphone (2- Casque USB) » → « Casque USB » : le nom du matériel, sans le numéro de prise ajouté par Windows.
 inline std::string shortName(const std::string& full) {
@@ -50,6 +50,10 @@ inline Card changeCard(const Change& c, bool back) {
         k.glyph = Glyph::Head;
         k.title = back ? TR("Casque reconnecté", "Headphones reconnected") : TR("Casque débranché", "Headphones unplugged");
         k.tail = back ? TR("Ton retour est revenu.", "Your monitoring is back.") : TR("Ton live continue.", "Your stream keeps going.");
+    } else if (c.role == "vod") {
+        k.glyph = Glyph::Output;
+        k.title = back ? TR("Sortie VOD revenue", "VOD output back") : TR("Sortie VOD introuvable", "VOD output not found");
+        k.tail = back ? TR("Le son repart.", "Sound is flowing again.") : TR("Ton live continue.", "Your stream keeps going.");
     } else if (c.role == "stream" || c.role == "obs") {
         k.glyph = Glyph::Output;
         const bool voc = c.role == "stream";

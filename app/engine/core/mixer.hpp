@@ -33,6 +33,8 @@ struct StripSends {
     std::atomic<float> streamDb{-6.f};
     std::atomic<bool> headMute{false};
     std::atomic<bool> streamMute{false};
+    std::atomic<bool> duck{false};     // « baisse quand je parle » (voir ducker.hpp)
+    std::atomic<bool> toVod{true};     // présent dans la VOD (3e sortie, seulement si elle est configurée)
     std::atomic<bool> toStream{true}, toObs{true};   // routage de la source vers chaque sortie « stream » : la 1re (ex. Discord) et la 2e (OBS, seulement si un 2e câble est configuré). Par défaut vers les deux.
     std::atomic<bool> solo{false};    // « Solo » : quand au moins une source est solo, le CASQUE n'entend que les sources solo. Le stream n'est jamais touché. Jamais enregistré : on ne relance pas Soriq avec un casque muet.
     float headTarget() const { return headMute.load() ? 0.f : dbToLin(headDb.load()); }

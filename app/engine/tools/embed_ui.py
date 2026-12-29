@@ -28,8 +28,8 @@ notes = json.loads((app / "notes.json").read_text(encoding="utf-8"))["versions"]
 ver = re.search(r'!define VERSION "([^"]+)"', (app / "installer" / "soriq.nsi").read_text(encoding="utf-8")).group(1)
 if notes[0]["v"] != ver:
     sys.exit("app/notes.json : ajoute en haut une entrée pour la version %s (la première entrée est %s)" % (ver, notes[0]["v"]))
-if '\\"version\\":\\"%s\\"' % ver not in (root / "win" / "appmode.hpp").read_text(encoding="utf-8"):
-    sys.exit("win/appmode.hpp n'annonce pas la version %s" % ver)
+if 'kSoriqVersion = "%s";' % ver not in (root / "win" / "soriq_engine.cpp").read_text(encoding="utf-8"):
+    sys.exit("win/soriq_engine.cpp n'annonce pas la version %s" % ver)
 
 def with_notes(html, lang):
     data = [{"v": n["v"], "items": [{"type": i["type"], "title": i[lang][0], "text": i[lang][1]} for i in n["items"]]} for n in notes]

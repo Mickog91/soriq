@@ -283,10 +283,10 @@ static std::string configJson() {
     const Ini cfg = readIni(gIniPath);
     std::vector<std::string> caps, rens; listNames(caps, rens);
     const std::string of = iniFirst(cfg, "ouvrir_fenetre"); const int port = std::atoi(iniFirst(cfg, "port").c_str());
-    return "{\"micro\":\"" + http::jsonEscape(iniFirst(cfg, "micro")) + "\",\"casque\":\"" + http::jsonEscape(iniFirst(cfg, "casque")) + "\",\"stream\":\"" + http::jsonEscape(iniFirst(cfg, "stream")) + "\",\"stream2\":\"" + http::jsonEscape(iniFirst(cfg, "stream2")) +
+    return "{\"micro\":\"" + http::jsonEscape(iniFirst(cfg, "micro")) + "\",\"casque\":\"" + http::jsonEscape(iniFirst(cfg, "casque")) + "\",\"stream\":\"" + http::jsonEscape(iniFirst(cfg, "stream")) + "\",\"stream2\":\"" + http::jsonEscape(iniFirst(cfg, "stream2")) + "\",\"stream3\":\"" + http::jsonEscape(iniFirst(cfg, "stream3")) +
            "\",\"port\":" + std::to_string(port > 0 ? port : 17900) + ",\"auto_open\":" + (of == "0" ? "false" : "true") + ",\"autostart\":" + (autostartOn() ? "true" : "false") + ",\"assistant_fait\":" + (iniFirst(cfg, "assistant") == "1" ? "true" : "false") +
            ",\"ini_path\":\"" + http::jsonEscape(gIniPath) + "\",\"capture\":" + jsonList(caps) + ",\"render\":" + jsonList(rens) + ",\"notes_vues\":\"" + http::jsonEscape(iniFirst(cfg, "notes_vues")) + "\",\"maj_vue\":\"" + http::jsonEscape(iniFirst(cfg, "maj_vue")) + "\",\"verif_maj\":" + (iniFirst(cfg, "verif_maj") == "0" ? "false" : "true") +
-           ",\"version\":\"0.69\"}";
+           ",\"maj_auto\":" + (GetFileAttributesA((exeDir() + "Uninstall.exe").c_str()) != INVALID_FILE_ATTRIBUTES ? "true" : "false") + ",\"version\":\"" + std::string(kSoriqVersion) + "\"}";
 }
 static std::string configSet(const std::map<std::string, std::string>& q) {
     std::vector<std::string> caps, rens; listNames(caps, rens);
@@ -316,6 +316,19 @@ static std::string configSet(const std::map<std::string, std::string>& q) {
         auto hd = q.find("casque"); const std::string head = trimStr(hd != q.end() ? hd->second : iniFirst(readIni(gIniPath), "casque"));
         if (!v.empty() && (lowerStr(v) == lowerStr(other) || lowerStr(v) == lowerStr(head))) return TR("Sortie live : choisis un autre périphérique que le stream et le casque (un 2e câble virtuel).", "Stream output: pick a device other than the voice chat and headphone outputs (a 2nd virtual cable).");
         text = soriq::ini::setKey(text, "stream2", v); } }
+    { auto it = q.find("stream3"); if (it != q.end()) {      // sortie VOD : facultative, vide = désactivée
+        const std::string v = trimStr(it->second);
+        if (v.size() > 200) return TR("Sortie VOD : nom trop long.", "VOD output: name too long.");
+        for (unsigned char c : v) if (c < 0x20) return TR("Sortie VOD : caractères interdits.", "VOD output: forbidden characters.");
+        if (!v.empty() && (!caps.empty() || !rens.empty())) {
+            const int n = matchCount(rens, v);
+            if (n != 1 && !(n == 0 && v == iniFirst(readIni(gIniPath), "stream3"))) return TR("Sortie VOD : « ", "VOD output: “ ") + v + TR(" » ", " ” ") + (n == 0 ? TR("n'existe pas.", "does not exist.") : TR("correspond à plusieurs périphériques.", "matches several devices."));
+        }
+        for (const char* k : {"stream", "casque", "stream2"}) {
+            auto o = q.find(k); const std::string other = trimStr(o != q.end() ? o->second : iniFirst(readIni(gIniPath), k));
+            if (!v.empty() && lowerStr(v) == lowerStr(other)) return TR("Sortie VOD : choisis un câble virtuel qui ne sert pas déjà au casque, au vocal ou au live.", "VOD output: pick a virtual cable not already used by headphones, voice chat or stream.");
+        }
+        text = soriq::ini::setKey(text, "stream3", v); } }
     { auto it = q.find("port"); if (it != q.end()) {
         const int p = std::atoi(it->second.c_str());
         if (p < 1024 || p > 65535 || std::to_string(p) != trimStr(it->second)) return TR("Port : un nombre entre 1024 et 65535.", "Port: a number between 1024 and 65535.");
@@ -394,7 +407,7 @@ static int appMainInner() {
         cfg = readIni(iniPath);
     }
     EngineArgs ea;
-    ea.mic = iniFirst(cfg, "micro"); ea.head = iniFirst(cfg, "casque"); ea.stream = iniFirst(cfg, "stream"); ea.obs = iniFirst(cfg, "stream2");
+    ea.mic = iniFirst(cfg, "micro"); ea.head = iniFirst(cfg, "casque"); ea.stream = iniFirst(cfg, "stream"); ea.obs = iniFirst(cfg, "stream2"); ea.vod = iniFirst(cfg, "stream3");
     { auto it = cfg.kv.find("source"); if (it != cfg.kv.end()) ea.srcs = it->second; }
     ea.pads = iniFirst(cfg, "sons");
     if (ea.pads.empty()) ea.pads = exeDir() + "sons";            // par défaut : le dossier « sons » à côté de Soriq.exe (on y ajoute des sons depuis la page Soundboard)

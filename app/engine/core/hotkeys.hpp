@@ -19,6 +19,7 @@ constexpr size_t kMax = 200;
 struct Binding { std::string action; unsigned mods = 0, vk = 0; std::string key; bool ok = true; };   // ok faux : un autre programme a déjà la combinaison
 
 // Les actions : « mic », « talk » et « hush » (tant que la touche est enfoncée), « voice », « preset:0..3 », « fx:<effet> »,
+// « hold:preset:1..3 » et « hold:fx:reverb_on|echo_on » (l’effet dure tant que la touche est enfoncée), « profile:<nom> »,
 // « track:<geste>:<nom de la piste> », « cut », « out:<geste> », « sounds », « pad:<nom du son> », « show », « audio ».
 inline bool oneOf(const std::string& v, std::initializer_list<const char*> l) { for (const char* x : l) if (v == x) return true; return false; }
 inline bool validName(const std::string& n) {
@@ -28,14 +29,16 @@ inline bool validName(const std::string& n) {
 }
 inline bool validAction(const std::string& a) {
     if (oneOf(a, {"mic", "talk", "hush", "cut", "voice", "sounds", "show", "audio", "preset:0", "preset:1", "preset:2", "preset:3"})) return true;
+    if (a.rfind("hold:", 0) == 0) return oneOf(a.substr(5), {"preset:1", "preset:2", "preset:3", "fx:reverb_on", "fx:echo_on"});
+    if (a.rfind("profile:", 0) == 0) return validName(a.substr(8));
     if (a.rfind("fx:", 0) == 0) return oneOf(a.substr(3), {"nr_on", "gate_on", "eq_on", "comp_on", "reverb_on", "echo_on", "fx_monitor_on", "fx_voice_monitor_on"});
-    if (a.rfind("out:", 0) == 0) return oneOf(a.substr(4), {"head_up", "head_down", "stream_up", "stream_down", "obs_up", "obs_down", "limiter", "bass", "level"});
+    if (a.rfind("out:", 0) == 0) return oneOf(a.substr(4), {"head_up", "head_down", "stream_up", "stream_down", "obs_up", "obs_down", "limiter", "bass", "level", "duck"});
     if (a.rfind("pad:", 0) == 0) return validName(a.substr(4));
     if (a.rfind("track:", 0) != 0) return false;
     const size_t p = a.find(':', 6);
-    return p != std::string::npos && oneOf(a.substr(6, p - 6), {"smute", "hmute", "sup", "sdown", "hup", "hdown", "vocal", "live", "solo"}) && validName(a.substr(p + 1));
+    return p != std::string::npos && oneOf(a.substr(6, p - 6), {"smute", "hmute", "sup", "sdown", "hup", "hdown", "vocal", "live", "solo", "vod", "duck"}) && validName(a.substr(p + 1));
 }
-inline bool isHold(const std::string& a) { return a == "talk" || a == "hush"; }
+inline bool isHold(const std::string& a) { return a == "talk" || a == "hush" || a.rfind("hold:", 0) == 0; }
 // Les volumes avancent tant qu'on garde la touche enfoncée ; les autres actions n'agissent qu'une fois par appui.
 inline bool repeats(const std::string& a) {
     if (a.rfind("out:", 0) == 0) return a.size() > 7 && (a.compare(a.size() - 3, 3, "_up") == 0 || a.compare(a.size() - 5, 5, "_down") == 0);
@@ -107,10 +110,11 @@ public:
     void padRemoved(const std::string& name) { std::lock_guard<std::mutex> g(mx_); if (edit("pad:" + name, std::string())) store(); }
     void trackRenamed(const std::string& from, const std::string& to) {
         std::lock_guard<std::mutex> g(mx_); bool changed = false;
-        for (const char* op : {"smute", "hmute", "sup", "sdown", "hup", "hdown", "vocal", "live", "solo"})
+        for (const char* op : {"smute", "hmute", "sup", "sdown", "hup", "hdown", "vocal", "live", "solo", "vod", "duck"})
             if (edit(std::string("track:") + op + ":" + from, std::string("track:") + op + ":" + to)) changed = true;
         if (changed) store();
     }
+    void profileRemoved(const std::string& name) { std::lock_guard<std::mutex> g(mx_); if (edit("profile:" + name, std::string())) store(); }
     void setCapture(bool on) { if (capture) capture(on); }
     std::string json() {
         std::lock_guard<std::mutex> g(mx_); std::string b = "{\"items\":["; bool first = true;

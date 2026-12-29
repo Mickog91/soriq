@@ -44,7 +44,7 @@ inline std::string keyOf(const api::Source& s) { return s.kind + "|" + (s.kind =
 inline Entry entryOf(api::Source& s) {
     Entry e; e.key = keyOf(s); e.kind = s.kind; e.devKey = s.key; if (!s.origName.empty()) e.name = s.name;
     e.sends = "head_db=" + api::num(s.sends->headDb.load()) + "&stream_db=" + api::num(s.sends->streamDb.load()) +
-              "&head_mute=" + (s.sends->headMute.load() ? "1" : "0") + "&stream_mute=" + (s.sends->streamMute.load() ? "1" : "0") + "&to_stream=" + (s.sends->toStream.load() ? "1" : "0") + "&to_obs=" + (s.sends->toObs.load() ? "1" : "0");
+              "&head_mute=" + (s.sends->headMute.load() ? "1" : "0") + "&stream_mute=" + (s.sends->streamMute.load() ? "1" : "0") + "&to_stream=" + (s.sends->toStream.load() ? "1" : "0") + "&to_obs=" + (s.sends->toObs.load() ? "1" : "0") + "&to_vod=" + (s.sends->toVod.load() ? "1" : "0") + "&duck=" + (s.sends->duck.load() ? "1" : "0");
     if (s.fx) {
         for (const auto& n : api::fxNums(*s.fx)) e.fx += std::string(e.fx.empty() ? "" : "&") + n.name + "=" + api::num(n.v->load());
         for (const auto& b : api::fxBools(*s.fx)) e.fx += std::string("&") + b.name + "=" + (b.v->load() ? "1" : "0");
@@ -69,7 +69,7 @@ public:
     mutable std::set<std::string> teqDone;                      // pistes dont l'égaliseur « comme avant » a déjà été proposé : on ne le remet plus jamais par-dessus un choix
 
     void capture(std::vector<api::Source>& srcs, MasterParams* m, Soundboard* sb) {
-        if (m) master = std::string("limiter_on=") + (m->limiterOn.load() ? "1" : "0") + "&limiter_ceiling_db=" + api::num(m->ceilingDb.load()) + "&out_head_db=" + api::num(m->outHeadDb.load()) + "&out_stream_db=" + api::num(m->outStreamDb.load()) + "&out_obs_db=" + api::num(m->outObsDb.load()) + "&head_bass_on=" + (m->head.bassOn.load() ? "1" : "0") + "&head_bass_db=" + api::num(m->head.bassDb.load()) + "&head_bass_hz=" + api::num(m->head.bassHz.load()) + "&head_level_on=" + (m->head.levelOn.load() ? "1" : "0") + "&head_level_pct=" + api::num(m->head.levelPct.load());
+        if (m) master = std::string("limiter_on=") + (m->limiterOn.load() ? "1" : "0") + "&limiter_ceiling_db=" + api::num(m->ceilingDb.load()) + "&out_head_db=" + api::num(m->outHeadDb.load()) + "&out_stream_db=" + api::num(m->outStreamDb.load()) + "&out_obs_db=" + api::num(m->outObsDb.load()) + "&head_bass_on=" + (m->head.bassOn.load() ? "1" : "0") + "&head_bass_db=" + api::num(m->head.bassDb.load()) + "&head_bass_hz=" + api::num(m->head.bassHz.load()) + "&head_level_on=" + (m->head.levelOn.load() ? "1" : "0") + "&head_level_pct=" + api::num(m->head.levelPct.load()) + "&duck_on=" + (m->duck.on.load() ? "1" : "0") + "&duck_head=" + (m->duck.head.load() ? "1" : "0") + "&duck_db=" + api::num(m->duck.db.load()) + "&duck_threshold_db=" + api::num(m->duck.thresholdDb.load()) + "&duck_release_ms=" + api::num(m->duck.releaseMs.load());
         if (sb) {                                                // seuls les pads présents comptent : un pad retiré ou renommé ne laisse pas de réglage orphelin
             std::vector<std::pair<std::string, std::string>> live;
             for (size_t i = 0; i < sb->size(); ++i) {

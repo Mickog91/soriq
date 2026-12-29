@@ -41,15 +41,19 @@
 #include "../core/audio_gate.hpp"
 #include "../core/device_link.hpp"
 #include "../core/obs_feed.hpp"
+#include "../core/ducker.hpp"
+#include "../core/profiles.hpp"
 #include "vsteditor.hpp"   // VST3 : fenêtre du plugin, examen à part, fil principal (v0.18)
 #include "popup.hpp"       // popups « débranché / reconnecté / nouveau périphérique » (v0.67)
 #include "hotkeys.hpp"     // raccourcis clavier globaux (v0.68)
 #include "../core/hotkey_actions.hpp"
+#include "updater.hpp"     // mise à jour depuis l’application (v0.70)
 
 using namespace soriq;
 
 struct EngineArgs {
     std::string mic, head, stream, obs;                // obs : 2e sortie stream (2e câble virtuel), vide = pas de 2e sortie
+    std::string vod;                                   // sortie VOD (encore un câble virtuel) : le live sans les pistes retirées de la VOD
     std::vector<std::string> srcs;
     bool tone = false;
     double streamTarget = 480.0, headTarget = 0.0, srcTarget = 480.0, headMs = 3.0;
@@ -68,6 +72,7 @@ static EngineArgs parseEngineArgs(int argc, char** argv) {
         if (i + 1 >= argc) break;
         const std::string v = argv[++i];
         if (k == "--mic") a.mic = v; else if (k == "--head") a.head = v; else if (k == "--stream") a.stream = v; else if (k == "--obs") a.obs = v;
+        else if (k == "--vod") a.vod = v;
         else if (k == "--src") a.srcs.push_back(v);
         else if (k == "--stream-target") a.streamTarget = std::atof(v.c_str());
         else if (k == "--head-target") a.headTarget = std::atof(v.c_str());
@@ -108,7 +113,7 @@ struct Source {
     std::unique_ptr<DriftReader> readH, readS;
     std::unique_ptr<SmoothGain> gainH, gainS;
     std::atomic<unsigned long> overH{0}, overS{0};
-    float routeS = 1.f, routeO = 1.f;              // rampes de routage vers les deux sorties stream (fil stream seulement)
+    float routeS = 1.f, routeO = 1.f, routeV = 1.f;   // rampes de routage vers les sorties vocal, live et VOD (fil stream seulement)
     std::atomic<double> peak{0.0};
     std::atomic<double> level{0.0};   // niveau d'entrée qui retombe (≈150 ms) : pour l'interface web, ne s'efface jamais
     double targetH = 0, targetS = 480;
@@ -177,6 +182,7 @@ static const char* windowsNoThrottle() {
 
 static const char* gThrottleMsg = "";
 static std::atomic<bool> gRestartRequested{false};   // la page (ou le deck) a demandé « Redémarrer le moteur audio » : le moteur s'arrête proprement, puis se relance lui-même
+static const char* const kSoriqVersion = "0.70";   // la même que installer/soriq.nsi et win/soriq.rc
 static std::atomic<bool> gQuitRequested{false};        // mode application : « Quitter » dans le menu de la zone de notification
 static bool (*gWindowMaximize)() = nullptr;                  // renseigné par le mode application (appmode.hpp) : agrandit la fenêtre de l'interface
 static std::atomic<unsigned> gNavId{0}; static std::atomic<DWORD> gNavTick{0};   // clic sur un popup « nouveau périphérique » : la page ouvre les Réglages
@@ -720,6 +726,28 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         std::fflush(stdout);
     }
 
+    // Sortie VOD : facultative elle aussi, même règle (un échec est noté, rien d'autre ne change).
+    Stream vs; bool vodOk = false; std::string vodError, vodNameReal; int vi = -1;
+    ObsFeed vodFeed;
+    if (!ea.vod.empty()) {
+        vi = resolveEndpoint(rens, -1, ea.vod, "VOD");
+        if (vi < 0) vodError = TR("périphérique introuvable ou ambigu : vérifie le nom dans Réglages", "device not found or ambiguous: check the name in Settings");
+        else if (rens[vi].id == stream.id || (obsOk && rens[vi].id == rens[oi].id)) vodError = TR("c'est déjà la sortie du vocal ou du live : choisis un câble virtuel de plus", "this is already the voice chat or stream output: pick one more virtual cable");
+        else if (rens[vi].id == head.id) vodError = TR("c'est la sortie du casque : choisis un câble virtuel", "this is the headphone output: pick a virtual cable");
+        else {
+            gHrThrows = true;
+            try {
+                openStream(vs, rens[vi].dev, false, 0);
+                if (!isFloat(vs.fmt) || vs.fmt->nSamplesPerSec != 48000) { closeStream(vs); vodError = TR("ce périphérique n'est pas en 48 kHz flottant (format Windows)", "this device is not in 48 kHz float (Windows format)"); }
+                else { vodOk = true; vodNameReal = rens[vi].name; }
+            } catch (const HrFail& f) { closeStream(vs); vodError = TR("Windows a refusé d'ouvrir ce périphérique (", "Windows refused to open this device (") + hexHr((HRESULT)f.hr) + ")"; }
+            gHrThrows = false;
+        }
+        if (vodOk) std::printf("Sortie VOD (partagé) : %s\n", vodNameReal.c_str());
+        else std::printf("Sortie VOD ignorée : %s\n", vodError.c_str());
+        std::fflush(stdout);
+    }
+
     for (const auto& nm : ea.srcs) {    // sources supplémentaires, en partagé
         Endpoint in;
         if (!pickAtLaunch(en, caps, eCapture, nm, "Source", in)) return 1;
@@ -739,6 +767,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     Link* headLink = addLink("head", head, &hs, &hf, false, nullptr);
     Link* streamLink = addLink("stream", stream, &ss, nullptr, false, nullptr);
     Link* obsLink = obsOk ? addLink("obs", rens[oi], &os, nullptr, false, nullptr) : nullptr;
+    Link* vodLink = vodOk ? addLink("vod", rens[vi], &vs, nullptr, false, nullptr) : nullptr;
     if (ea.tone) {
         auto t = std::make_unique<Source>();
         t->name = "Test 440 Hz"; t->isTone = true; t->kind = "test";
@@ -748,10 +777,12 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     MasterParams master;                                        // limiteur de sortie (actif par défaut, plafond -1 dBFS)
     Limiter limH((float)sr), limS((float)sr);
     HeadBoost hbH((float)sr);                         // booster de basses + égalisation du niveau, casque seulement
-    SmoothGain outGainH((float)sr), outGainS((float)sr), outGainO((float)sr);   // volume général de chaque sortie (avant le limiteur)
-    Limiter limO((float)sr);
-    master.obsOn = obsOk;
+    SmoothGain outGainH((float)sr), outGainS((float)sr), outGainO((float)sr), outGainV((float)sr);   // volume général de chaque sortie (avant le limiteur)
+    Limiter limO((float)sr), limV((float)sr);
+    master.obsOn = obsOk; master.vodOn = vodOk;
+    Ducker duckS, duckH; duckS.init((float)sr); duckH.init((float)sr);     // ducking : décidé par le fil stream, suivi par le casque
     outGainH.jumpTo(dbToLin(master.outHeadDb.load())); outGainS.jumpTo(dbToLin(master.outStreamDb.load())); outGainO.jumpTo(dbToLin(master.outObsDb.load()));
+    outGainV.jumpTo(dbToLin((obsOk ? master.outObsDb : master.outStreamDb).load()));
     for (auto& s : srcs) {
         s->chainH.init((float)sr); s->chainS.init((float)sr); s->voiceS.init((float)sr); s->voiceH.init((float)sr); if (!s->nrS.init()) std::printf("Anti-bruit de voix indisponible pour « %s » (mémoire).\n", s->name.c_str()); s->fx.periodFrames = (int)hs.bufferFrames;
         s->gainH = std::make_unique<SmoothGain>((float)sr); s->gainH->jumpTo(s->sends.headTarget());
@@ -784,6 +815,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     }
     SoundboardPath sbHead = sb.makePath(), sbStream = sb.makePath();
     std::vector<api::Source> apiSrcs; std::vector<Source*> apiMap;      // apiMap[i] = la source du numéro i de l'API (nullptr pour le soundboard)
+    profiles::Book book; std::string profilesPath;
     settings::Store settingsStore; std::string settingsPath; const std::string intTok = "interne";   // réglages sauvegardés ; intTok : jeton des requêtes internes (rejouées par api::handle)
     std::mutex srcMx; std::vector<std::unique_ptr<Source>> dynSrcs;       // sources ajoutées à chaud ; srcMx protège apiSrcs, apiMap et dynSrcs
     for (auto& up : srcs) { Source* p = up.get(); api::Source a{p->name, &p->sends, [p] { return p->peak.load(); }, &p->fx, [p] { return p->level.load(); }}; a.kind = p->kind; if (!p->isTone) a.drift = [p, sr] { return driftSourceJson(p, sr); }; a.lost = [p] { return p->lost.load(); }; apiSrcs.push_back(a); apiMap.push_back(p); }
@@ -791,12 +823,19 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
 
     hotkeys::Store hotStore; hotkeys::Memory hotMemory;   // avant dir : les requêtes en cours les utilisent jusqu'à l'arrêt du serveur
     hotkeys::Context hotCtx{apiSrcs, nullptr, nullptr, nullptr, {}, {}};
-    api::Directory dir; dir.padsDir = ea.pads; dir.restartEngine = [] { gRestartRequested = true; }; dir.micName = mic.name; dir.headName = head.name; dir.streamName = stream.name; dir.obsName = obsOk ? obsNameReal : std::string(); dir.obsError = obsError; api::AutoAdd autoAdd; autoadd::Policy autoPolicy; dir.autoAdd = &autoAdd;
+    api::Directory dir; dir.padsDir = ea.pads; dir.restartEngine = [] { gRestartRequested = true; }; dir.micName = mic.name; dir.headName = head.name; dir.streamName = stream.name; dir.obsName = obsOk ? obsNameReal : std::string(); dir.obsError = obsError; dir.vodName = vodOk ? vodNameReal : std::string(); dir.vodError = vodError; api::AutoAdd autoAdd; autoadd::Policy autoPolicy; dir.autoAdd = &autoAdd;
     if (gAppMode) { dir.saveLanguage = gSaveLanguage; }
     if (gAppMode) {
         dir.nav = [] { const unsigned id = gNavId.load(); return id == 0 ? std::string() : "{\"id\":" + std::to_string(id) + ",\"ms\":" + std::to_string(GetTickCount() - gNavTick.load()) + "}"; };
     }
     if (gAppMode) { dir.quitEngine = [] { gQuitRequested = true; }; dir.appConfig = gAppConfigGet; dir.appConfigSet = gAppConfigSet; }
+    std::unique_ptr<soriq::update::Updater> updater;
+    if (gAppMode) {
+        soriq::update::Env ue; ue.current = kSoriqVersion; ue.fetch = soriq::updatewin::fetch; ue.install = soriq::updatewin::install;
+        ue.quit = [] { gQuitRequested = true; };
+        updater.reset(new soriq::update::Updater(std::move(ue)));
+        dir.update = [&updater](const http::Request& r) { return updater->handle(r); };
+    }
     dir.restartAudio = [] { int idle = 0; if (gArState.compare_exchange_strong(idle, 1) || gArState.load() >= 2) { gArState = 1; gSoftRestartRequested = true; } };   // une demande déjà en cours n'en lance pas une deuxième
     dir.audioRestartStatus = [] { return audioRestartJson(); };
     std::string micId = mic.id; const std::string streamName = stream.name;   // micId change si le micro revient sur une autre prise (écrit sous srcMx)
@@ -829,6 +868,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
         if (p->kind == "app") a.other = [p] { return p->otherKey.empty() ? std::string() : p->otherKey + "|" + p->otherName; };
         if (p->kind == "app") { a.icon = [p] { return p->iconUri; }; a.hasIcon = !p->iconUri.empty(); }
         a.key = p->kind == "device" ? key : std::string();
+        if (p->kind == "app" && isMusicApp(p->name)) { p->sends.duck = true; p->sends.toVod = false; }   // musique : baisse quand tu parles (si le ducking est allumé) et reste hors de la VOD ; tes réglages enregistrés passent après
         apiSrcs.push_back(a); apiMap.push_back(p);
     };
     auto exeLowerOf = [&](size_t i) { return api::lowerAscii(apiSrcs[i].origName.empty() ? apiSrcs[i].name : apiSrcs[i].origName); };
@@ -895,7 +935,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
             safeRelease(ep); dev->GetState(&st);
             if (fl != eCapture || st != DEVICE_STATE_ACTIVE) { safeRelease(dev); return TR("ce n'est pas une entrée audio disponible", "this is not an available audio input"); }
             const std::string fn = friendlyName(dev);
-            if (isStreamLoopback(streamName, fn) || (!obsNameReal.empty() && isStreamLoopback(obsNameReal, fn))) { safeRelease(dev); return TR("cette entrée est la sortie du câble où part ton stream : l'ajouter ferait une boucle (le stream se réécouterait lui-même)", "this input is the output of the cable your voice chat goes to: adding it would create a loop (the chat would hear itself)"); }
+            if (isStreamLoopback(streamName, fn) || (!obsNameReal.empty() && isStreamLoopback(obsNameReal, fn)) || (!vodNameReal.empty() && isStreamLoopback(vodNameReal, fn))) { safeRelease(dev); return TR("cette entrée est la sortie du câble où part ton stream : l'ajouter ferait une boucle (le stream se réécouterait lui-même)", "this input is the output of the cable your voice chat goes to: adding it would create a loop (the chat would hear itself)"); }
             if (name.empty()) name = fn;
             const std::string e = openDeviceCapture(dev, s->dc); safeRelease(dev); if (!e.empty()) return e;
         }
@@ -954,6 +994,13 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
             std::printf("  périphérique « %s » : %s\n", e->name.empty() ? dk.c_str() : e->name.c_str(), err.empty() ? "rajouté" : ("non rajouté (" + err + ")").c_str());
         }
         for (const std::string& exe : settingsStore.waitingNames()) { if (addOffline(exe)) settingsStore.resolve(exe); }   // « revenir là où on s'est arrêté » : toutes les pistes de la veille réapparaissent, programme ouvert ou non
+        // profils : un fichier à côté des réglages
+        profilesPath = settingsPath + ".profils";
+        { std::string pt; if (FILE* f = std::fopen(profilesPath.c_str(), "rb")) { char b[4096]; size_t n; while ((n = std::fread(b, 1, sizeof b, f)) > 0 && pt.size() < 8 * 1024 * 1024) pt.append(b, n); std::fclose(f); } book.load(pt); }
+        book.write = [&profilesPath](const std::string& t) { const std::string tmp = profilesPath + ".tmp"; bool ok = false;
+            if (FILE* f = std::fopen(tmp.c_str(), "wb")) { ok = std::fwrite(t.data(), 1, t.size(), f) == t.size(); ok = std::fclose(f) == 0 && ok; }
+            return ok && MoveFileExA(tmp.c_str(), profilesPath.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0; };
+        dir.profiles = [&](const http::Request& r) { return book.handle(r, apiSrcs, intTok, &master, &sb, settingsStore, dir.hot); };   // appelé sous le verrou des sources
         std::string last = settingsStore.text(); bool warned = false;
         saveSettings = [&, last, warned]() mutable {
             std::string t; { std::lock_guard<std::mutex> g(srcMx); settingsStore.capture(apiSrcs, &master, &sb); settingsStore.captureAuto(autoAdd); t = settingsStore.text(); }
@@ -1039,6 +1086,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
             std::printf("INTERFACE : ouvre http://127.0.0.1:%d/ dans Edge ou Chrome\n\n", ea.apiPort);
             if (gAppMode && !gHotkeyPath.empty()) {
                 hotCtx.sb = &sb; hotCtx.master = &master; hotCtx.mx = &srcMx; hotCtx.show = gShowWindow; hotCtx.audio = dir.restartAudio;
+                hotCtx.profile = [&](const std::string& name) { std::lock_guard<std::mutex> g(srcMx); book.use(name, apiSrcs, intTok, &master, &sb, settingsStore); };
                 hotkeywin::start([&](const std::string& action, bool released) { hotkeys::run(action, hotCtx, hotMemory, released); });
                 hotStore.registrar = hotkeywin::apply; hotStore.capture = hotkeywin::capture;
                 hotStore.save = [](const std::string& text) { std::ofstream f(gHotkeyPath, std::ios::binary | std::ios::trunc); f << text; return static_cast<bool>(f); };
@@ -1094,7 +1142,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     if (hs.client && SUCCEEDED(hs.client->GetService(__uuidof(IAudioClock), reinterpret_cast<void**>(&headClock))) && headClock) { if (FAILED(headClock->GetFrequency(&headClockFreq))) headClockFreq = 0; }
     threads.emplace_back([&] {
         audioThreadInit();
-        std::vector<float> tmp, shaped, mix;
+        std::vector<float> tmp, shaped, mix, duckG;
         health::Bus& hb = master.healthHead;
         UINT64 headWritten = hs.bufferFrames; unsigned headCycles = 0;     // images remises à la carte son (le premier tampon est posé en silence au démarrage)
         while (!gStop) {
@@ -1111,7 +1159,8 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
             }
             { const HRESULT h = hs.ren->GetBuffer(n, &data); if (FAILED(h)) { if (isGone(h)) headLink->broken.store(true); continue; } }
             const int bytes = hf.bits / 8;
-            mix.assign(n, 0.f); shaped.assign(n, 0.f);
+            mix.assign(n, 0.f); shaped.assign(n, 0.f); duckG.assign(n, 1.f);
+            duckH.follow(master.duck.on.load() && master.duck.head.load() ? master.duck.gain.load() : 1.f, duckG.data(), n, master.duck.releaseMs.load());
             bool micReady = true;
             const size_t nSlots = gSlotCount.load(std::memory_order_acquire);
             bool anySolo = sb.sends.solo.load(std::memory_order_relaxed);                       // « Solo » : le casque n'entend que les sources solo (le stream n'est jamais touché)
@@ -1134,6 +1183,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
                 s.chainH.ambience(tmp.data(), n, s.fx, headHearsEcho(s.fx), headHearsReverb(s.fx));   // écho + réverb en parallèle, seulement si « m'entendre avec les effets » : la voix directe reste instantanée
                 hb.mark(health::kAmbience, qpcNowSeconds());
                 s.gainH->process(tmp.data(), shaped.data(), n, s.sends.headTargetSolo(anySolo));
+                if (k != 0 && s.sends.duck.load()) for (UINT32 i = 0; i < n; ++i) shaped[i] *= duckG[i];
                 for (UINT32 i = 0; i < n; ++i) mix[i] += shaped[i];
                 hb.mark(health::kGain, qpcNowSeconds());
             }
@@ -1154,13 +1204,13 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
     // Stream : partagé, flottant ; même somme avec les gains « stream ».
     threads.emplace_back([&] {
         audioThreadInit();
-        std::vector<float> tmp, shaped, mix, mixO;
+        std::vector<float> tmp, shaped, mix, mixO, mixV, duckG;
         health::Bus& sbh = master.healthStream;
-        const bool obsAct = obsOk;                                   // 2e sortie : seulement si elle a pu s'ouvrir
+        const bool obsAct = obsOk, vodAct = vodOk;                   // 2e sortie et VOD : seulement si elles ont pu s'ouvrir
         while (!gStop) {
             const bool gAll = gGate.checkpoint(gStop), gOne = streamLink->gate.checkpoint(gStop);
             if (gAll || gOne) sbh.forgetPrev();
-            if (!ss.client) { Sleep(20); continue; }
+            if (!ss.client) { master.duck.gain.store(1.f); master.micOut.store(0.f); Sleep(20); continue; }
             if (WaitForSingleObject(ss.event, 200) != WAIT_OBJECT_0) { UINT32 pd = 0; if (isGone(ss.client->GetCurrentPadding(&pd))) streamLink->broken.store(true); continue; }
             const int ch = ss.fmt->nChannels;
             BusyTimer busy(gBusyStreamNs);
@@ -1171,7 +1221,9 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
             BYTE* data = nullptr;
             if (FAILED(ss.ren->GetBuffer(n, &data))) continue;
             float* f = reinterpret_cast<float*>(data);
-            mix.assign(n, 0.f); shaped.assign(n, 0.f); if (obsAct) mixO.assign(n, 0.f);
+            mix.assign(n, 0.f); shaped.assign(n, 0.f); if (obsAct) mixO.assign(n, 0.f); if (vodAct) mixV.assign(n, 0.f);
+            duckG.assign(n, 1.f); bool duckDone = false;                // le micro est la première piste : sa décision vaut pour toutes les suivantes
+            auto duck = [&](const float* voice, bool armed) { duckS.process(voice, duckG.data(), n, armed, master.duck.thresholdDb.load(), master.duck.db.load(), master.duck.releaseMs.load()); master.duck.gain.store(duckS.current()); duckDone = true; };
             const size_t nSlots = gSlotCount.load(std::memory_order_acquire);
             for (size_t k = 0; k < nSlots; ++k) {
                 Source* sp = gSlots[k].load(std::memory_order_acquire);
@@ -1180,6 +1232,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
                 const bool okS = pull(s, false, n, tmp);
                 sbh.mark(health::kPull, qpcNowSeconds());
                 if (!okS) continue;
+                if (k != 0 && !duckDone) duck(nullptr, false);
                 if (s.removable) s.teqS.process(tmp.data(), n, s.teq);
                 sbh.mark(health::kTrackEq, qpcNowSeconds());
                 s.nrS.process(tmp.data(), n, s.fx.nr.on.load(), s.fx.nr.amountPct.load() * 0.01f);   // d'abord le réseau, puis gate / égaliseur / compresseur sur le son nettoyé
@@ -1189,14 +1242,22 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
                 s.chainS.process(tmp.data(), n, s.fx, kFxCount);                   // le stream reçoit tous les effets actifs
                 sbh.mark(health::kChain, qpcNowSeconds());
                 if (k == 0) { vstRack.process(0, tmp.data(), (int)n); sbh.mark(health::kVst, qpcNowSeconds()); }   // plugins VST3 du micro (4 emplacements en série), avant écho et réverb
+                if (k == 0) {                                       // ta voix finie (avant écho et réverb) : niveau pour le diagnostic, et décision du ducking
+                    float pk = 0.f; for (UINT32 i = 0; i < n; ++i) pk = std::max(pk, std::fabs(tmp[i]));
+                    const float dec = master.micOut.load() * std::exp(-(float)n / ((float)sr * 0.15f)); master.micOut.store(pk > dec ? pk : dec);
+                    duck(tmp.data(), master.duck.on.load() && !s.sends.streamMute.load() && s.sends.streamDb.load() > -60.f);
+                }
                 s.chainS.ambience(tmp.data(), n, s.fx, s.fx.echo.on.load(), s.fx.rev.on.load());   // puis écho et réverb : chaque effet allumé s'entend dans le stream
                 sbh.mark(health::kAmbience, qpcNowSeconds());
                 s.gainS->process(tmp.data(), shaped.data(), n, s.sends.streamTarget());
+                if (k != 0 && s.sends.duck.load()) for (UINT32 i = 0; i < n; ++i) shaped[i] *= duckG[i];
                 if (obsAct) { addRouted(mix.data(), shaped.data(), n, s.routeS, s.sends.toStream.load()); addRouted(mixO.data(), shaped.data(), n, s.routeO, s.sends.toObs.load()); }   // chaque source choisit où elle part : stream (Discord) et/ou OBS
                 else for (UINT32 i = 0; i < n; ++i) mix[i] += shaped[i];
+                if (vodAct) addRouted(mixV.data(), shaped.data(), n, s.routeV, s.sends.toVod.load() && (!obsAct || s.sends.toObs.load()));   // VOD = le live, moins les pistes retirées de la VOD
                 sbh.mark(health::kGain, qpcNowSeconds());
             }
-            sb.renderStrip(sbStream, false, mix.data(), n, false, obsAct ? mixO.data() : nullptr);
+            if (!duckDone) duck(nullptr, false);                        // micro absent : rien ne reste baissé
+            sb.renderStrip(sbStream, false, mix.data(), n, false, obsAct ? mixO.data() : nullptr, vodAct ? mixV.data() : nullptr);
             sbh.mark(health::kPads, qpcNowSeconds());
             outGainS.process(mix.data(), mix.data(), n, dbToLin(master.outStreamDb.load()));
             limS.process(mix.data(), n, master);
@@ -1208,43 +1269,53 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
                 double pk = master.obsPeak.load(); for (UINT32 i = 0; i < n; ++i) { mixO[i] = std::max(-1.f, std::min(1.f, mixO[i])); pk = std::max(pk, (double)std::fabs(mixO[i])); } master.obsPeak.store(pk);
                 obsFeed.push(mixO.data(), n);
             }
+            if (vodAct) {        // VOD : même volume général que le live, son propre limiteur
+                outGainV.process(mixV.data(), mixV.data(), n, dbToLin((obsAct ? master.outObsDb : master.outStreamDb).load()));
+                limV.process(mixV.data(), n, master);
+                double pk = master.vodPeak.load(); for (UINT32 i = 0; i < n; ++i) { mixV[i] = std::max(-1.f, std::min(1.f, mixV[i])); pk = std::max(pk, (double)std::fabs(mixV[i])); } master.vodPeak.store(pk);
+                vodFeed.push(mixV.data(), n);
+            }
             for (UINT32 i = 0; i < n; ++i) { const float v = std::max(-1.f, std::min(1.f, mix[i])); for (int c = 0; c < ch; ++c) f[i * ch + c] = v; }
             ss.ren->ReleaseBuffer(n, 0);
             const double tEndS = qpcNowSeconds(); sbh.mark(health::kOut, tEndS); sbh.end(tEndS);
         }
     });
 
-    if (obsOk) threads.emplace_back([&] {     // 2e sortie stream (OBS) : son propre réveil (sa carte / son câble a sa propre horloge), alimentée par la file du fil stream
+    // Sorties alimentées par une file du fil stream (live, VOD) : chacune a son propre réveil, car son câble a sa propre horloge.
+    auto feedOutput = [&](Stream& out, Link* lk, ObsFeed& feed) {
         audioThreadInit();
         std::vector<float> tmp;
         while (!gStop) {
-            const bool gAll = gGate.checkpoint(gStop), gOne = obsLink->gate.checkpoint(gStop);
-            if (gAll || gOne) obsFeed.reset();
-            if (!os.client) { Sleep(20); continue; }
-            if (WaitForSingleObject(os.event, 200) != WAIT_OBJECT_0) { UINT32 pd = 0; if (isGone(os.client->GetCurrentPadding(&pd))) obsLink->broken.store(true); continue; }
-            const int ch = os.fmt->nChannels;
-            UINT32 pad = 0; if (isGone(os.client->GetCurrentPadding(&pad))) { obsLink->broken.store(true); continue; }
-            const UINT32 n = os.bufferFrames - pad;
+            const bool gAll = gGate.checkpoint(gStop), gOne = lk->gate.checkpoint(gStop);
+            if (gAll || gOne) feed.reset();
+            if (!out.client) { Sleep(20); continue; }
+            if (WaitForSingleObject(out.event, 200) != WAIT_OBJECT_0) { UINT32 pd = 0; if (isGone(out.client->GetCurrentPadding(&pd))) lk->broken.store(true); continue; }
+            const int ch = out.fmt->nChannels;
+            UINT32 pad = 0; if (isGone(out.client->GetCurrentPadding(&pad))) { lk->broken.store(true); continue; }
+            const UINT32 n = out.bufferFrames - pad;
             if (n == 0) continue;
             BYTE* data = nullptr;
-            if (FAILED(os.ren->GetBuffer(n, &data))) continue;
+            if (FAILED(out.ren->GetBuffer(n, &data))) continue;
             float* f = reinterpret_cast<float*>(data);
-            tmp.resize(n); obsFeed.pull(tmp.data(), n);
+            tmp.resize(n); feed.pull(tmp.data(), n);
             for (UINT32 i = 0; i < n; ++i) for (int c = 0; c < ch; ++c) f[i * ch + c] = tmp[i];
-            os.ren->ReleaseBuffer(n, 0);
+            out.ren->ReleaseBuffer(n, 0);
         }
-    });
+    };
+    if (obsOk) threads.emplace_back([&] { feedOutput(os, obsLink, obsFeed); });
+    if (vodOk) threads.emplace_back([&] { feedOutput(vs, vodLink, vodFeed); });
 
     if (hs.client) { BYTE* d0 = nullptr; HR(hs.ren->GetBuffer(hs.bufferFrames, &d0)); HR(hs.ren->ReleaseBuffer(hs.bufferFrames, AUDCLNT_BUFFERFLAGS_SILENT)); }
     for (auto& s : srcs) if (!s->isTone && s->cs.client) HR(s->cs.client->Start());
     if (hs.client) HR(hs.client->Start());
     if (ss.client) HR(ss.client->Start());
     if (obsOk) HR(os.client->Start());
+    if (vodOk) HR(vs.client->Start());
 
     std::printf("Réglage Windows : %s.\n", gThrottleMsg);
     std::printf("En marche. Tab = source suivante, ↑/↓ casque, ←/→ stream, m = muet casque, s = muet stream,\n"
                 "  g = gate, n = anti-bruit de voix (stream), e = égaliseur, c = compresseur, v = voix (p = préréglage), o = écho, r = réverb, h = écoute écho+réverb au casque, w = écoute de la voix changée au casque (de la source choisie), l = limiteur, 1-9 = pads, 0 = stop pads, q = quitter.\n\n");
-    const int gateParticipants = 2 + (obsOk ? 1 : 0) + (int)std::count_if(srcs.begin(), srcs.end(), [](const std::unique_ptr<Source>& x) { return !x->isTone; });   // fils casque + stream + une capture par source ouverte au lancement
+    const int gateParticipants = 2 + (obsOk ? 1 : 0) + (vodOk ? 1 : 0) + (int)std::count_if(srcs.begin(), srcs.end(), [](const std::unique_ptr<Source>& x) { return !x->isTone; });   // fils casque + stream + une capture par source ouverte au lancement
     // Ouvre le flux d'un lien (fil audio du lien garé). Rend « » ou le code d'erreur de Windows ; en cas d'échec rien ne reste ouvert.
     auto openLink = [&](Link& l, IMMDevice* dev) -> std::string {
         std::string err; gHrThrows = true;
@@ -1535,7 +1606,7 @@ static int engineMain(IMMDeviceEnumerator* en, const EngineArgs& ea) {
                     b.underruns, s.overS.load(), framesToMs((b.minLeft + b.maxLeft) / 2.0, sr), (b.lastRatio - 1.0) * 1e6);
     }
     for (auto& s : srcs) closeStream(s->cs);
-    closeStream(hs); closeStream(ss); if (obsOk) closeStream(os);
+    closeStream(hs); closeStream(ss); if (obsOk) closeStream(os); if (vodOk) closeStream(vs);
     for (auto& l : links) safeRelease(l->dev);
     return 0;
 }

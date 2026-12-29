@@ -18,10 +18,13 @@
 #include <thread>
 #include <chrono>
 #include "../core/api.hpp"
+#include "../core/update.hpp"
 #include "../core/ui_page.hpp"
 #include "../core/png.hpp"
 #include "../core/settings.hpp"
 #include "../core/autoadd.hpp"
+#include "../core/ducker.hpp"
+#include "../core/profiles.hpp"
 #include "vst_probe_posix.hpp"   // VST3 : vrais plugins du SDK de Steinberg, examinés dans un processus à part (variable SORIQ_VST_DIR ; SORIQ_VST_CFG = dossier des réglages, avec / final)
 #include <map>
 #include <set>
@@ -76,19 +79,33 @@ int main(int argc, char** argv) {
     // réglages de démarrage factices (Réglages > Audio, Démarrage) ; /test/quits donne le nombre de demandes « Quitter »
     static std::atomic<int> quitCount{0}; static std::mutex cfgMx;
     static std::atomic<int> cableMode{std::getenv("SORIQ_FAKE_NOCABLE") ? 0 : 2};   // nombre de câbles virtuels « installés » ; /test/cables?n= le change (test de l'encart « pas de câble »)
-    static std::map<std::string, std::string> cfg = {{"micro", "Microphone (Fifine SC3)"}, {"casque", "Haut-parleurs (Realtek Audio)"}, {"stream", cableMode.load() ? "CABLE Input (VB-Audio Virtual Cable)" : "24G2W1G4 (NVIDIA High Definition Audio)"}, {"stream2", std::getenv("SORIQ_FAKE_OBS") ? "CABLE-B Input (VB-Audio Cable B)" : ""}, {"port", "17900"}, {"auto_open", "1"}, {"autostart", "0"}, {"assistant_fait", std::getenv("SORIQ_FAKE_FIRST_RUN") ? "0" : "1"}, {"notes_vues", std::getenv("SORIQ_FAKE_SEEN") ? std::getenv("SORIQ_FAKE_SEEN") : "0.69"}, {"maj_vue", ""}, {"verif_maj", "1"}};
+    static std::map<std::string, std::string> cfg = {{"micro", "Microphone (Fifine SC3)"}, {"casque", "Haut-parleurs (Realtek Audio)"}, {"stream", cableMode.load() ? "CABLE Input (VB-Audio Virtual Cable)" : "24G2W1G4 (NVIDIA High Definition Audio)"}, {"stream2", std::getenv("SORIQ_FAKE_OBS") ? "CABLE-B Input (VB-Audio Cable B)" : ""}, {"stream3", std::getenv("SORIQ_FAKE_VOD") ? "CABLE-C Input (VB-Audio Cable C)" : ""}, {"port", "17900"}, {"auto_open", "1"}, {"autostart", "0"}, {"assistant_fait", std::getenv("SORIQ_FAKE_FIRST_RUN") ? "0" : "1"}, {"notes_vues", std::getenv("SORIQ_FAKE_SEEN") ? std::getenv("SORIQ_FAKE_SEEN") : "0.70"}, {"maj_vue", ""}, {"verif_maj", "1"}};
     static const std::vector<std::string> fakeCaps = {"Microphone (Fifine SC3)", "Micro Câble virtuel A (Virtual Cable)", "Entrée ligne (Realtek Audio)"};
-    static const std::vector<std::string> fakeRens = {"Haut-parleurs (Realtek Audio)", "24G2W1G4 (NVIDIA High Definition Audio)", "CABLE Input (VB-Audio Virtual Cable)", "CABLE-B Input (VB-Audio Cable B)", "Casque (Fifine SC3)"};
+    static const std::vector<std::string> fakeRens = {"Haut-parleurs (Realtek Audio)", "24G2W1G4 (NVIDIA High Definition Audio)", "CABLE Input (VB-Audio Virtual Cable)", "CABLE-B Input (VB-Audio Cable B)", "Casque (Fifine SC3)", "CABLE-C Input (VB-Audio Cable C)"};
     if (std::getenv("SORIQ_FAKE_APP")) {
         static hotkeys::Store hot;                 // raccourcis : comme sous Windows, F12 simulé « déjà pris par un autre programme »
         hot.registrar = [](std::vector<hotkeys::Binding>& l) { for (auto& b : l) b.ok = b.vk != 123; };
         dir.hot = &hot;
         dir.quitEngine = [] { ++quitCount; };
+        // mise à jour factice : téléchargement lent d'un faux installeur ; SORIQ_FAKE_UPDATE=bad donne un fichier qui ne correspond pas
+        static std::unique_ptr<soriq::update::Updater> updater;
+        {
+            soriq::update::Env ue; ue.current = "0.70"; ue.graceMs = 1500;
+            ue.fetch = [](const std::string& url, uint64_t, std::string& out, const std::function<bool(uint64_t, uint64_t)>& progress) {
+                const std::string setup = "MZ" + std::string(1000, 'x'); const char* mode = std::getenv("SORIQ_FAKE_UPDATE");
+                if (url.find("SHA256SUMS") != std::string::npos) { out = soriq::update::sha256(setup) + "  Soriq-Setup-0.71.exe\n"; return true; }
+                for (int i = 1; i <= 20; ++i) { std::this_thread::sleep_for(std::chrono::milliseconds(150)); if (!progress(static_cast<uint64_t>(i) * 5, 100)) return false; }
+                out = mode && std::string(mode) == "bad" ? setup + "!" : setup; return true; };
+            ue.install = [](const std::string& n, const std::string&) { std::printf("installeur lance : %s\n", n.c_str()); std::fflush(stdout); const char* mode = std::getenv("SORIQ_FAKE_UPDATE"); return !(mode && std::string(mode) == "blocked"); };
+            ue.quit = [] { ++quitCount; };
+            updater.reset(new soriq::update::Updater(std::move(ue)));
+            dir.update = [](const http::Request& r) { return updater->handle(r); };
+        }
         dir.appConfig = [] {
             std::lock_guard<std::mutex> g(cfgMx);
             auto list = [](const std::vector<std::string>& v) { std::string j = "["; for (size_t i = 0; i < v.size(); ++i) j += (i ? ",\"" : "\"") + http::jsonEscape(v[i]) + "\""; return j + "]"; };
-            return "{\"micro\":\"" + http::jsonEscape(cfg["micro"]) + "\",\"casque\":\"" + http::jsonEscape(cfg["casque"]) + "\",\"stream\":\"" + http::jsonEscape(cfg["stream"]) + "\",\"stream2\":\"" + http::jsonEscape(cfg["stream2"]) + "\",\"port\":" + cfg["port"] + ",\"auto_open\":" + (cfg["auto_open"] == "1" ? "true" : "false") +
-                   ",\"autostart\":" + (cfg["autostart"] == "1" ? "true" : "false") + ",\"assistant_fait\":" + (cfg["assistant_fait"] == "1" ? "true" : "false") + ",\"ini_path\":\"C:\\\\Users\\\\toi\\\\AppData\\\\Local\\\\Programs\\\\Soriq\\\\soriq.ini\",\"capture\":" + list(fakeCaps) + ",\"render\":" + list([&] { std::vector<std::string> v; int k = 0; for (const auto& n : fakeRens) { if (n.rfind("CABLE", 0) == 0 && ++k > cableMode.load()) continue; v.push_back(n); } return v; }()) + ",\"notes_vues\":\"" + cfg["notes_vues"] + "\",\"maj_vue\":\"" + cfg["maj_vue"] + "\",\"verif_maj\":" + (cfg["verif_maj"] == "0" ? "false" : "true") + ",\"version\":\"0.67\"}";
+            return "{\"micro\":\"" + http::jsonEscape(cfg["micro"]) + "\",\"casque\":\"" + http::jsonEscape(cfg["casque"]) + "\",\"stream\":\"" + http::jsonEscape(cfg["stream"]) + "\",\"stream2\":\"" + http::jsonEscape(cfg["stream2"]) + "\",\"stream3\":\"" + http::jsonEscape(cfg["stream3"]) + "\",\"port\":" + cfg["port"] + ",\"auto_open\":" + (cfg["auto_open"] == "1" ? "true" : "false") +
+                   ",\"autostart\":" + (cfg["autostart"] == "1" ? "true" : "false") + ",\"maj_auto\":true,\"assistant_fait\":" + (cfg["assistant_fait"] == "1" ? "true" : "false") + ",\"ini_path\":\"C:\\\\Users\\\\toi\\\\AppData\\\\Local\\\\Programs\\\\Soriq\\\\soriq.ini\",\"capture\":" + list(fakeCaps) + ",\"render\":" + list([&] { std::vector<std::string> v; int k = 0; for (const auto& n : fakeRens) { if (n.rfind("CABLE", 0) == 0 && ++k > cableMode.load()) continue; v.push_back(n); } return v; }()) + ",\"notes_vues\":\"" + cfg["notes_vues"] + "\",\"maj_vue\":\"" + cfg["maj_vue"] + "\",\"verif_maj\":" + (cfg["verif_maj"] == "0" ? "false" : "true") + ",\"version\":\"0.70\"}";
         };
         dir.appConfigSet = [](const std::map<std::string, std::string>& q) -> std::string {
             std::lock_guard<std::mutex> g(cfgMx);
@@ -97,7 +114,7 @@ int main(int argc, char** argv) {
                 if (!ok) return std::string("Périphérique introuvable : ") + it->second; }
             { auto it = q.find("stream2"); if (it != q.end() && !it->second.empty()) { bool ok = false; for (const auto& n : fakeRens) if (n == it->second) ok = true; if (!ok) return "Sortie OBS : introuvable."; if (it->second == cfg["stream"] || it->second == cfg["casque"]) return "Sortie OBS : choisis un autre périphérique que le stream et le casque (un 2e câble virtuel)."; } }
             { auto it = q.find("port"); if (it != q.end()) { int p = std::atoi(it->second.c_str()); if (p < 1024 || p > 65535) return "Port : un nombre entre 1024 et 65535."; } }
-            for (const char* k : {"micro", "casque", "stream", "stream2", "port", "auto_open", "autostart", "assistant_fait", "notes_vues", "maj_vue", "verif_maj"}) { auto it = q.find(k); if (it != q.end()) cfg[k] = it->second; }
+            for (const char* k : {"micro", "casque", "stream", "stream2", "stream3", "port", "auto_open", "autostart", "assistant_fait", "notes_vues", "maj_vue", "verif_maj"}) { auto it = q.find(k); if (it != q.end()) cfg[k] = it->second; }
             return std::string();
         };
     }
@@ -150,6 +167,7 @@ int main(int argc, char** argv) {
             if (ownName.empty() || ownActive) return std::string();
             for (const api::Candidate& c : apps) if (!c.added && c.active && api::lowerAscii(c.name) == api::lowerAscii(ownName)) return c.key + "|" + c.name;
             return std::string(); }; }
+        if (kind == "app" && isMusicApp(label)) { src.sends->duck = true; src.sends->toVod = false; }
         srcs.push_back(src); added.push_back({kind, key, srcs.size() - 1});
         if (settingsFile) store.applyTo(srcs.size() - 1, srcs, token, &master, &sb);                 // retrouve les réglages de cette source, comme le moteur
         return "";
@@ -171,6 +189,7 @@ int main(int argc, char** argv) {
         const size_t slot = addGone.size() - 1; std::atomic<bool>* gone = &addGone.back(); std::atomic<bool>* off = &addOff.back();
         src.peak = [] { return 0.0; }; src.level = [] { return 0.0; }; src.removed = [gone] { return gone->load(); }; src.offline = [off] { return off->load(); };
         src.icon = [] { return std::string(); }; (void)slot;
+        if (isMusicApp(exe)) { src.sends->duck = true; src.sends->toVod = false; }
         srcs.push_back(src); added.push_back({"app", "", srcs.size() - 1});
         if (settingsFile) store.applyTo(srcs.size() - 1, srcs, token, &master, &sb);
         return true;
@@ -186,6 +205,11 @@ int main(int argc, char** argv) {
         }
         return "source inconnue"; };
     dir.remove = [](size_t id) -> std::string { if (id < 3 || id - 3 >= addGone.size()) return "source inconnue"; addGone[id - 3].store(true); return ""; };
+    if (std::getenv("SORIQ_FAKE_VOD")) { dir.vodName = "CABLE-C Input (VB-Audio Cable C)"; master.vodOn = true; }
+    static profiles::Book book; static std::string profilesPath = settingsFile ? std::string(settingsFile) + ".profils" : std::string();
+    if (!profilesPath.empty()) { std::ifstream in(profilesPath, std::ios::binary); std::stringstream ss; ss << in.rdbuf(); book.load(ss.str()); }
+    book.write = [](const std::string& t) { if (profilesPath.empty()) return true; std::ofstream out(profilesPath, std::ios::binary | std::ios::trunc); out << t; return static_cast<bool>(out); };
+    dir.profiles = [&srcs, &token](const http::Request& r) { return book.handle(r, srcs, token, &master, &sb, store, dir.hot); };
     if (settingsFile) {                                          // même enchaînement que le moteur Windows : lire, réappliquer, rajouter les périphériques, puis sauvegarder en continu
         std::ifstream in(settingsFile, std::ios::binary); std::stringstream ss; ss << in.rdbuf(); store = settings::Store::parse(ss.str());
         store.beginWaiting(); dir.waitingApps = [] { return store.waitingNames(); }; dir.forgetWaiting = [](const std::string& x) { return store.forgetByName(x); };
@@ -262,6 +286,7 @@ int main(int argc, char** argv) {
         if (rq.ok && rq.path == "/test/quits") { r = api::Response{200, "{\"count\":" + std::to_string(quitCount.load()) + "}"}; const std::string o4 = api::serialize(r); send(c, o4.data(), o4.size(), 0); shutdown(c, SHUT_RDWR); close(c); continue; }
         if (rq.ok && rq.path == "/test/restarts") { r = api::Response{200, "{\"count\":" + std::to_string(restartCount.load()) + "}"}; const std::string o2 = api::serialize(r); send(c, o2.data(), o2.size(), 0); shutdown(c, SHUT_RDWR); close(c); continue; }
         if (rq.ok && rq.path == "/test/level" && rq.query.count("v")) { micLevel = std::atof(rq.query.at("v").c_str()); r = api::Response{200, "{\"ok\":true}"}; }
+        else if (rq.ok && rq.path == "/test/micout" && rq.query.count("v")) { master.micOut = static_cast<float>(std::atof(rq.query.at("v").c_str())); r = api::Response{200, "{\"ok\":true}"}; }
         else if (rq.ok && rq.path == "/test/active" && rq.query.count("key")) { std::lock_guard<std::mutex> g(srcMx); playing[rq.query.at("key")] = rq.query.count("v") && rq.query.at("v") == "1"; r = api::Response{200, "{\"ok\":true}"}; }
         else if (rq.ok && rq.path == "/test/proc" && rq.query.count("key")) { std::lock_guard<std::mutex> g(srcMx); if (rq.query.count("alive") && rq.query.at("alive") == "1") deadProc.erase(rq.query.at("key")); else deadProc.insert(rq.query.at("key")); r = api::Response{200, "{\"ok\":true}"}; }
         else r = api::handle(rq, srcs, token, 0.0, 0.0, &master, &sb, &ui, &dir, &srcMx);

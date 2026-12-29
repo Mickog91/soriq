@@ -30,6 +30,9 @@
 #include "../core/device_link.hpp"
 #include "../core/popup_model.hpp"
 #include "../core/hotkey_actions.hpp"
+#include "../core/ducker.hpp"
+#include "../core/profiles.hpp"
+#include "../core/update.hpp"
 using namespace soriq;
 
 static int failures = 0;
@@ -331,7 +334,7 @@ static void testApiFx() {
 
     api::Response st = api::handle(req("GET /v1/state?token=abc123 HTTP/1.1"), srcs, tok, 0, 0, &master);
     CHECK(st.body.find("\"fx\":{\"gate_on\":false") != std::string::npos);
-    CHECK(st.body.find("\"master\":{\"limiter_on\":true,\"limiter_ceiling_db\":-1.000,\"out_head_db\":0.000,\"out_stream_db\":0.000,\"out_obs_db\":0.000,\"obs_on\":false,\"head_bass_on\":true,\"head_bass_db\":6.000,\"head_bass_hz\":80.000,\"head_level_on\":true,\"head_level_pct\":60.000}") != std::string::npos);
+    CHECK(st.body.find("\"master\":{\"limiter_on\":true,\"limiter_ceiling_db\":-1.000,\"out_head_db\":0.000,\"out_stream_db\":0.000,\"out_obs_db\":0.000,\"obs_on\":false,\"vod_on\":false,\"duck_on\":false,\"duck_head\":false,\"duck_db\":12.000,\"duck_threshold_db\":-35.000,\"duck_release_ms\":600.000,\"duck_gain\":1.000,\"mic_out\":0.000,\"head_bass_on\":true,\"head_bass_db\":6.000,\"head_bass_hz\":80.000,\"head_level_on\":true,\"head_level_pct\":60.000}") != std::string::npos);
     CHECK(st.body.find("\"load\":{\"head_pct\":0.000,\"stream_pct\":0.000,\"process_pct\":0.000,\"catchups\":0}") != std::string::npos);        // charge mesurée par le moteur (0 tant qu'il ne l'a pas écrite)
     master.loadHeadPct = 2.5f; master.loadStreamPct = 7.f; master.loadProcessPct = 11.25f;
     CHECK(api::handle(req("GET /v1/state?token=abc123 HTTP/1.1"), srcs, tok, 0, 0, &master).body.find("\"load\":{\"head_pct\":2.500,\"stream_pct\":7.000,\"process_pct\":11.250,\"catchups\":0}") != std::string::npos);
@@ -1460,6 +1463,122 @@ static void testIni() {
     }
 }
 
+static void testDucker() {
+    using namespace soriq;
+    Ducker d; d.init(48000.f);
+    std::vector<float> g(48000), voice(48000, 0.f), loud(48000, 0.2f);                       // 0,2 = -14 dBFS
+    d.process(voice.data(), g.data(), 48000, true, -35.f, 12.f, 600.f);                      // silence : rien ne baisse
+    CHECK(g.front() == 1.f && g.back() == 1.f && !d.talking());
+    d.process(loud.data(), g.data(), 4800, true, -35.f, 12.f, 600.f);                        // tu parles : -12 dB en 0,1 s
+    CHECK(d.talking() && std::fabs(g[4799] - Ducker::lowGain(12.f)) < 0.04f && g[0] > 0.99f);
+    d.process(voice.data(), g.data(), 9600, true, -35.f, 12.f, 600.f);                       // 0,2 s de silence entre deux mots : on reste baissé
+    CHECK(g[9599] < 0.3f);
+    d.process(voice.data(), g.data(), 48000, true, -35.f, 12.f, 600.f);                      // puis ça remonte jusqu'à 1
+    CHECK(g[47999] > 0.97f && !d.talking()); d.process(voice.data(), g.data(), 48000, true, -35.f, 12.f, 600.f); CHECK(g[47999] == 1.f);
+    d.process(loud.data(), g.data(), 4800, false, -35.f, 12.f, 600.f);                       // éteint ou micro coupé : ne baisse pas
+    CHECK(g[4799] == 1.f);
+    std::vector<float> noise(4800, 0.005f);                                                  // bruit sous le seuil (-46 dB)
+    d.process(noise.data(), g.data(), 4800, true, -35.f, 12.f, 600.f); CHECK(g[4799] == 1.f);
+    Ducker f; f.init(48000.f); f.follow(0.25f, g.data(), 9600, 600.f); CHECK(std::fabs(g[9599] - 0.25f) < 0.01f);
+    f.follow(1.f, g.data(), 48000, 600.f); CHECK(g[47999] > 0.99f);
+    CHECK(isMusicApp("Spotify.exe") && isMusicApp("vlc.exe") && !isMusicApp("Discord.exe") && !isMusicApp("chrome.exe"));
+}
+
+static void testUpdate() {
+    using namespace soriq::update;
+    CHECK(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    CHECK(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    CHECK(sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
+    CHECK(sha256(std::string(1000000, 'a')) == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
+    CHECK(verNum("0.70") > verNum("0.69") && verNum("0.100") > verNum("0.99") && verNum("1.0") > verNum("0.100") && verNum("0.70.1") > verNum("0.70"));
+    CHECK(!verNum("") && !verNum("0") && !verNum("v0.70") && !verNum("0.70/../x") && !verNum("0..7") && !verNum("0.70.") && !verNum("0.70.1.2") && !verNum("0.99999"));
+    const std::string setup = "MZ" + std::string(5000, 'x'), name = "Soriq-Setup-0.71.exe";
+    const std::string sums = sha256("zip") + "  Soriq-Ulanzi-0.12.0.zip\r\n" + sha256(setup) + "  " + name + "\n";
+    CHECK(sumFor(sums, name) == sha256(setup));
+    CHECK(sumFor(sums, "Soriq-Setup-0.7.exe").empty() && sumFor("zz  " + name, name).empty() && sumFor(std::string(64, 'g') + "  " + name, name).empty());
+
+    struct Run { std::string state; std::vector<std::string> urls; std::string installed; int quits = 0; };
+    auto run = [&](const std::string& sumsBody, const std::string& file, bool installOk, bool netOk) {
+        Run r;
+        {
+            Env e; e.current = "0.70"; e.graceMs = 0;
+            e.fetch = [&](const std::string& url, uint64_t max, std::string& out, const std::function<bool(uint64_t, uint64_t)>& progress) {
+                r.urls.push_back(url); out = url.find("SHA256SUMS") != std::string::npos ? sumsBody : file;
+                return netOk && out.size() <= max && progress(out.size(), out.size()); };
+            e.install = [&](const std::string& n, const std::string&) { r.installed = n; return installOk; };
+            e.quit = [&] { ++r.quits; };
+            Updater u(std::move(e));
+            soriq::http::Request q; q.ok = true; q.method = "POST"; q.path = "/v1/app/update"; q.query["v"] = "0.71";
+            CHECK(u.handle(q).first == 200);
+            q.method = "GET";
+            for (int i = 0; i < 500; ++i) {
+                r.state = u.handle(q).second;
+                if (r.state.find("\"failed\"") != std::string::npos || (r.state.find("\"install\"") != std::string::npos && (r.quits || !installOk))) break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+        }
+        return r;
+    };
+    Run ok = run(sums, setup, true, true);
+    CHECK(ok.installed == name && ok.quits == 1 && ok.urls.size() == 2);
+    CHECK(ok.urls[0] == "https://github.com/Mickog91/soriq/releases/download/v0.71/SHA256SUMS.txt" && ok.urls[1] == "https://github.com/Mickog91/soriq/releases/download/v0.71/" + name);
+    Run bad = run(sums, setup + "!", true, true);
+    CHECK(bad.installed.empty() && !bad.quits && bad.state.find("failed") != std::string::npos);
+    Run notExe = run(sha256("<html>") + "  " + name + "\n", "<html>", true, true);
+    CHECK(notExe.installed.empty() && !notExe.quits);
+    Run noSum = run(sha256("zip") + "  autre.exe\n", setup, true, true);
+    CHECK(noSum.installed.empty() && noSum.urls.size() == 1 && noSum.state.find("failed") != std::string::npos);
+    Run offline = run(sums, setup, true, false);
+    CHECK(offline.installed.empty() && offline.state.find("failed") != std::string::npos);
+    Run blocked = run(sums, setup, false, true);
+    CHECK(blocked.installed == name && !blocked.quits && blocked.state.find("failed") != std::string::npos);
+    Env e; e.current = "0.70";
+    Updater u(std::move(e));
+    soriq::http::Request q; q.ok = true; q.method = "POST"; q.path = "/v1/app/update";
+    CHECK(u.handle(q).first == 400);
+    q.query["v"] = "0.70"; CHECK(u.handle(q).first == 400);
+    q.query["v"] = "0.69"; CHECK(u.handle(q).first == 400);
+    q.query["v"] = "0.71&x"; CHECK(u.handle(q).first == 400);
+    q.method = "PUT"; CHECK(u.handle(q).first == 405);
+}
+
+static void testProfiles() {
+    using namespace soriq;
+    StripSends mic, mus; FxParams fx; MasterParams m; TrackEqParams teq;
+    std::vector<api::Source> srcs;
+    srcs.push_back({"Micro", &mic, [] { return 0.0; }, &fx}); srcs[0].kind = "mic";
+    srcs.push_back({"Spotify.exe", &mus, [] { return 0.0; }, nullptr}); srcs[1].kind = "app"; srcs[1].removable = true; srcs[1].teq = &teq;
+    Soundboard sb(48000.f); settings::Store live; profiles::Book book; std::string saved;
+    book.write = [&](const std::string& t) { saved = t; return true; };
+    auto req = [&](const std::string& method, const std::string& path, const std::string& name, const std::string& body = "") {
+        http::Request r; r.ok = true; r.method = method; r.path = path; if (!name.empty()) r.query["name"] = name; r.body = body;
+        return book.handle(r, srcs, "t", &m, &sb, live, nullptr);
+    };
+    mus.streamDb = -20.f; mus.duck = true; mus.toVod = false; fx.voice.on = true; m.duck.on = true; m.duck.db = 18.f;
+    CHECK(req("POST", "/v1/profiles/save", "Jeu").first == 200 && book.list.size() == 1 && book.active == "Jeu" && saved.find("profil\tJeu\n") != std::string::npos);
+    mus.streamDb = 0.f; mus.duck = false; mus.toVod = true; fx.voice.on = false; m.duck.on = false; m.duck.db = 6.f;
+    mic.streamMute = true;                                                                    // micro coupé : charger le profil ne le rallume pas
+    CHECK(req("POST", "/v1/profiles/load", "jeu").first == 200);
+    CHECK(mus.streamDb == -20.f && mus.duck.load() && !mus.toVod.load() && fx.voice.on.load() && m.duck.on.load() && m.duck.db == 18.f && mic.streamMute.load());
+    CHECK(req("POST", "/v1/profiles/load", "Autre").first == 404 && req("GET", "/v1/profiles/load", "Jeu").first == 405);
+    CHECK(req("POST", "/v1/profiles/save", "  ").first == 400 && req("POST", "/v1/profiles/save", std::string("a\nb")).first == 400);
+    // export, import sous un autre nom, refus d'un doublon et d'un fichier quelconque
+    const auto ex = req("GET", "/v1/profiles/export", "Jeu"); CHECK(ex.first == 200 && ex.second.find("SORIQ-REGLAGES 1\\n") != std::string::npos);
+    const std::string file = book.list[0].text;
+    CHECK(req("POST", "/v1/profiles/import", "Reçu", file).first == 200 && book.list.size() == 2);
+    CHECK(req("POST", "/v1/profiles/import", "Reçu", file).first == 409 && req("POST", "/v1/profiles/import", "X", "n'importe quoi").first == 400 && req("POST", "/v1/profiles/import", "X", "").first == 400);
+    // relecture du fichier : aller-retour, fichier abîmé ignoré
+    profiles::Book again; again.load(saved); CHECK(again.list.size() == 2 && again.list[1].name == "Reçu" && again.list[0].text == file && again.active == "Jeu");
+    again.load("n'importe quoi"); CHECK(again.list.empty() && again.active.empty());
+    // piste absente au chargement : ses réglages attendent dans les réglages enregistrés
+    std::vector<api::Source> only{srcs[0]}; settings::Store live2;
+    CHECK(book.use("Jeu", only, "t", &m, &sb, live2) && live2.entries.size() == 1 && live2.entries[0].key == "app|Spotify.exe" && !live2.entries[0].active);
+    mus.streamDb = 0.f; CHECK(live2.applyTo(1, srcs, "t", &m, &sb) && mus.streamDb == -20.f);
+    for (int i = 0; i < 20; ++i) req("POST", "/v1/profiles/save", "p" + std::to_string(i));
+    CHECK(book.list.size() == profiles::kMax);
+    CHECK(req("POST", "/v1/profiles/delete", "JEU").first == 200 && book.find("Jeu") == profiles::Book::npos);
+}
+
 static void testHotkeys() {
     using namespace soriq;
     namespace hk = soriq::hotkeys;
@@ -1510,6 +1629,19 @@ static void testHotkeys() {
     hk::run("pad:Klaxon", ctx, mem); render(); CHECK(sb.pad(0).playing());
     hk::run("sounds", ctx, mem); render(); CHECK(!sb.pad(0).playing());
     hk::run("pad:Inconnu", ctx, mem); hk::run("pad:Klaxon", bare, mem);   // rien, sans planter
+    // Tant que la touche est enfoncée : voix et ambiance, puis exactement comme avant.
+    CHECK(hk::isHold("hold:preset:2") && hk::isHold("hold:fx:reverb_on") && hk::validAction("hold:preset:3") && !hk::validAction("hold:preset:0") && !hk::validAction("hold:fx:gate_on") && hk::validAction("profile:Jeu") && !hk::validAction("profile:") && !hk::isHold("profile:Jeu"));
+    fx.voice.on = false; fx.voice.pitchSt = 2.5f; fx.voice.formantSt = 0.5f;
+    hk::run("hold:preset:2", ctx, mem); CHECK(fx.voice.on && fx.voice.pitchSt == -4.f && fx.voice.formantSt == -1.5f);
+    hk::run("hold:preset:1", ctx, mem); CHECK(fx.voice.pitchSt == 6.f);                       // la dernière touche l'emporte
+    hk::run("hold:preset:1", ctx, mem);                                                        // répétition : ignorée
+    hk::run("hold:preset:2", ctx, mem, true); CHECK(fx.voice.on && fx.voice.pitchSt == 6.f);   // relâcher la première ne coupe pas la seconde
+    hk::run("hold:preset:1", ctx, mem, true); CHECK(!fx.voice.on && fx.voice.pitchSt == 2.5f && fx.voice.formantSt == 0.5f);
+    hk::run("hold:preset:1", ctx, mem, true); CHECK(!fx.voice.on && fx.voice.pitchSt == 2.5f); // relâchement en trop : rien
+    hk::run("hold:fx:reverb_on", ctx, mem); CHECK(fx.rev.on);
+    hk::run("hold:fx:reverb_on", ctx, mem, true); CHECK(!fx.rev.on);
+    fx.echo.on = true; hk::run("hold:fx:echo_on", ctx, mem); hk::run("hold:fx:echo_on", ctx, mem, true); CHECK(fx.echo.on.load()); fx.echo.on = false;   // déjà allumé : reste allumé
+    { std::string got; hk::Context p = ctx; p.profile = [&](const std::string& n) { got = n; }; hk::run("profile:Jeu", p, mem, true); CHECK(got.empty()); hk::run("profile:Jeu", p, mem); CHECK(got == "Jeu"); }
 
     // Les actions ajoutées en 0.69.
     for (const char* a : {"talk", "hush", "show", "audio", "preset:3", "fx:nr_on", "out:limiter", "out:head_up", "track:solo:Musique", "track:sup:Jeu : FPS"}) CHECK(hk::validAction(a));
@@ -1656,6 +1788,9 @@ static void testDeviceLink() {
 
 int main() {
     testIni();
+    testDucker();
+    testProfiles();
+    testUpdate();
     testLatencyMath();
     testMixer();
     testApi();

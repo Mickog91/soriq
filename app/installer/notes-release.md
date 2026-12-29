@@ -2,16 +2,22 @@ Soriq, la console de mixage pour streamers (Windows 11, ou Windows 10 version 20
 
 <!-- notes:debut (généré depuis app/notes.json) -->
 ## Nouveautés
-- **Nouveau · Raccourcis clavier globaux** : Une touche suffit, même quand ton jeu est au premier plan : parler ou couper tant qu’elle est enfoncée, voix et effets, chaque piste, volume des sorties, soundboard. À choisir dans Réglages, onglet Raccourcis.
-- **Nouveau · Popups de périphériques** : Un message aux couleurs de Soriq en bas à droite de l’écran quand un périphérique se débranche, revient ou apparaît. Masqué de la capture d’écran.
-- **Nouveau · Reconnexion automatique** : Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché.
-- **Nouveau · Alerte de périphérique débranché** : Un bandeau t’indique quel périphérique manque, sur toutes les pages.
+- **Nouveau · Mise à jour en un clic** : Quand une nouvelle version sort, Soriq peut la télécharger, l’installer et redémarrer avec tes réglages, après ton accord.
+- **Nouveau · La musique baisse quand tu parles** : C’est le ducking. Allume-le dans le bloc Sorties, choisis les pistes concernées, règle la force de la baisse.
+- **Nouveau · Profils** : Un jeu de réglages par type de live, à charger d’un clic ou avec une touche. Dans Réglages, Profils.
+- **Nouveau · Exporter et partager** : Un profil ou tes réglages actuels tiennent dans un fichier que tu peux envoyer ou garder en sauvegarde.
+- **Nouveau · Effet de voix sur touche maintenue** : Voix, réverb ou écho tant que tu gardes la touche. Dans Réglages, Raccourcis.
+- **Nouveau · VOD sans musique** : Une 3e sortie, avec un câble virtuel de plus, pour une rediffusion sans la musique.
+- **Nouveau · Pourquoi on ne m’entend pas ?** : Un bouton écoute ton micro 4 secondes, cherche la panne et te propose la réparation.
 
 ## What’s new
-- **New · Global keyboard shortcuts**: One key is enough, even while your game is in front: push to talk or hold to mute, voice and effects, every track, output volumes, soundboard. Set them in Settings, Shortcuts tab.
-- **New · Device popups**: A Soriq-coloured message at the bottom right of the screen when a device is unplugged, comes back or appears. Hidden from screen capture.
-- **New · Automatic reconnection**: Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet.
-- **New · Unplugged device alert**: A banner tells you which device is missing, on every page.
+- **New · One-click update**: When a new version is out, Soriq can download it, install it and restart with your settings, once you confirm.
+- **New · Music ducks when you talk**: Turn ducking on in the Outputs panel, pick the tracks and set how much they drop.
+- **New · Profiles**: One set of settings per kind of stream, loaded with a click or a key. In Settings, Profiles.
+- **New · Export and share**: A profile or your current settings fit in one file you can send or keep as a backup.
+- **New · Hold a key for a voice effect**: Voice, reverb or echo for as long as you hold the key. In Settings, Shortcuts.
+- **New · VOD without music**: A third output, using one more virtual cable, for a replay without the music.
+- **New · Why can’t they hear me?**: One button listens to your mic for 4 seconds, finds the problem and offers the fix.
 <!-- notes:fin -->
 
 ## Installer

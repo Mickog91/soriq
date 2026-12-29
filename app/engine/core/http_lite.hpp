@@ -12,7 +12,7 @@ struct Request {
     std::string method, path;
     std::map<std::string, std::string> query;    // clés telles quelles, valeurs décodées
     std::map<std::string, std::string> headers;  // clés en minuscules
-    std::string body;                            // corps de la requête : seulement lu pour l'envoi d'un son (voir readRaw), vide partout ailleurs
+    std::string body;                            // corps de la requête : seulement lu pour l'envoi d'un son ou d'un profil (voir readRaw), vide partout ailleurs
 };
 
 inline int hexVal(char c) {
@@ -72,6 +72,7 @@ inline Request parse(const std::string& raw) {
 // (POST /v1/pads/upload, avec le bon jeton, 40 Mo au plus). Toute autre requête garde un corps ignoré : le jeton se vérifie
 // avant de lire le moindre octet du corps. `recvFn(buf, taille)` renvoie le nombre d'octets reçus (<= 0 : fin ou délai dépassé).
 constexpr std::size_t kMaxUploadBytes = 40u * 1024u * 1024u;
+constexpr std::size_t kMaxProfileBytes = 256 * 1024;   // fichier de profil importé
 template <class RecvFn>
 inline std::string readRaw(RecvFn recvFn, const std::string& token) {
     std::string raw; char buf[16384];
@@ -79,13 +80,14 @@ inline std::string readRaw(RecvFn recvFn, const std::string& token) {
     const std::size_t he = raw.find("\r\n\r\n");
     if (he == std::string::npos) return raw;
     const Request h = parse(raw.substr(0, he + 4));
-    if (!h.ok || h.method != "POST" || h.path != "/v1/pads/upload") return raw;
+    const bool sound = h.path == "/v1/pads/upload", profile = h.path == "/v1/profiles/import";
+    if (!h.ok || h.method != "POST" || (!sound && !profile)) return raw;
     const auto t = h.headers.find("x-soriq-token");
     const bool tokenOk = !token.empty() && ((t != h.headers.end() && t->second == token) || (h.query.count("token") && h.query.at("token") == token));
     const auto cl = h.headers.find("content-length");
     if (!tokenOk || cl == h.headers.end()) return raw;
     const unsigned long long len = std::strtoull(cl->second.c_str(), nullptr, 10);
-    if (len == 0 || len > kMaxUploadBytes) return raw;
+    if (len == 0 || len > (sound ? kMaxUploadBytes : kMaxProfileBytes)) return raw;
     const std::size_t want = he + 4 + static_cast<std::size_t>(len);
     while (raw.size() < want) { const int n = recvFn(buf, static_cast<std::size_t>(sizeof buf)); if (n <= 0) break; raw.append(buf, static_cast<std::size_t>(n)); }
     return raw;

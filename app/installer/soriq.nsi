@@ -3,7 +3,7 @@
 ; soriq-reglages.txt) sont écrits à côté du programme, donc le dossier doit rester inscriptible.
 Unicode true
 !ifndef VERSION
-  !define VERSION "0.69"
+  !define VERSION "0.70"
 !endif
 !ifndef EXE
   !define EXE "Soriq.exe"
@@ -21,6 +21,9 @@ BrandingText "Soriq ${VERSION}"
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
+; « /S /UPDATE » : lancé par Soriq lui-même (Mise à jour) : sans fenêtre, attend sa fermeture, puis le relance.
+Var UpdateMode
 !define MUI_ICON "..\engine\win\soriq.ico"
 !define MUI_UNICON "..\engine\win\soriq.ico"
 !define MUI_ABORTWARNING
@@ -133,7 +136,53 @@ VIAddVersionKey /LANG=${LANG_FRENCH} "LegalCopyright" "MickoG."
 !macroend
 
 Function .onInit
-  !insertmacro StopSoriq
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $1
+  ${IfNot} ${Errors}
+    StrCpy $UpdateMode 1
+    SetSilent silent
+    Call WaitSoriq
+  ${Else}
+    !insertmacro StopSoriq
+  ${EndIf}
+FunctionEnd
+
+; Mise à jour : Soriq se ferme de lui-même ; on attend que son programme soit libre (30 s au plus), sinon on ne touche à rien.
+Function WaitSoriq
+  FindWindow $0 "SoriqTray" ""
+  ${If} $0 != 0
+    SendMessage $0 ${WM_CLOSE} 0 0 /TIMEOUT=2000
+  ${EndIf}
+  StrCpy $2 0
+  ${Do}
+    ${IfNot} ${FileExists} "$INSTDIR\Soriq.exe"
+      ${ExitDo}
+    ${EndIf}
+    ClearErrors
+    FileOpen $1 "$INSTDIR\Soriq.exe" a
+    ${IfNot} ${Errors}
+      FileClose $1
+      ${ExitDo}
+    ${EndIf}
+    IntOp $2 $2 + 1
+    ${If} $2 > 100
+      Abort
+    ${EndIf}
+    Sleep 300
+  ${Loop}
+FunctionEnd
+
+Function .onInstSuccess
+  ${If} $UpdateMode == 1
+    Exec '"$INSTDIR\Soriq.exe"'
+  ${EndIf}
+FunctionEnd
+; Échec en cours de mise à jour : on ne laisse pas la personne sans Soriq.
+Function .onInstFailed
+  ${If} $UpdateMode == 1
+    Exec '"$INSTDIR\Soriq.exe"'
+  ${EndIf}
 FunctionEnd
 Function un.onInit
   !insertmacro StopSoriq
@@ -175,7 +224,11 @@ Section "Soriq" SecMain
   Delete "$SMPROGRAMS\Soriq\Désinstaller Soriq.lnk"
   Delete "$SMPROGRAMS\Soriq\Uninstall Soriq.lnk"
   CreateShortcut "$SMPROGRAMS\Soriq\$(UninstallName).lnk" "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$DESKTOP\Soriq.lnk" "$INSTDIR\Soriq.exe"
+  ; à la mise à jour, un raccourci du bureau que tu as supprimé ne revient pas
+  ${If} $UpdateMode != 1
+  ${OrIf} ${FileExists} "$DESKTOP\Soriq.lnk"
+    CreateShortcut "$DESKTOP\Soriq.lnk" "$INSTDIR\Soriq.exe"
+  ${EndIf}
   WriteRegStr HKCU "Software\Soriq" "InstallDir" "$INSTDIR"
   ; Démarrage avec Windows : activé à la première installation, SANS fenêtre (--silencieux : seulement l'icône près de l'horloge).
   ; Aux mises à jour on ne réactive rien si tu l'avais coupé ; si c'était actif, on met juste à jour le chemin.

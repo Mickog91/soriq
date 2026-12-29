@@ -660,9 +660,23 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to r
 #sec-vst .vstslot .warn,#sec-vst .vstslot .err{flex:1 1 100%;margin:0}
 @media (max-width:760px){#sec-vst .vstparams{grid-template-columns:minmax(0,1fr)}.vsthd .vico{width:48px;height:48px}}
 
-.routerow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.routerow[hidden]{display:none}
-.routerow .lab{grid-column:1/-1;font-size:12px;color:var(--muted)}
-.routerow .routebtn{width:100%;justify-content:center;min-height:40px;padding:0 10px;font-weight:600;font-size:14px}
+.routerow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.routerow[hidden]{display:none}
+.vodhelp{margin-top:18px;border-top:1px solid var(--border);padding-top:14px}.vodhelp h3{margin:0 0 6px}.vodsteps{padding-left:20px}.vodsteps li{margin-bottom:6px}
+.whybtn{width:100%;min-height:40px;margin-top:8px;border-radius:10px;border:1.5px solid var(--violet);background:transparent;color:var(--violet);font-weight:600;font-size:13px;line-height:16px}
+.whyrow{margin:0 0 16px;max-width:360px}
+.profsel{min-height:40px;font-size:14px}
+.duckcard>summary{display:flex;align-items:center;gap:8px}.duckstate{font-weight:400}.ducklive{margin-left:auto;color:var(--cyan);font-size:12px}
+.duckcard .hint{margin:8px 0 6px}
+.ducklist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ducklist .duckchip{min-height:32px;padding:0 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ducklist .duckchip.on{border-color:var(--cyan);color:var(--cyan)}
+.profrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--border)}.profname{min-width:0;flex:1 1 140px}.profname b{display:block;font-size:16px;overflow-wrap:anywhere}.profname small{color:var(--cyan);font-size:12px}
+.profrow .btnrow{margin:0;flex-wrap:wrap}.profrow .btn{min-height:40px}.profrow .btn.primary{min-height:40px;padding:0 16px}
+.profnew{display:flex;flex-wrap:wrap;gap:10px;padding-top:14px;border-top:1px solid var(--border)}.profnew input{flex:1 1 220px;width:auto}
+.sr-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.diagsay{font-size:18px;font-weight:600;margin:0 0 12px}.diagmeter{height:12px}.diagcount{color:var(--text)}
+.diagitem{border:1px solid var(--border);border-left-width:4px;border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--surface2)}.diagitem.bad{border-left-color:var(--danger)}.diagitem.warn{border-left-color:var(--warn)}.diagitem.ok{border-left-color:var(--ok)}
+.diagitem b{display:block;font-size:15px}.diagitem .txt{display:block;color:var(--muted);font-size:13px;line-height:18px;margin-top:4px}.diagitem .diagfix{margin-top:10px;min-height:36px;border-radius:8px}
+.routerow .lab{flex:0 0 100%;font-size:12px;color:var(--muted)}
+.routerow .routebtn{flex:1 1 0;min-width:0;justify-content:center;min-height:40px;padding:0 10px;font-weight:600;font-size:14px}.routerow .routebtn[hidden]{display:none}.routerow.three{gap:4px}.routerow.three .routebtn{padding:0 2px;font-size:12px}.routerow.three .routebtn.on::before{margin-right:2px;font-size:12px}
 .routerow .routebtn.on::before{display:inline-block;content:"✓";width:auto;height:auto;border-radius:0;background:none;box-shadow:none;margin:0 6px 0 0;vertical-align:baseline;font-size:14px;line-height:1}
 .volcard{margin-top:10px}.volh{margin:0 0 6px;font-size:13px;line-height:18px;font-weight:600;color:var(--muted)}
 .volrow{display:flex;align-items:center;gap:8px}.volrow .vlab{flex:0 0 52px;font-size:13px;color:var(--text)}.volrow input[type=range]{flex:1;min-width:0}.volrow .val{flex:0 0 58px;text-align:right;font-size:12px;color:var(--muted)}
@@ -780,7 +794,14 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
 .newsitem span.txt{display:block;margin-top:2px;font-size:14px;line-height:20px;color:var(--muted)}
 .newsfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;padding:14px 24px 18px;border-top:1px solid var(--border)}
 .newsfoot .btn{min-height:44px;border-radius:12px;padding:0 22px;font-weight:600}
-.newsfoot a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--on-accent)}
+.newsfoot a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text)}
+.newsfoot a.btn.news-main{color:var(--on-accent)}
+.newsfoot .upmsg{flex:1 0 100%;margin:0;font-size:14px;line-height:20px;color:var(--muted)}
+.newsfoot .upmsg:focus{outline:none}
+.upbar{flex:1 0 100%;width:100%;height:8px;border:0;border-radius:999px;overflow:hidden;background:var(--border);-webkit-appearance:none;appearance:none}
+.upbar::-webkit-progress-bar{background:var(--border)}
+.upbar::-webkit-progress-value{background:var(--cyan)}
+.upbar::-moz-progress-bar{background:var(--cyan)}
 .newsfoot .btn.news-main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 18px rgba(255,46,154,.45)}
 .btn.updbtn{margin-left:auto;border-color:var(--cyan);color:var(--cyan);border-radius:999px;font-weight:600;white-space:nowrap}
 .btn.updbtn[hidden]{display:none}
@@ -829,7 +850,7 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
   <div class="twocol"><div class="panel"><div class="phead"><h2 id="h-add" class="sub">Applications et jeux détectées</h2><button type="button" class="btn" id="add-refresh">Actualiser la liste</button></div><p class="hint" id="add-help"></p><div id="add-list" role="list" aria-label="Sources disponibles"></div></div>
   <div class="panel"><div class="phead"><h2 id="h-active" class="sub">Sources actives</h2></div><div id="active-list" role="list" aria-label="Sources actives"></div></div></div></section></main>
 
-<main id="page-sante" data-page="sante" hidden><h2 class="ptitle">Santé</h2><section class="flat" aria-label="Santé audio"><p class="hint">Le temps de chaque cycle du moteur. Utile quand ça grésille ou que la voix a du retard.</p><div id="health-slot"></div></section></main>
+<main id="page-sante" data-page="sante" hidden><h2 class="ptitle">Santé</h2><section class="flat" aria-label="Santé audio"><p class="hint">Le temps de chaque cycle du moteur. Utile quand ça grésille ou que la voix a du retard.</p><div class="whyrow"><button type="button" class="btn whybtn" id="why-btn2">Pourquoi on ne m’entend pas ?</button></div><div id="health-slot"></div></section></main>
 <main id="page-reglages" data-page="reglages" hidden><h2 class="ptitle">Réglages</h2><section class="flat" aria-label="Réglages"><div id="set-body"></div></section><div id="obs-home" hidden><section id="sec-obs" class="obs" aria-labelledby="h-obs"><h2 id="h-obs" class="sub">Dans ton logiciel de stream</h2><p class="hint" id="obs-intro">Ce que reçoit ton logiciel de stream, source par source.</p><div id="obs-body"></div></section></div></main>
 </div>
 <aside class="dock" id="dock" aria-labelledby="h-out"><div class="dockhead"><h2 id="h-out">Sorties</h2><button type="button" class="btn dockbtn" id="dock-toggle" aria-expanded="true" aria-controls="outs" aria-label="Replier le bloc Sorties">‹›</button></div><div class="dockbody" id="outs"></div></aside>
@@ -1467,6 +1488,7 @@ function renderOut(st){
         return send('POST','/v1/sources/'+x.id+'/sends',q).catch(function(){})});
       Promise.all(jobs).then(refreshNow)});
     box.appendChild(cut);outs.cut=cut;outs.saved={};
+    var why=h('button',{class:'btn whybtn',type:'button',id:'why-btn',text:'Pourquoi on ne m’entend pas ?'});why.addEventListener('click',openDiag);box.appendChild(why);
     var lim=h('button',{class:'btn limbtn',type:'button','aria-pressed':'true',text:'Limiteur',title:'Protège tes oreilles et ton live contre les pics'});lim.addEventListener('click',function(){send('POST','/v1/master',{limiter_on:'toggle'}).then(refreshNow).catch(function(){})});
     var val=h('span',{class:'val'});var sl=slider({min:-12,max:0,step:.5,value:-1,label:'Plafond du limiteur (dBFS)',onLive:function(v){val.textContent=fmt(v)},onInput:function(v){send('POST','/v1/master',{limiter_ceiling_db:v}).catch(function(){})}});
     box.appendChild(h('div',{class:'card'},[h('div',{class:'row'},[lim,sl,val])]));outs.lim=lim;outs.sl=sl;outs.val=val;
@@ -1478,6 +1500,11 @@ function renderOut(st){
       outs.vol[k[0]]={sl:sl2,v:v,key:k[1]};
       vrows.push(h('div',{class:'row volrow'},[h('span',{class:'vlab',text:k[3]}),sl2,v]))});
     box.appendChild(h('div',{class:'card volcard'},[h('h3',{class:'volh',text:'Volume général des sorties'})].concat(vrows)));
+    var prs=h('select',{class:'setsel profsel',id:'dock-prof','aria-label':'Charger un profil'});
+    prs.addEventListener('change',function(){if(prs.value)loadProfile(prs.value)});
+    outs.prof={card:h('div',{class:'card volcard profcard'},[h('h3',{class:'volh',text:'Profil'}),prs]),sel:prs,key:null};
+    outs.prof.card.hidden=true;box.appendChild(outs.prof.card);
+    buildDuck(box);
     outs.hb={};
     function hbToggle(key,txt,aria){var b=h('button',{class:'btn hbtog',type:'button','aria-pressed':'false','aria-label':aria,text:txt});b.addEventListener('click',function(){var q={};q[key]='toggle';send('POST','/v1/master',q).then(refreshNow).catch(function(){})});return b}
     function hbSlider(key,lab,aria,min,max,step,unit,def){
@@ -1496,11 +1523,173 @@ function renderOut(st){
     var hs=$('health-slot');outs.load=h('p',{class:'hint',id:'load'});hs.appendChild(outs.load);buildHealth(hs)}
   if(st.load){outs.load.textContent='Charge du moteur (mesurée) : casque '+st.load.head_pct.toFixed(1).replace('.',',')+' %, vocal '+st.load.stream_pct.toFixed(1).replace('.',',')+' %, total '+st.load.process_pct.toFixed(1).replace('.',',')+' % d’un cœur.'+(st.load.catchups>0?' Retard rattrapé '+st.load.catchups+' fois depuis le lancement (après un à-coup, le moteur jette le retard accumulé au lieu de le garder).':'')}
   if(st.audio_health)renderHealth(st);
+  paintProfSel();paintDuck(st);
   outs.sources=st.sources;var allCut=st.sources.length>0&&st.sources.every(function(x){return x.head_mute&&x.stream_mute});outs.cut.setAttribute('aria-pressed',allCut?'true':'false');outs.cut.t.textContent=allCut?'Tout rétablir':'Tout couper';outs.cut.setAttribute('aria-label',allCut?'Tout rétablir : casque, vocal et live comme avant':'Tout couper : casque, vocal et live de toutes les sources');
   outs.keys.forEach(function(k){var d=toDb(st.written_peak[k]||0);setVMeter(outs[k].i,d);outs[k].v.textContent=dbTxt(d)});
   if(st.master){outs.lim.setAttribute('aria-pressed',st.master.limiter_on?'true':'false');outs.lim.classList.toggle('on',!!st.master.limiter_on);outs.sl.setValue(st.master.limiter_ceiling_db);outs.keys.forEach(function(k){var o=outs.vol[k],d=st.master[o.key];if(typeof d==='number'){o.sl.setValue(d);if(!o.sl.busy())o.v.textContent=fmt(d)+' dB'}});if(!outs.sl.busy())outs.val.textContent=fmt(st.master.limiter_ceiling_db);
     [['bassOn','head_bass_on'],['levelOn','head_level_on']].forEach(function(p){var b=outs.hb[p[0]],on=!!st.master[p[1]];b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on)});
     ['head_bass_db','head_bass_hz','head_level_pct'].forEach(function(k){var o=outs.hb[k],d=st.master[k];if(o&&typeof d==='number'){o.sl.setValue(d);if(!o.sl.busy())o.v.textContent=numTxt(d,o.unit)}})}}
+
+/* ---- ducking : la musique baisse quand tu parles ---- */
+function buildDuck(box){
+  function toggle(key,text,aria){var b=h('button',{class:'btn hbtog',type:'button','aria-pressed':'false','aria-label':aria,text:text});b.addEventListener('click',function(){var q={};q[key]='toggle';send('POST','/v1/master',q).then(refreshNow).catch(function(){})});return b}
+  var dk={sl:{},tracks:{},key:null};
+  function row(key,lab,aria,min,max,step,def,show){
+    var v=h('span',{class:'val'});
+    var sl=slider({min:min,max:max,step:step,value:def,label:aria,onLive:function(x){v.textContent=show(x)},onInput:function(x){var q={};q[key]=x;send('POST','/v1/master',q).catch(function(){})}});
+    sl.addEventListener('dblclick',function(){sl.setValue(def);v.textContent=show(def);var q={};q[key]=def;send('POST','/v1/master',q).catch(function(){})});
+    dk.sl[key]={sl:sl,v:v,show:show};return h('div',{class:'hbrow duckrow'},[h('span',{class:'vlab',text:lab}),sl,v])}
+  dk.on=toggle('duck_on','Baisser la musique quand je parle','Baisser la musique quand je parle');
+  dk.head=toggle('duck_head','Aussi dans mon casque','Baisser aussi la musique dans mon casque');
+  dk.live=h('span',{class:'ducklive',text:'en cours'});dk.live.hidden=true;
+  dk.state=h('span',{class:'duckstate',text:''});
+  dk.list=h('div',{class:'ducklist',role:'group','aria-label':'Pistes qui baissent quand tu parles'});
+  var card=h('details',{class:'card volcard hbcard duckcard',id:'duck-card'},[h('summary',{class:'volh',title:'La musique baisse toute seule quand tu parles, puis remonte.'},[h('span',{text:'Ducking'}),dk.state,dk.live]),
+    dk.on,
+    h('p',{class:'hint',text:'Pistes qui baissent :'}),dk.list,
+    row('duck_db','Baisse','Force de la baisse (dB)',3,30,1,12,function(x){return '−'+Math.round(x)+' dB'}),
+    row('duck_threshold_db','Seuil','Niveau de voix qui déclenche la baisse (dB)',-60,-10,1,-35,function(x){return String(Math.round(x)).replace('-','−')+' dB'}),
+    row('duck_release_ms','Remontée','Temps pour remonter après ta voix (secondes)',100,3000,100,600,function(x){return (x/1000).toFixed(1).replace('.',',')+' s'}),
+    dk.head,
+    h('p',{class:'hint',text:'Si la musique ne baisse pas, descends le seuil. Si elle baisse pour un bruit, monte-le.'})]);
+  try{if(localStorage.getItem('soriq-open-duck')==='1')card.open=true}catch(e){}
+  card.addEventListener('toggle',function(){try{localStorage.setItem('soriq-open-duck',card.open?'1':'0')}catch(e){}});
+  outs.duck=dk;box.appendChild(card)}
+function paintDuck(st){
+  var dk=outs&&outs.duck,m=st.master;if(!dk||!m)return;
+  [['on','duck_on'],['head','duck_head']].forEach(function(p){var b=dk[p[0]],on=!!m[p[1]];b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on)});
+  dk.state.textContent=m.duck_on?'allumé':'éteint';dk.live.hidden=!(m.duck_on&&typeof m.duck_gain==='number'&&m.duck_gain<.9);
+  Object.keys(dk.sl).forEach(function(k){var o=dk.sl[k],v=m[k];if(typeof v==='number'){o.sl.setValue(v);if(!o.sl.busy())o.v.textContent=o.show(v)}});
+  var tr=(st.sources||[]).filter(function(x){return x.kind==='app'||x.kind==='device'||x.kind==='test'});
+  var key=tr.map(function(x){return x.id+':'+x.name}).join('|');
+  if(key!==dk.key){dk.key=key;dk.list.textContent='';dk.tracks={};
+    tr.forEach(function(x){var b=h('button',{class:'btn chip routebtn duckchip',type:'button','aria-pressed':'false','aria-label':'Baisser quand je parle : '+x.name,text:x.name});
+      b.addEventListener('click',function(){send('POST','/v1/sources/'+x.id+'/sends',{duck:'toggle'}).then(refreshNow).catch(function(){})});dk.tracks[x.id]=b;dk.list.appendChild(b)});
+    if(!tr.length)dk.list.appendChild(h('p',{class:'hint',text:'Ajoute d’abord ta musique dans le Mixeur.'}))}
+  tr.forEach(function(x){var b=dk.tracks[x.id];if(!b)return;b.setAttribute('aria-pressed',x.duck?'true':'false');b.classList.toggle('on',!!x.duck)})}
+
+/* ---- profils : des réglages à charger selon le live ---- */
+var prof={list:[],active:'',max:16,ver:0},profBusy=false,profDel='';
+function setProfiles(r){
+  var key=JSON.stringify([r.profiles,r.active]),old=JSON.stringify([prof.list,prof.active]);
+  prof.list=r.profiles||[];prof.active=r.active||'';prof.max=r.max||16;
+  if(key!==old){prof.ver++;setKey=''}}
+function loadProfiles(){if(profBusy||restarting)return;profBusy=true;api('GET','/v1/profiles').then(setProfiles).catch(function(){}).then(function(){profBusy=false})}
+function profCall(path,name,body,done){
+  return api('POST','/v1/profiles/'+path,{name:name},body).then(function(r){setProfiles(r);if(done)toast(done,true);refreshNow()}).catch(function(e){toast('Refusé : '+e.message);throw e})}
+function loadProfile(name){profCall('load',name,null,'Profil « '+name+' » chargé').catch(function(){})}
+function paintProfSel(){
+  var p=outs&&outs.prof;if(!p)return;
+  var key=JSON.stringify([prof.list,prof.active]);if(key===p.key)return;p.key=key;
+  p.card.hidden=!prof.list.length;p.sel.textContent='';
+  if(!prof.active)p.sel.appendChild(h('option',{value:'',text:'Choisir un profil'}));
+  prof.list.forEach(function(n){var o=h('option',{value:n,text:n});if(n===prof.active)o.selected=true;p.sel.appendChild(o)})}
+function saveFile(name,text){
+  var a=h('a',{href:URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),download:'Soriq - '+name.replace(/[\\/:*?"<>|]+/g,'-')+'.soriq'});
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}
+function exportProfile(name){api('GET','/v1/profiles/export',{name:name}).then(function(r){saveFile(name||'mes réglages',r.file);toast('Fichier enregistré dans tes téléchargements',true)}).catch(function(e){toast('Refusé : '+e.message)})}
+function importProfile(file){
+  if(!file)return;
+  if(file.size>262144){toast('Fichier trop gros pour un profil Soriq');return}
+  var base=file.name.replace(/\.(soriq|txt)$/i,'').replace(/\.soriq$/i,'').replace(/^Soriq - /i,'').replace(/ \(\d+\)$/,'').trim().slice(0,28)||'Importé';
+  file.text().then(function(text){
+    var name=base,i=2,have=prof.list.map(function(n){return n.toLowerCase()});while(have.indexOf(name.toLowerCase())>=0)name=base+' '+(i++);
+    profCall('import',name,text,'Profil « '+name+' » ajouté. Clique sur « Charger » pour l’appliquer.').catch(function(){})})}
+function profPanel(panel,st){
+  var p=h('div',{class:'panel setp',id:'prof-panel'},[sethead(ICO_LAYERS,'Profils','pink'),h('p',{class:'hint',text:'Un profil garde tes volumes, tes sorties, tes effets, tes égaliseurs, ton soundboard et ton ducking. Fais-en un par type de live.'})]);
+  prof.list.forEach(function(n,i){
+    var btns;
+    if(profDel===n){
+      var yes=h('button',{class:'btn danger',type:'button',id:'prof-yes-'+i,text:'Oui, supprimer'}),no=h('button',{class:'btn',type:'button',id:'prof-no-'+i,text:'Annuler'});
+      yes.addEventListener('click',function(){profDel='';profCall('delete',n,null,'Profil supprimé').catch(function(){})});
+      no.addEventListener('click',function(){profDel='';setKey='';renderSettings(st)});btns=[yes,no]}
+    else{
+      var load=h('button',{class:'btn primary profload',type:'button',id:'prof-load-'+i,'aria-label':'Charger le profil '+n,text:'Charger'});load.addEventListener('click',function(){loadProfile(n)});
+      var up=h('button',{class:'btn',type:'button',id:'prof-up-'+i,'aria-label':'Mettre à jour le profil '+n+' avec tes réglages actuels',title:'Remplace ce profil par tes réglages actuels',text:'Mettre à jour'});up.addEventListener('click',function(){profCall('save',n,null,'Profil « '+n+' » mis à jour').catch(function(){})});
+      var ex=h('button',{class:'btn',type:'button',id:'prof-ex-'+i,'aria-label':'Exporter le profil '+n,text:'Exporter'});ex.addEventListener('click',function(){exportProfile(n)});
+      var del=h('button',{class:'btn hkdel',type:'button',id:'prof-del-'+i,'aria-label':'Supprimer le profil '+n,title:'Supprimer',text:'✕'});del.addEventListener('click',function(){profDel=n;setKey='';renderSettings(st);$('prof-no-'+i).focus()});
+      btns=[load,up,ex,del]}
+    p.appendChild(h('div',{class:'profrow'},[h('div',{class:'profname'},[h('b',{text:n}),n===prof.active?h('small',{text:'Chargé en dernier'}):null]),h('div',{class:'btnrow'},btns)]))});
+  var name=h('input',{type:'text',class:'setsel',id:'prof-name',maxlength:'30',placeholder:'Nom du profil (Jeu, Discussion…)','aria-label':'Nom du nouveau profil',autocomplete:'off'});name.value=profDraft;
+  name.addEventListener('input',function(){profDraft=name.value});
+  var add=h('button',{class:'btn primary',type:'button',id:'prof-add',text:'Enregistrer mes réglages'});
+  function doAdd(){var n=name.value.trim();if(!n){toast('Donne un nom au profil');name.focus();return}
+    if(prof.list.some(function(x){return x.toLowerCase()===n.toLowerCase()})){toast('Ce nom existe déjà : utilise « Mettre à jour » sur sa ligne');return}
+    profCall('save',n,null,'Profil « '+n+' » enregistré').then(function(){profDraft='';setKey=''}).catch(function(){})}
+  add.addEventListener('click',doAdd);name.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doAdd()}});
+  p.appendChild(h('div',{class:'profnew'},[name,add]));
+  panel.appendChild(p);
+  var file=h('input',{type:'file',id:'prof-file',accept:'.soriq,.txt',class:'sr-file','aria-hidden':'true',tabindex:'-1'});file.addEventListener('change',function(){importProfile(file.files[0]);file.value=''});
+  var imp=h('button',{class:'btn',type:'button',id:'prof-import',text:'Importer un fichier'});imp.addEventListener('click',function(){file.click()});
+  var all=h('button',{class:'btn',type:'button',id:'prof-export-now',text:'Exporter mes réglages actuels'});all.addEventListener('click',function(){exportProfile('')});
+  panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_LAYERS,'Partager','cyan'),h('p',{class:'hint',text:'Envoie le fichier à un pote, ou garde-le comme sauvegarde. Charger un profil ne rallume jamais ton micro si tu l’as coupé. Les plugins VST3 ne sont pas dans les profils.'}),h('div',{class:'btnrow'},[imp,all,file])]))}
+var profDraft='';
+
+/* ---- « Pourquoi on ne m’entend pas ? » : écoute 4 secondes, puis cherche la panne ---- */
+var diag=null;
+function closeDiag(){if(!diag)return;var d=diag;diag=null;clearInterval(d.timer);document.removeEventListener('keydown',d.keys,true);d.root.remove();if(d.back&&d.back.focus&&document.contains(d.back))d.back.focus()}
+function openDiag(){
+  if(diag||news||wiz||tour)return;
+  var body=h('div',{class:'newslist diagbody',tabindex:'0','aria-live':'polite'}),foot=h('div',{class:'newsfoot'});
+  var panel=h('div',{class:'newspanel diagpanel',role:'dialog','aria-modal':'true','aria-labelledby':'diag-title'},[h('div',{class:'newshead'},[h('p',{class:'kicker',text:'Diagnostic'}),h('h2',{id:'diag-title',text:'Pourquoi on ne m’entend pas ?'})]),body,foot]);
+  var root=h('div',{class:'newswrap'},[panel]);
+  diag={root:root,body:body,foot:foot,back:document.activeElement,keys:trapKeys(panel,closeDiag),timer:0};
+  document.body.appendChild(root);document.addEventListener('keydown',diag.keys,true);listen()}
+function diagFoot(again){
+  var f=diag.foot;f.textContent='';
+  if(again){var r=h('button',{class:'btn',type:'button',id:'diag-again',text:'Refaire le test'});r.addEventListener('click',listen);f.appendChild(r)}
+  var c=h('button',{class:'btn news-main',type:'button',id:'diag-close',text:'Fermer'});c.addEventListener('click',closeDiag);f.appendChild(c);c.focus()}
+function listen(){
+  var d=diag;if(!d)return;clearInterval(d.timer);
+  var bar=h('i'),left=h('b',{class:'diagcount',text:'4'});
+  d.body.textContent='';d.body.appendChild(h('p',{class:'diagsay',text:'Parle normalement, comme en live.'}));d.body.appendChild(h('div',{class:'meter diagmeter','aria-hidden':'true'},[bar]));d.body.appendChild(h('p',{class:'hint'},[h('span',{text:'J’écoute encore '}),left,h('span',{text:' s'})]));
+  diagFoot(false);
+  var seen={input:-120,out:-120,st:null},t0=Date.now(),busy=false;
+  d.timer=setInterval(function(){
+    var el=Date.now()-t0;left.textContent=String(Math.max(1,Math.ceil((4000-el)/1000)));
+    if(el>=4000){clearInterval(d.timer);if(!seen.st){d.body.textContent='';d.body.appendChild(diagItem({bad:true,t:'Le moteur ne répond pas',x:'Redémarre Soriq, puis refais le test.'}));diagFoot(true)}else showDiag(seen);return}
+    if(busy)return;busy=true;
+    api('GET','/v1/state').then(function(st){
+      seen.st=st;var mic=(st.sources||[]).filter(function(x){return x.id===0})[0];
+      if(mic){var lv=srcDb(mic);seen.input=Math.max(seen.input,lv);setMeterDb(bar,lv)}
+      if(st.master&&st.master.mic_out>0)seen.out=Math.max(seen.out,toDb(st.master.mic_out))}).catch(function(){}).then(function(){busy=false})},150)}
+/* la liste des pannes trouvées, la plus probable d’abord ; « fix » répare en un clic */
+function diagnose(seen){
+  var st=seen.st,m=st.master||{},r=st.routing||{},lost=st.lost||[],out=[];
+  var mic=(st.sources||[]).filter(function(x){return x.id===0})[0];
+  function isLost(role){return lost.some(function(l){return l.role===role})}
+  function sends(q){return function(){return send('POST','/v1/sources/0/sends',q)}}
+  function master(q){return function(){return send('POST','/v1/master',q)}}
+  function goAudio(){return function(){closeDiag();setTab='audio';setKey='';showPage('reglages',true);return Promise.resolve()}}
+  if(!mic||isLost('mic'))return[{bad:true,t:'Ton micro est débranché',x:'Rebranche-le : Soriq le reprend tout seul. Tu peux aussi en choisir un autre.',fix:goAudio(),b:'Choisir un micro'}];
+  if(mic.stream_mute)out.push({bad:true,t:'Ton micro est coupé',x:'Les autres ne t’entendent pas tant que « Couper » est allumé sur le vocal de ton micro.',fix:sends({stream_mute:0}),b:'Réactiver mon micro'});
+  if(seen.input<-60){out.push({bad:true,t:'Soriq ne reçoit aucun son de ton micro',x:'Vérifie le bouton mute du micro ou de ta carte son, son gain, l’alimentation fantôme pour un micro XLR, et dans Windows : Paramètres › Confidentialité › Microphone. Vérifie aussi que le bon micro est choisi.',fix:goAudio(),b:'Choisir le micro'});return out}
+  if(!mic.stream_mute&&mic.stream_db<=-40)out.push({bad:true,t:'Le volume de ton micro est presque à zéro',x:'Le curseur « Vocal » de ton micro est à '+fmt(mic.stream_db)+' dB.',fix:sends({stream_db:0}),b:'Remettre à 0 dB'});
+  if(OBS_ON&&mic.to_stream===false)out.push({bad:true,t:'Ta voix ne part pas dans le vocal',x:'« Vocal » est décoché sur la ligne « Part vers » de ton micro.',fix:sends({to_stream:1}),b:'Envoyer au vocal'});
+  if(OBS_ON&&mic.to_obs===false)out.push({bad:true,t:'Ta voix ne part pas dans le live',x:'« Live » est décoché sur la ligne « Part vers » de ton micro.',fix:sends({to_obs:1}),b:'Envoyer au live'});
+  if(typeof m.out_stream_db==='number'&&m.out_stream_db<=-40)out.push({bad:true,t:'Le volume général du vocal est presque à zéro',x:'Il est à '+fmt(m.out_stream_db)+' dB, dans le bloc Sorties.',fix:master({out_stream_db:0}),b:'Remettre à 0 dB'});
+  if(OBS_ON&&typeof m.out_obs_db==='number'&&m.out_obs_db<=-40)out.push({bad:true,t:'Le volume général du live est presque à zéro',x:'Il est à '+fmt(m.out_obs_db)+' dB, dans le bloc Sorties.',fix:master({out_obs_db:0}),b:'Remettre à 0 dB'});
+  if(isLost('stream'))out.push({bad:true,t:'La sortie vocal est introuvable',x:'Le câble virtuel du vocal a disparu. Rebranche-le ou choisis-en un autre.',fix:goAudio(),b:'Ouvrir les réglages'});
+  else if(r.stream&&!r.obs_device)out.push({bad:true,t:'La sortie vocal n’est pas un câble virtuel',x:'Elle est réglée sur « '+r.stream+' » : tes potes et ton logiciel de stream ne peuvent pas t’écouter par là.',fix:goAudio(),b:'Choisir un câble'});
+  if(isLost('obs'))out.push({bad:true,t:'La sortie live est introuvable',x:'Le 2e câble virtuel a disparu. Rebranche-le ou choisis-en un autre.',fix:goAudio(),b:'Ouvrir les réglages'});
+  if(seen.out<-60&&!isLost('stream')){
+    var f=mic.fx||{};
+    if(f.gate_on&&typeof f.gate_threshold_db==='number'&&seen.input<f.gate_threshold_db+3)out.push({bad:true,t:'L’anti-bruit coupe ta voix',x:'Son seuil ('+fmt(f.gate_threshold_db)+' dB) est plus haut que ta voix ('+fmt(seen.input)+' dB). Baisse le seuil dans la page Voix, ou éteins-le.',fix:function(){return send('POST','/v1/sources/0/fx',{gate_on:0})},b:'Éteindre l’anti-bruit'});
+    else out.push({bad:true,t:'Ta voix entre, mais rien ne sort après les effets',x:'Éteins un par un les effets de la page Voix et tes plugins VST3 pour trouver le coupable.',fix:function(){closeDiag();showPage('voix',true);return Promise.resolve()},b:'Ouvrir la page Voix'})}
+  if(seen.input<-40)out.push({bad:false,t:'Ton micro envoie un son très faible',x:'Monte le gain sur le micro, ta carte son ou dans les réglages son de Windows.'});
+  return out}
+function diagItem(it){
+  var box=h('div',{class:'diagitem'+(it.bad?' bad':it.ok?' ok':' warn')},[h('b',{text:it.t}),h('span',{class:'txt',text:it.x})]);
+  if(it.fix){var b=h('button',{class:'btn diagfix',type:'button',text:it.b});b.addEventListener('click',function(){b.disabled=true;it.fix().then(function(){if(!diag)return;b.textContent='Fait';refreshNow()}).catch(function(){b.disabled=false})});box.appendChild(b)}
+  return box}
+function showDiag(seen){
+  var d=diag;if(!d)return;var list=diagnose(seen),r=seen.st.routing||{};
+  d.body.textContent='';
+  if(!list.some(function(x){return x.bad})){
+    var where=r.obs?'Dans Discord, choisis « '+(r.obs_device||r.stream)+' » comme micro. Dans ton logiciel de stream, « '+(r.obs_other_end||r.obs)+' ».':'Dans Discord et dans ton logiciel de stream, choisis « '+(r.obs_device||r.stream)+' » comme micro.';
+    d.body.appendChild(diagItem({ok:true,t:'Côté Soriq, ta voix part bien',x:where+' Vérifie aussi que tu n’es pas en sourdine là-bas.'}))}
+  list.forEach(function(it){d.body.appendChild(diagItem(it))});
+  diagFoot(true)}
 
 /* ---- Vue Avancée : tranches, routage, rack d'effets ---- */
 var RACK=[
@@ -1536,16 +1725,16 @@ function miniEq(){
     setFx:function(f){var xs=[X(100),X(1000),X(8000)],ys=[f.eq_low_db||0,f.eq_mid_db||0,f.eq_high_db||0].map(Y);
       c.setAttribute('d','M0 '+ys[0].toFixed(1)+'C'+(xs[0]+20)+' '+ys[0].toFixed(1)+' '+(xs[1]-30)+' '+ys[1].toFixed(1)+' '+xs[1].toFixed(1)+' '+ys[1].toFixed(1)+'S'+(xs[2]-20)+' '+ys[2].toFixed(1)+' '+xs[2].toFixed(1)+' '+ys[2].toFixed(1)+'L200 '+ys[2].toFixed(1));
       dots.forEach(function(e,i){if(i<3){e.setAttribute('cx',xs[i].toFixed(1));e.setAttribute('cy',ys[i].toFixed(1))}else e.style.display='none'});svg.setAttribute('class','eqmini'+(f.eq_on?'':' off'))}}}
-var OBS_ON=false;
+var OBS_ON=false,VOD_ON=false;
 /* « Part vers » : où va cette source, vocal et/ou live. Seulement quand une 2e sortie (live) est configurée. */
 function routeRow(s,suffix){
   var row=h('div',{class:'routerow',role:'group','aria-label':'Où part '+s.name+suffix},[h('span',{class:'lab',text:'Part vers'})]);row.b={};
-  [['to_stream','Vocal','le vocal (Discord, appels, jeu…)'],['to_obs','Live','le live (ton logiciel de stream)']].forEach(function(p){
-    var b=h('button',{class:'btn chip routebtn',type:'button','aria-pressed':'true','aria-label':(p[0]==='to_obs'?'Envoyer au live':'Envoyer au vocal')+' : '+s.name+suffix,title:'Envoie cette source vers '+p[2]+' ou non.'+(p[0]==='to_obs'?'':' Le casque n’est pas touché.'),text:p[1]});
+  [['to_stream','Vocal','le vocal (Discord, appels, jeu…)','Envoyer au vocal'],['to_obs','Live','le live (ton logiciel de stream)','Envoyer au live'],['to_vod','VOD','la VOD (ta rediffusion)','Garder dans la VOD']].forEach(function(p){
+    var b=h('button',{class:'btn chip routebtn',type:'button','aria-pressed':'true','aria-label':p[3]+' : '+s.name+suffix,title:'Envoie cette source vers '+p[2]+' ou non.'+(p[0]==='to_stream'?' Le casque n’est pas touché.':''),text:p[1]});
     b.addEventListener('click',function(){var q={};q[p[0]]='toggle';send('POST','/v1/sources/'+s.id+'/sends',q).then(refreshNow).catch(function(){})});
     row.b[p[0]]=b;row.appendChild(b)});
   row.hidden=true;return row}
-function paintRoute(row,s){if(!row)return;row.hidden=!OBS_ON;['to_stream','to_obs'].forEach(function(k){var on=s[k]!==false,b=row.b[k];b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on)})}
+function paintRoute(row,s){if(!row)return;row.hidden=!(OBS_ON||VOD_ON);row.b.to_obs.hidden=!OBS_ON;row.b.to_vod.hidden=!VOD_ON;row.classList.toggle('three',OBS_ON&&VOD_ON);['to_stream','to_obs','to_vod'].forEach(function(k){var on=s[k]!==false,b=row.b[k];b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on)})}
 function buildAdv(s){
   var a={id:s.id,fx:!!s.fx,samples:null,running:false};
   var meter=h('i'),lvl=h('span',{class:'db',text:'−∞'});a.meter=meter;a.lvl=lvl;
@@ -1777,15 +1966,28 @@ function renderObs(st){
   var sec=$('sec-obs'),r=st.routing;
   if(!r){sec.hidden=true;return}
   sec.hidden=false;
-  var key=JSON.stringify([r,st.sources.map(function(s){return[s.id,s.name,s.orig_name,s.kind,s.stream_mute,Math.round(s.stream_db*2),s.to_stream,s.to_obs]})]);
+  var key=JSON.stringify([r,st.sources.map(function(s){return[s.id,s.name,s.orig_name,s.kind,s.stream_mute,Math.round(s.stream_db*2),s.to_stream,s.to_obs,s.to_vod]})]);
   if(key===obsKey)return;obsKey=key;
   var box=$('obs-body');box.textContent='';
   $('obs-intro').textContent=r.obs?'Ce que reçoit ton logiciel de stream, source par source. « Part vers » (sur chaque carte) choisit si une source va dans le vocal, le live ou les deux.':'Ce que reçoit ton logiciel de stream, source par source.';
   var tb=h('tbody');
-  st.sources.forEach(function(s){var o=obsState(s);tb.appendChild(h('tr',{},[h('td',{},[h('span',{class:'otn'},[av(s.name),h('span',{text:s.name})])]),h('td',{text:obsDeviceText(s,r)}),h('td',{class:'st'+(o.off?' off':''),text:o.t})]))});
+  st.sources.forEach(function(s){var o=obsState(s);if(r.vod&&!o.off&&s.to_vod===false)o={t:o.t+' · pas dans la VOD',off:false};tb.appendChild(h('tr',{},[h('td',{},[h('span',{class:'otn'},[av(s.name),h('span',{text:s.name})])]),h('td',{text:obsDeviceText(s,r)}),h('td',{class:'st'+(o.off?' off':''),text:o.t})]))});
   var panel=box;
   panel.appendChild(h('table',{'aria-label':'Pistes de Soriq et leur périphérique',class:'obstab'},[h('thead',{},[h('tr',{},[h('th',{scope:'col',text:'Piste Soriq'}),h('th',{scope:'col',text:'Périphérique ou application'}),h('th',{scope:'col',text:OBS_ON?'Dans le live ?':'Dans le vocal ?'})])]),tb]));
-  panel.appendChild(h('p',{class:'hint',text:'Tout arrive mélangé sur une seule entrée de ton logiciel de stream. Une entrée par source n’est pas prévue.'}))}
+  panel.appendChild(h('p',{class:'hint',text:'Tout arrive mélangé sur une seule entrée de ton logiciel de stream. Une entrée par source n’est pas prévue.'}))
+  panel.appendChild(vodHelp(r))}
+/* VOD sans musique : comment la brancher. La 3e sortie porte le live sans les pistes retirées avec « VOD ». */
+function vodHelp(r){
+  var box=h('div',{class:'vodhelp',id:'vod-help'},[h('h3',{class:'sub',text:'VOD sans musique'})]);
+  if(!r.vod){box.appendChild(h('p',{class:'hint',text:'Pour que ta rediffusion n’ait pas la musique, Soriq a besoin d’un câble virtuel de plus. Installe-le, puis choisis-le dans Réglages › Audio, à la ligne « Sortie VOD ».'}));
+    var go=h('button',{class:'btn',type:'button',id:'vod-go',text:'Aller à Réglages › Audio'});go.addEventListener('click',function(){setTab='audio';setKey=''});box.appendChild(go);return box}
+  box.appendChild(h('p',{class:'hint',text:'La VOD reçoit le live moins les pistes où « VOD » est décoché (la musique l’est d’office). Dans ton logiciel de stream, exemple avec OBS Studio :'}));
+  box.appendChild(h('ol',{class:'hint vodsteps'},[
+    h('li',{text:'Réglages › Sortie : passe en mode « Avancé » et coche « Piste VOD Twitch ».'}),
+    h('li',{text:'Ajoute une source « Capture audio (entrée) » et choisis : '+(r.vod_other_end||r.vod)+'.'}),
+    h('li',{text:'Propriétés audio avancées : la capture du live sur la piste 1 seulement, la capture VOD sur la piste 2 seulement.'})]));
+  box.appendChild(h('p',{class:'hint',text:'La piste VOD Twitch existe seulement sur Twitch.'}));
+  return box}
 
 /* ---- page Voix : la chaîne d'effets du micro, molettes accessibles ---- */
 var KARC=113.1,voiceKey='',voice=null;
@@ -1880,7 +2082,7 @@ function sethead(ic,t,cls){return h('div',{class:'sethead'},[h('span',{class:'si
 function fld(label,value){return h('div',{class:'fld'},[h('dt',{text:label}),h('dd',{text:value||'—',title:value||''})])}
 function deckRow(name,state,ok,ix){return h('div',{class:'deckrow'},[av(name,true),h('div',{},[h('b',{text:name}),h('small',{class:ok?'ok':'',text:state})])])}
 var setTab='audio',appCfg=null,cfgBusy=false,quitAsk=false,cfgVer=0;
-var SET_TABS=[['audio','Audio'],['keys','Raccourcis'],['decks','Decks'],['obs','Stream'],['start','Démarrage'],['look','Apparence'],['about','À propos']];
+var SET_TABS=[['audio','Audio'],['profiles','Profils'],['keys','Raccourcis'],['decks','Decks'],['obs','Stream'],['start','Démarrage'],['look','Apparence'],['about','À propos']];
 function loadAppCfg(){if(cfgBusy)return;cfgBusy=true;api('GET','/v1/app/config').then(function(c){appCfg=c}).catch(function(){appCfg=false}).then(function(){cfgBusy=false;cfgVer++;setKey=''})}
 function saveCfg(q){return api('POST','/v1/app/config',q).then(function(c){appCfg=c;return c})}   /* sans reconstruire le panneau : ce que tu viens de taper reste en place */
 function lookGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
@@ -1910,9 +2112,10 @@ var HK_MICRO=[['mic','Couper mon micro','Les autres ne t’entendent plus (vocal
 var HK_FX=[['voice','Changeur de voix'],['preset:0',VOICE_PRESETS[0][0]],['preset:1',VOICE_PRESETS[1][0]],['preset:2',VOICE_PRESETS[2][0]],['preset:3',VOICE_PRESETS[3][0]],
   ['fx:nr_on','Voix nette (IA)'],['fx:gate_on','Anti-bruit'],['fx:eq_on','Voix claire'],['fx:comp_on','Voix régulière'],['fx:reverb_on','Réverb'],['fx:echo_on','Écho'],
   ['fx:fx_voice_monitor_on','Retour voix'],['fx:fx_monitor_on','Retour écho et réverb']];
-var HK_TRACK=[['smute','Couper pour les autres'],['hmute','Couper dans mon casque'],['hup','Monter le volume casque'],['hdown','Baisser le volume casque'],['sup','Monter le volume vocal'],['sdown','Baisser le volume vocal'],['vocal','Envoyer dans le vocal ou non'],['live','Envoyer dans le live ou non'],['solo','Solo dans mon casque']];
+var HK_HOLD=[['hold:preset:1',VOICE_PRESETS[1][0]],['hold:preset:2',VOICE_PRESETS[2][0]],['hold:preset:3',VOICE_PRESETS[3][0]],['hold:fx:reverb_on','Réverb'],['hold:fx:echo_on','Écho']];
+var HK_TRACK=[['smute','Couper pour les autres'],['hmute','Couper dans mon casque'],['hup','Monter le volume casque'],['hdown','Baisser le volume casque'],['sup','Monter le volume vocal'],['sdown','Baisser le volume vocal'],['vocal','Envoyer dans le vocal ou non'],['live','Envoyer dans le live ou non'],['vod','Garder dans la VOD ou non'],['duck','Baisser quand je parle : oui ou non'],['solo','Solo dans mon casque']];
 var HK_OUT=[['out:head_up','Monter le volume du casque'],['out:head_down','Baisser le volume du casque'],['out:stream_up','Monter le volume du vocal'],['out:stream_down','Baisser le volume du vocal'],['out:obs_up','Monter le volume du live'],['out:obs_down','Baisser le volume du live'],
-  ['out:limiter','Limiteur'],['out:bass','Booster de basses du casque'],['out:level','Égalisation du niveau du casque']];
+  ['out:duck','Ducking : allumer ou éteindre'],['out:limiter','Limiteur'],['out:bass','Booster de basses du casque'],['out:level','Égalisation du niveau du casque']];
 var HK_APP=[['show','Ouvrir Soriq','Affiche la fenêtre de Soriq.'],['audio','Redémarrer l’audio','Quand un périphérique ne répond plus.']];
 var hkOpen={micro:true};
 var HK_NAMES={8:'Retour arrière',9:'Tab',13:'Touche Entrée',19:'Pause',32:'Espace',33:'Page haut',34:'Page bas',35:'Fin',36:'Début',37:'Flèche gauche',38:'Flèche haut',39:'Flèche droite',40:'Flèche bas',45:'Inser',46:'Suppr',145:'Arrêt défil'};
@@ -1927,8 +2130,8 @@ function hkKeyName(vk,typed){
 function hkMods(m){return (m&2?'Ctrl + ':'')+(m&1?'Alt + ':'')+(m&4?'Maj + ':'')+(m&8?'Win + ':'')}
 function hkLoad(){if(hkBusy)return;hkBusy=true;
   var none=function(){return{}};
-  api('GET','/v1/hotkeys').then(function(k){return Promise.all([api('GET','/v1/pads').catch(none),api('GET','/v1/state').catch(none)]).then(function(r){
-    hkData={items:k.items,obs:!!r[0].obs_on,pads:(r[0].pads||[]).map(function(x){return x.name}),tracks:(r[1].sources||[]).map(function(x){return{name:x.name,mic:x.id===0}})}})})
+  api('GET','/v1/hotkeys').then(function(k){return Promise.all([api('GET','/v1/pads').catch(none),api('GET','/v1/state').catch(none),api('GET','/v1/profiles').catch(none)]).then(function(r){
+    hkData={items:k.items,obs:!!r[0].obs_on,vod:!!(r[1].master&&r[1].master.vod_on),profiles:(r[2]&&r[2].profiles)||[],pads:(r[0].pads||[]).map(function(x){return x.name}),tracks:(r[1].sources||[]).map(function(x){return{name:x.name,mic:x.id===0}})}})})
     .catch(function(){hkData=false}).then(function(){hkBusy=false;hkRedraw()})}
 function hkRedraw(){hkVer++;setKey='';if(hkSt&&page==='reglages')renderSettings(hkSt)}
 function hkStop(){if(!hkCap)return;hkCap=null;clearTimeout(hkTimer);api('POST','/v1/hotkeys/capture',{on:0}).catch(function(){});hkRedraw()}
@@ -1985,6 +2188,7 @@ function hkPanels(panel){
   panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_KEYS,'Raccourcis clavier','pink'),h('p',{class:'hint',text:'Ils marchent même quand ton jeu est au premier plan. Une touche donnée à Soriq n’arrive plus au jeu : prends-en une libre, par exemple F9 à F11 ou le pavé numérique.'})]));
   panel.appendChild(hkFold('micro','Micro','',function(row){HK_MICRO.forEach(function(a){row(a[0],a[1],a[2])})}));
   panel.appendChild(hkFold('fx','Voix et effets','Chaque touche allume puis éteint. Pour un préréglage de voix, un 2e appui revient à ta voix normale.',function(row){HK_FX.forEach(function(a){row(a[0],a[1])})}));
+  panel.appendChild(hkFold('hold','Tant que j’appuie','La voix ou l’effet dure tant que la touche est enfoncée. Quand tu la lâches, tu retrouves ta voix d’avant.',function(row){HK_HOLD.forEach(function(a){row(a[0],a[1])})}));
   var names=[],mic='';
   hkData.tracks.forEach(function(t){if(names.indexOf(t.name)<0)names.push(t.name);if(t.mic)mic=t.name});
   var here=names.slice();
@@ -1992,7 +2196,7 @@ function hkPanels(panel){
   var total=0,tracks=names.map(function(name,i){
     var d=hkFold('t:'+name,name,here.indexOf(name)<0?'Cette piste n’est plus là.':'',function(row){
       HK_TRACK.forEach(function(op){var action='track:'+op[0]+':'+name;
-        if(!hkBound(action)&&((op[0]==='live'&&!hkData.obs)||(op[0]==='smute'&&name===mic)||here.indexOf(name)<0))return;
+        if(!hkBound(action)&&((op[0]==='live'&&!hkData.obs)||(op[0]==='vod'&&!hkData.vod)||((op[0]==='duck'||op[0]==='vod')&&name===mic)||(op[0]==='smute'&&name===mic)||here.indexOf(name)<0))return;
         row(action,op[1])})},true);
     total+=d.hkCount;return d});
   var all=hkFold('tracks','Pistes','Ouvre une piste. Les volumes avancent de 2 dB par appui, et continuent si tu gardes la touche.',function(row,rows){tracks.forEach(function(d){rows.push(d)})});
@@ -2003,12 +2207,15 @@ function hkPanels(panel){
   panel.appendChild(hkFold('pads','Soundboard',pads.length?'Un appui joue le son, un second l’arrête.':'Ajoute des sons dans la page Soundboard pour leur donner une touche.',function(row){
     row('sounds','Arrêter les sons','Stoppe tous les sons du soundboard.');
     pads.forEach(function(name){row('pad:'+name,name,hkData.pads.indexOf(name)<0?'Ce son n’est plus dans le soundboard.':'')})}));
+  var profs=hkData.profiles.slice();hkData.items.forEach(function(x){if(x.action.indexOf('profile:')===0&&profs.indexOf(x.action.slice(8))<0)profs.push(x.action.slice(8))});
+  panel.appendChild(hkFold('profiles','Profils',profs.length?'Un appui charge le profil.':'Enregistre un profil dans Réglages › Profils pour lui donner une touche.',function(row){
+    profs.forEach(function(name){row('profile:'+name,name,hkData.profiles.indexOf(name)<0?'Ce profil n’existe plus.':'')})}));
   panel.appendChild(hkFold('app','Application','',function(row){HK_APP.forEach(function(a){row(a[0],a[1],a[2])})}))}
 function renderSettings(st){
   var r=st.routing;if(!r)return;
   hkSt=st;
   if(appCfg===null){if(st.app_mode)loadAppCfg();else appCfg=false}
-  var key=JSON.stringify([r,appCfg===null?null:appCfg===false?false:cfgVer,setTab,quitAsk,hkVer]);if(key===setKey)return;setKey=key;
+  var key=JSON.stringify([r,appCfg===null?null:appCfg===false?false:cfgVer,setTab,quitAsk,hkVer,prof.ver,profDel]);if(key===setKey)return;setKey=key;
   var focusId=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#set-body')?document.activeElement.id:'';
   var obsSec=$('sec-obs');$('obs-home').appendChild(obsSec);   /* la fiche OBS vit hors du panneau pour survivre à sa reconstruction */
   var box=$('set-body');box.textContent='';
@@ -2025,21 +2232,23 @@ function renderSettings(st){
     rs.addEventListener('click',function(){$('audio-btn').click()});
     var p=h('div',{class:'panel setp'},[sethead(GLYPH.headset,'Audio','pink')]);
     if(live){
-      var d={micro:appCfg.micro,casque:appCfg.casque,stream:appCfg.stream,stream2:appCfg.stream2||''};
+      var d={micro:appCfg.micro,casque:appCfg.casque,stream:appCfg.stream,stream2:appCfg.stream2||'',stream3:appCfg.stream3||''};
       var save=h('button',{class:'btn primary',type:'button',id:'set-save',text:'Enregistrer et redémarrer'});save.disabled=true;
-      function chg(k,v){d[k]=v;save.disabled=(d.micro===appCfg.micro&&d.casque===appCfg.casque&&d.stream===appCfg.stream&&d.stream2===(appCfg.stream2||''))}
-      p.appendChild(h('div',{class:'flds'},[selectRow('Micro',appCfg.capture,appCfg.micro,function(v){chg('micro',v)},'set-micro'),selectRow('Sortie casque',appCfg.render,appCfg.casque,function(v){chg('casque',v)},'set-casque',{group:true}),selectRow('Sortie vocal (1er câble)',appCfg.render,appCfg.stream,function(v){chg('stream',v)},'set-stream',{group:true}),selectRow('Sortie live (2e câble, facultatif)',appCfg.render,appCfg.stream2||'',function(v){chg('stream2',v)},'set-stream2',{empty:'Aucune : le live et le vocal reçoivent la même chose',group:true})]));
+      function chg(k,v){d[k]=v;save.disabled=(d.micro===appCfg.micro&&d.casque===appCfg.casque&&d.stream===appCfg.stream&&d.stream2===(appCfg.stream2||'')&&d.stream3===(appCfg.stream3||''))}
+      p.appendChild(h('div',{class:'flds'},[selectRow('Micro',appCfg.capture,appCfg.micro,function(v){chg('micro',v)},'set-micro'),selectRow('Sortie casque',appCfg.render,appCfg.casque,function(v){chg('casque',v)},'set-casque',{group:true}),selectRow('Sortie vocal (1er câble)',appCfg.render,appCfg.stream,function(v){chg('stream',v)},'set-stream',{group:true}),selectRow('Sortie live (2e câble, facultatif)',appCfg.render,appCfg.stream2||'',function(v){chg('stream2',v)},'set-stream2',{empty:'Aucune : le live et le vocal reçoivent la même chose',group:true}),selectRow('Sortie VOD sans musique (3e câble, facultatif)',appCfg.render,appCfg.stream3||'',function(v){chg('stream3',v)},'set-stream3',{empty:'Aucune : la VOD est identique au live',group:true})]));
       if(!findCable(appCfg.render))p.appendChild(cableHelp(false,function(){renderSettings(st)}));
       else if(!findCable(appCfg.render,[appCfg.stream,appCfg.casque]))p.appendChild(cableHelp(true,function(){renderSettings(st)}));
       if(r.obs_error)p.appendChild(h('p',{class:'hint warn',id:'set-obs-err',text:'La sortie live n’a pas pu être ouverte : '+r.obs_error+'. Soriq continue avec une seule sortie (le vocal).'}));
+      if(r.vod_error)p.appendChild(h('p',{class:'hint warn',id:'set-vod-err',text:'La sortie VOD n’a pas pu être ouverte : '+r.vod_error+'. Le live et le vocal marchent normalement.'}));
       p.appendChild(h('dl',{class:'flds'},r.obs?[fld('Micro de Discord (entrée à choisir dans Discord)',r.obs_device||r.stream),fld('Lu par ton logiciel de stream',r.obs_other_end||r.obs)]:[fld('Lu par ton logiciel de stream',r.obs_device)]));
       save.addEventListener('click',function(){save.disabled=true;saveCfg(d).then(function(){toast('Choix enregistré dans soriq.ini : le moteur redémarre');askRestart(true);$('restart-yes').click()}).catch(function(e){save.disabled=false;toast('Refusé : '+e.message)})});
       p.appendChild(h('p',{class:'hint',text:'Le changement s’applique au redémarrage du moteur (quelques secondes). Pour séparer Discord et ton logiciel de stream, ajoute un 2e câble virtuel : le 1er en « Sortie vocal », le 2e en « Sortie live ».'}));
       p.appendChild(h('div',{class:'btnrow'},[save,rs]))}
     else{
-      p.appendChild(h('dl',{class:'flds'},[fld('Micro',r.mic),fld('Sortie casque',r.head),fld('Sortie vocal',r.stream)].concat(r.obs?[fld('Sortie live',r.obs)]:[]).concat([fld('Lu par ton logiciel de stream',r.obs?r.obs_other_end:r.obs_device)])));
+      p.appendChild(h('dl',{class:'flds'},[fld('Micro',r.mic),fld('Sortie casque',r.head),fld('Sortie vocal',r.stream)].concat(r.obs?[fld('Sortie live',r.obs)]:[]).concat(r.vod?[fld('Sortie VOD',r.vod)]:[]).concat([fld('Lu par ton logiciel de stream',r.obs?r.obs_other_end:r.obs_device)])));
       p.appendChild(h('p',{class:'hint',text:'Moteur lancé en console : les choix se font avec --mic, --head et --stream. Avec l’installeur, ils se règlent ici.'}));p.appendChild(rs)}
     panel.appendChild(p);}
+  else if(setTab==='profiles'){profPanel(panel,st)}
   else if(setTab==='keys'){hkPanels(panel)}
   else if(setTab==='obs'){
     if(r)panel.appendChild(obsSec);else panel.appendChild(h('p',{class:'hint',text:'Le moteur n’a pas encore indiqué sa sortie vers ton logiciel de stream.'}));
@@ -2077,7 +2286,7 @@ function renderSettings(st){
   else{
     panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'À propos','cyan'),
       h('dl',{class:'flds'},[fld('Version',live?'Soriq '+appCfg.version:'—'),fld('Adresse de la page','127.0.0.1:'+(location.port||'80')),fld('Fichier de réglages',live?appCfg.ini_path:'—')]),
-      h('p',{class:'hint',text:'Ton audio et tes réglages restent sur ton PC. La seule connexion à Internet sert à demander à GitHub s’il existe une nouvelle version. Tu peux modifier le fichier de réglages à la main (icône de la zone de notification › Ouvrir le dossier).'})]));
+      h('p',{class:'hint',text:'Ton audio et tes réglages restent sur ton PC. Soriq se connecte à Internet pour deux choses : demander à GitHub s’il existe une nouvelle version, et la télécharger quand tu cliques sur « Installer la mise à jour ». Tu peux modifier le fichier de réglages à la main (icône de la zone de notification › Ouvrir le dossier).'})]));
     if(live){
       var nb=h('button',{class:'btn',type:'button',id:'set-news',text:'Voir les nouveautés'});nb.addEventListener('click',function(){openWhatsNew(appCfg.version,'',true)});
       var cb=h('button',{class:'btn',type:'button',id:'set-check',text:'Vérifier maintenant'}),msg=h('span',{class:'hint',id:'set-checkmsg',role:'status'});
@@ -2183,13 +2392,13 @@ function trapKeys(panel,onEsc){
   return function(e){
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onEsc();return}
     if(e.key!=='Tab')return;
-    var f=[].slice.call(panel.querySelectorAll('button:not([disabled]),select:not([disabled]),a[href]'));if(!f.length)return;
+    var f=[].slice.call(panel.querySelectorAll('button:not([disabled]),select:not([disabled]),a[href]'));if(!f.length){e.preventDefault();return}
     var first=f[0],last=f[f.length-1];
     if(!panel.contains(document.activeElement)){e.preventDefault();first.focus()}
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
 /* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
-var NOTES=[{"v": "0.69", "items": [{"type": "new", "title": "Raccourcis clavier globaux", "text": "Une touche suffit, même quand ton jeu est au premier plan : parler ou couper tant qu’elle est enfoncée, voix et effets, chaque piste, volume des sorties, soundboard. À choisir dans Réglages, onglet Raccourcis."}, {"type": "new", "title": "Popups de périphériques", "text": "Un message aux couleurs de Soriq en bas à droite de l’écran quand un périphérique se débranche, revient ou apparaît. Masqué de la capture d’écran."}, {"type": "new", "title": "Reconnexion automatique", "text": "Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché."}, {"type": "new", "title": "Alerte de périphérique débranché", "text": "Un bandeau t’indique quel périphérique manque, sur toutes les pages."}]}, {"v": "0.66", "items": [{"type": "new", "title": "Fenêtre des nouveautés", "text": "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."}, {"type": "new", "title": "Alerte de nouvelle version", "text": "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq parle anglais", "text": "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var NOTES=[{"v": "0.70", "items": [{"type": "new", "title": "Mise à jour en un clic", "text": "Quand une nouvelle version sort, Soriq peut la télécharger, l’installer et redémarrer avec tes réglages, après ton accord."}, {"type": "new", "title": "La musique baisse quand tu parles", "text": "C’est le ducking. Allume-le dans le bloc Sorties, choisis les pistes concernées, règle la force de la baisse."}, {"type": "new", "title": "Profils", "text": "Un jeu de réglages par type de live, à charger d’un clic ou avec une touche. Dans Réglages, Profils."}, {"type": "new", "title": "Exporter et partager", "text": "Un profil ou tes réglages actuels tiennent dans un fichier que tu peux envoyer ou garder en sauvegarde."}, {"type": "new", "title": "Effet de voix sur touche maintenue", "text": "Voix, réverb ou écho tant que tu gardes la touche. Dans Réglages, Raccourcis."}, {"type": "new", "title": "VOD sans musique", "text": "Une 3e sortie, avec un câble virtuel de plus, pour une rediffusion sans la musique."}, {"type": "new", "title": "Pourquoi on ne m’entend pas ?", "text": "Un bouton écoute ton micro 4 secondes, cherche la panne et te propose la réparation."}]}, {"v": "0.69", "items": [{"type": "new", "title": "Raccourcis clavier globaux", "text": "Une touche suffit, même quand ton jeu est au premier plan : parler ou couper tant qu’elle est enfoncée, voix et effets, chaque piste, volume des sorties, soundboard. À choisir dans Réglages, onglet Raccourcis."}, {"type": "new", "title": "Popups de périphériques", "text": "Un message aux couleurs de Soriq en bas à droite de l’écran quand un périphérique se débranche, revient ou apparaît. Masqué de la capture d’écran."}, {"type": "new", "title": "Reconnexion automatique", "text": "Micro ou casque débranché en plein live ? Rebranche-le, Soriq le reprend tout seul. Le reste continue de tourner pendant ce temps. Soriq démarre aussi quand il n’est pas encore branché."}, {"type": "new", "title": "Alerte de périphérique débranché", "text": "Un bandeau t’indique quel périphérique manque, sur toutes les pages."}]}, {"v": "0.66", "items": [{"type": "new", "title": "Fenêtre des nouveautés", "text": "Après chaque mise à jour, Soriq te montre ce qui a changé. Tu la retrouves dans Réglages, À propos."}, {"type": "new", "title": "Alerte de nouvelle version", "text": "Quand une version sort, Soriq te prévient à l’ouverture et te donne le lien. Tu peux couper cette vérification dans Réglages, À propos."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq parle anglais", "text": "L’application, l’installeur et le menu près de l’horloge existent en anglais. L’interrupteur en haut à droite change la langue."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
 var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
 var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
 var news=null,upd=null;
@@ -2206,7 +2415,7 @@ function parseNotes(body){
     out.push({type:/^(nouveau|new)/.test(tag)?'new':/^(corr|fix)/.test(tag)?'fix':'better',title:k[2].trim().slice(0,200),text:k[3].trim().slice(0,600)})});
   return out}
 function newsTag(t){return h('span',{class:'newstag '+t,text:t==='new'?'Nouveau':t==='fix'?'Correctif':'Amélioration'})}
-function closeNews(){if(!news)return;var n=news;news=null;document.removeEventListener('keydown',n.keys,true);n.root.remove();if(n.back&&n.back.focus&&document.contains(n.back))n.back.focus();if(n.onClose)n.onClose()}
+function closeNews(){if(!news||news.locked)return;var n=news;news=null;document.removeEventListener('keydown',n.keys,true);n.root.remove();if(n.back&&n.back.focus&&document.contains(n.back))n.back.focus();if(n.onClose)n.onClose()}
 function openNews(o){
   if(news||wiz||tour)return false;
   var list=h('div',{class:'newslist',tabindex:'0','aria-label':'Liste des changements'});
@@ -2214,7 +2423,8 @@ function openNews(o){
     if(g.head)list.appendChild(h('h3',{class:'newsver',text:g.head}));
     g.items.forEach(function(it){list.appendChild(h('div',{class:'newsitem'},[newsTag(it.type),h('div',{},[h('b',{text:it.title}),it.text?h('span',{class:'txt',text:it.text}):null])]))})});
   var foot=h('div',{class:'newsfoot'});
-  if(o.link){
+  if(o.link&&o.install)updateFoot(foot,o,'offer');
+  else if(o.link){
     var later=h('button',{class:'btn',type:'button',id:'news-later',text:'Plus tard'});later.addEventListener('click',closeNews);foot.appendChild(later);
     var dl=h('a',{class:'btn news-main',id:'news-dl',href:o.link,target:'_blank',rel:'noopener noreferrer',text:'Télécharger la mise à jour'});dl.addEventListener('click',function(){setTimeout(closeNews,0)});foot.appendChild(dl)}
   else{var ok=h('button',{class:'btn news-main',type:'button',id:'news-ok',text:'Compris'});ok.addEventListener('click',closeNews);foot.appendChild(ok)}
@@ -2226,6 +2436,50 @@ function openNews(o){
   document.addEventListener('keydown',news.keys,true);
   (foot.querySelector('.news-main')||foot.firstChild).focus();
   return true}
+/* mise à jour depuis l'application : proposer, confirmer (le son est coupé), télécharger, installer, puis recharger la page */
+function updateFoot(foot,o,step,text){
+  foot.textContent='';
+  var msg=null,bar=null;
+  function say(t){msg=h('p',{class:'upmsg',id:'up-msg',role:'status',tabindex:'-1',text:t});foot.appendChild(msg)}
+  function btn(id,label,main,fn){var b=h('button',{class:'btn'+(main?' news-main':''),type:'button',id:id,text:label});b.addEventListener('click',fn);foot.appendChild(b);return b}
+  function link(label){var a=h('a',{class:'btn',id:'news-dl',href:o.link,target:'_blank',rel:'noopener noreferrer',text:label});a.addEventListener('click',function(){setTimeout(closeNews,0)});foot.appendChild(a)}
+  if(step==='offer'){btn('news-later','Plus tard',false,closeNews);link('Page de téléchargement');
+    btn('up-go','Installer la mise à jour',true,function(){updateFoot(foot,o,'confirm');$('up-no').focus()})}
+  else if(step==='confirm'){say('Le son de Soriq sera coupé pendant l’installation, puis il redémarre tout seul. En plein live, attends la fin.');
+    btn('up-no','Annuler',false,function(){updateFoot(foot,o,'offer');$('up-go').focus()});
+    btn('up-yes','Oui, installer',true,function(){runUpdate(foot,o)})}
+  else if(step==='busy'){say(text);bar=h('progress',{class:'upbar',id:'up-bar',max:'100','aria-label':'Avancement de la mise à jour'});foot.appendChild(bar);msg.focus()}
+  else if(step==='failed'){say(text);btn('news-later','Fermer',false,closeNews);link('Page de téléchargement');
+    btn('up-retry','Réessayer',true,function(){runUpdate(foot,o)}).focus()}
+  else{say(text);btn('news-later','Fermer',false,closeNews).focus()}
+  return {msg:msg,bar:bar}}
+function runUpdate(foot,o){
+  if(!news)return;
+  news.locked=true;
+  var ui=updateFoot(foot,o,'busy','Téléchargement…'),last=0,misses=0;
+  function fail(t){if(!news)return;news.locked=false;updateFoot(foot,o,'failed',t)}
+  function install(){ui.msg.textContent='Installation… Soriq redémarre tout seul.';ui.bar.value=100;restarting=true;restartNote('Mise à jour en cours…');updateWait(foot,o)}
+  function poll(){api('GET','/v1/app/update').then(function(s){
+    misses=0;
+    if(s.state==='download'){last=s.percent;ui.bar.value=s.percent;ui.msg.textContent='Téléchargement… '+s.percent+' %';setTimeout(poll,400)}
+    else if(s.state==='install')install();
+    else fail(s.message||'La mise à jour n’a pas abouti.')
+  }).catch(function(){
+    if(++misses<6){setTimeout(poll,500);return}
+    if(last===100)install();else fail('Le moteur ne répond plus. Relance Soriq, puis réessaie.')})}
+  api('POST','/v1/app/update',{v:o.version}).then(poll).catch(function(e){fail(e.message)})}
+function updateWait(foot,o){
+  var t0=Date.now();
+  function lost(step,text){restarting=false;if(news){news.locked=false;updateFoot(foot,o,step,text)}}
+  (function poll(){
+    if(Date.now()-t0>90000){lost('lost','Soriq ne revient pas. Relance-le depuis le raccourci du bureau ou le menu Démarrer.');return}
+    fetch('/v1/app/update',{headers:{'X-Soriq-Token':TOKEN},cache:'no-store',credentials:'omit'}).then(function(r){
+      if(r.status===401){location.reload();return}   /* nouveau jeton : le Soriq mis à jour a pris la place */
+      return r.json().then(function(s){
+        if(s.state==='failed')lost('failed',s.message);
+        else if(s.state==='idle')location.reload();
+        else setTimeout(poll,500)})
+    }).catch(function(){setTimeout(poll,500)})})()}
 /* les nouveautés de la version installée. since vide : seulement la version actuelle ; all : tout l’historique (bouton des Réglages) */
 function openWhatsNew(cur,since,all,onClose){
   var vs=NOTES.filter(function(n){return verNum(n.v)<=verNum(cur)&&(all||(since?verNum(n.v)>verNum(since):n.v===cur))});
@@ -2235,7 +2489,7 @@ function openWhatsNew(cur,since,all,onClose){
 function openUpdate(){
   if(!upd||!appCfg)return;
   openNews({kicker:'Nouvelle version',title:'Soriq '+upd.v+' est disponible',sub:'Tu as la version '+appCfg.version+'. L’installeur garde tes réglages.',
-    link:RELEASES_URL+'/tag/v'+upd.v,
+    link:RELEASES_URL+'/tag/v'+upd.v,install:appCfg.maj_auto===true,version:upd.v,
     groups:[{head:'',items:upd.items.length?upd.items:[{type:'better',title:'Détails sur la page de téléchargement',text:''}]}],
     onClose:function(){saveCfg({maj_vue:upd.v}).then(function(){setKey=''}).catch(function(){})}})}
 /* demande à GitHub la dernière version publiée. auto : ouvre la fenêtre si cette version n’a pas encore été montrée */
@@ -2451,8 +2705,10 @@ var navSeen=0;
 function goNav(n){if(!n||n.id===navSeen)return;navSeen=n.id;if(n.ms<15000){setTab='audio';setKey='';showPage('reglages',true)}}   /* clic sur un popup « nouveau périphérique » */
 function tick(){
   if(busy||restarting)return;busy=true;var t0=Date.now();
-  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);goNav(st.nav);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
+  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);goNav(st.nav);OBS_ON=!!(st.master&&st.master.obs_on);VOD_ON=!!(st.master&&st.master.vod_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
 function refreshNow(){tick()}
+$('why-btn2').addEventListener('click',openDiag);
+loadProfiles();setInterval(loadProfiles,1500);
 var padBusy=false;
 function refreshPads(force){if(padBusy&&!force)return;padBusy=true;api('GET','/v1/pads').then(function(r){renderPads(r)}).catch(function(){}).then(function(){padBusy=false})}
 setInterval(tick,100);
@@ -2487,7 +2743,7 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCsp = "default-src 'none'; script-src 'sha256-KYFN91Ip7m5B7+W6V+NR2Zw5Wad/Qv1opQoMBqFSm78='; style-src 'sha256-57uYuS3NuVzuw6+vpeUOOA0w7/acKJwyeDDDGVTshiA='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCsp = "default-src 'none'; script-src 'sha256-tJYd4al/5XUGa1R2wmxPgkjUrdHcGz2e5/b1oXfXlPE='; style-src 'sha256-my6H6dyzeBqhFP51QI04DXfsmJAhhtO4uIF3/ZNWlZQ='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 static const char* const kHtmlEn = R"SORIQUI(<!doctype html>
 <html lang="en">
 <head>
@@ -3147,9 +3403,23 @@ input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to r
 #sec-vst .vstslot .warn,#sec-vst .vstslot .err{flex:1 1 100%;margin:0}
 @media (max-width:760px){#sec-vst .vstparams{grid-template-columns:minmax(0,1fr)}.vsthd .vico{width:48px;height:48px}}
 
-.routerow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.routerow[hidden]{display:none}
-.routerow .lab{grid-column:1/-1;font-size:12px;color:var(--muted)}
-.routerow .routebtn{width:100%;justify-content:center;min-height:40px;padding:0 10px;font-weight:600;font-size:14px}
+.routerow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.routerow[hidden]{display:none}
+.vodhelp{margin-top:18px;border-top:1px solid var(--border);padding-top:14px}.vodhelp h3{margin:0 0 6px}.vodsteps{padding-left:20px}.vodsteps li{margin-bottom:6px}
+.whybtn{width:100%;min-height:40px;margin-top:8px;border-radius:10px;border:1.5px solid var(--violet);background:transparent;color:var(--violet);font-weight:600;font-size:13px;line-height:16px}
+.whyrow{margin:0 0 16px;max-width:360px}
+.profsel{min-height:40px;font-size:14px}
+.duckcard>summary{display:flex;align-items:center;gap:8px}.duckstate{font-weight:400}.ducklive{margin-left:auto;color:var(--cyan);font-size:12px}
+.duckcard .hint{margin:8px 0 6px}
+.ducklist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ducklist .duckchip{min-height:32px;padding:0 10px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ducklist .duckchip.on{border-color:var(--cyan);color:var(--cyan)}
+.profrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--border)}.profname{min-width:0;flex:1 1 140px}.profname b{display:block;font-size:16px;overflow-wrap:anywhere}.profname small{color:var(--cyan);font-size:12px}
+.profrow .btnrow{margin:0;flex-wrap:wrap}.profrow .btn{min-height:40px}.profrow .btn.primary{min-height:40px;padding:0 16px}
+.profnew{display:flex;flex-wrap:wrap;gap:10px;padding-top:14px;border-top:1px solid var(--border)}.profnew input{flex:1 1 220px;width:auto}
+.sr-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.diagsay{font-size:18px;font-weight:600;margin:0 0 12px}.diagmeter{height:12px}.diagcount{color:var(--text)}
+.diagitem{border:1px solid var(--border);border-left-width:4px;border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--surface2)}.diagitem.bad{border-left-color:var(--danger)}.diagitem.warn{border-left-color:var(--warn)}.diagitem.ok{border-left-color:var(--ok)}
+.diagitem b{display:block;font-size:15px}.diagitem .txt{display:block;color:var(--muted);font-size:13px;line-height:18px;margin-top:4px}.diagitem .diagfix{margin-top:10px;min-height:36px;border-radius:8px}
+.routerow .lab{flex:0 0 100%;font-size:12px;color:var(--muted)}
+.routerow .routebtn{flex:1 1 0;min-width:0;justify-content:center;min-height:40px;padding:0 10px;font-weight:600;font-size:14px}.routerow .routebtn[hidden]{display:none}.routerow.three{gap:4px}.routerow.three .routebtn{padding:0 2px;font-size:12px}.routerow.three .routebtn.on::before{margin-right:2px;font-size:12px}
 .routerow .routebtn.on::before{display:inline-block;content:"✓";width:auto;height:auto;border-radius:0;background:none;box-shadow:none;margin:0 6px 0 0;vertical-align:baseline;font-size:14px;line-height:1}
 .volcard{margin-top:10px}.volh{margin:0 0 6px;font-size:13px;line-height:18px;font-weight:600;color:var(--muted)}
 .volrow{display:flex;align-items:center;gap:8px}.volrow .vlab{flex:0 0 52px;font-size:13px;color:var(--text)}.volrow input[type=range]{flex:1;min-width:0}.volrow .val{flex:0 0 58px;text-align:right;font-size:12px;color:var(--muted)}
@@ -3267,7 +3537,14 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
 .newsitem span.txt{display:block;margin-top:2px;font-size:14px;line-height:20px;color:var(--muted)}
 .newsfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;padding:14px 24px 18px;border-top:1px solid var(--border)}
 .newsfoot .btn{min-height:44px;border-radius:12px;padding:0 22px;font-weight:600}
-.newsfoot a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--on-accent)}
+.newsfoot a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text)}
+.newsfoot a.btn.news-main{color:var(--on-accent)}
+.newsfoot .upmsg{flex:1 0 100%;margin:0;font-size:14px;line-height:20px;color:var(--muted)}
+.newsfoot .upmsg:focus{outline:none}
+.upbar{flex:1 0 100%;width:100%;height:8px;border:0;border-radius:999px;overflow:hidden;background:var(--border);-webkit-appearance:none;appearance:none}
+.upbar::-webkit-progress-bar{background:var(--border)}
+.upbar::-webkit-progress-value{background:var(--cyan)}
+.upbar::-moz-progress-bar{background:var(--cyan)}
 .newsfoot .btn.news-main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 18px rgba(255,46,154,.45)}
 .btn.updbtn{margin-left:auto;border-color:var(--cyan);color:var(--cyan);border-radius:999px;font-weight:600;white-space:nowrap}
 .btn.updbtn[hidden]{display:none}
@@ -3316,7 +3593,7 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.55)}
   <div class="twocol"><div class="panel"><div class="phead"><h2 id="h-add" class="sub">Detected apps and games</h2><button type="button" class="btn" id="add-refresh">Refresh list</button></div><p class="hint" id="add-help"></p><div id="add-list" role="list" aria-label="Available sources"></div></div>
   <div class="panel"><div class="phead"><h2 id="h-active" class="sub">Active sources</h2></div><div id="active-list" role="list" aria-label="Active sources"></div></div></div></section></main>
 
-<main id="page-sante" data-page="sante" hidden><h2 class="ptitle">Health</h2><section class="flat" aria-label="Audio health"><p class="hint">Time taken by each engine cycle. Useful when audio crackles or your voice lags.</p><div id="health-slot"></div></section></main>
+<main id="page-sante" data-page="sante" hidden><h2 class="ptitle">Health</h2><section class="flat" aria-label="Audio health"><p class="hint">Time taken by each engine cycle. Useful when audio crackles or your voice lags.</p><div class="whyrow"><button type="button" class="btn whybtn" id="why-btn2">Why can’t they hear me?</button></div><div id="health-slot"></div></section></main>
 <main id="page-reglages" data-page="reglages" hidden><h2 class="ptitle">Settings</h2><section class="flat" aria-label="Settings"><div id="set-body"></div></section><div id="obs-home" hidden><section id="sec-obs" class="obs" aria-labelledby="h-obs"><h2 id="h-obs" class="sub">In your streaming software</h2><p class="hint" id="obs-intro">What your streaming software receives, source by source.</p><div id="obs-body"></div></section></div></main>
 </div>
 <aside class="dock" id="dock" aria-labelledby="h-out"><div class="dockhead"><h2 id="h-out">Outputs</h2><button type="button" class="btn dockbtn" id="dock-toggle" aria-expanded="true" aria-controls="outs" aria-label="Collapse the Outputs panel">‹›</button></div><div class="dockbody" id="outs"></div></aside>
@@ -3954,6 +4231,7 @@ function renderOut(st){
         return send('POST','/v1/sources/'+x.id+'/sends',q).catch(function(){})});
       Promise.all(jobs).then(refreshNow)});
     box.appendChild(cut);outs.cut=cut;outs.saved={};
+    var why=h('button',{class:'btn whybtn',type:'button',id:'why-btn',text:'Why can’t they hear me?'});why.addEventListener('click',openDiag);box.appendChild(why);
     var lim=h('button',{class:'btn limbtn',type:'button','aria-pressed':'true',text:'Limiter',title:'Protects your ears and your stream from peaks'});lim.addEventListener('click',function(){send('POST','/v1/master',{limiter_on:'toggle'}).then(refreshNow).catch(function(){})});
     var val=h('span',{class:'val'});var sl=slider({min:-12,max:0,step:.5,value:-1,label:'Limiter ceiling (dBFS)',onLive:function(v){val.textContent=fmt(v)},onInput:function(v){send('POST','/v1/master',{limiter_ceiling_db:v}).catch(function(){})}});
     box.appendChild(h('div',{class:'card'},[h('div',{class:'row'},[lim,sl,val])]));outs.lim=lim;outs.sl=sl;outs.val=val;
@@ -3965,6 +4243,11 @@ function renderOut(st){
       outs.vol[k[0]]={sl:sl2,v:v,key:k[1]};
       vrows.push(h('div',{class:'row volrow'},[h('span',{class:'vlab',text:k[3]}),sl2,v]))});
     box.appendChild(h('div',{class:'card volcard'},[h('h3',{class:'volh',text:'Master volume of the outputs'})].concat(vrows)));
+    var prs=h('select',{class:'setsel profsel',id:'dock-prof','aria-label':'Load a profile'});
+    prs.addEventListener('change',function(){if(prs.value)loadProfile(prs.value)});
+    outs.prof={card:h('div',{class:'card volcard profcard'},[h('h3',{class:'volh',text:'Profile'}),prs]),sel:prs,key:null};
+    outs.prof.card.hidden=true;box.appendChild(outs.prof.card);
+    buildDuck(box);
     outs.hb={};
     function hbToggle(key,txt,aria){var b=h('button',{class:'btn hbtog',type:'button','aria-pressed':'false','aria-label':aria,text:txt});b.addEventListener('click',function(){var q={};q[key]='toggle';send('POST','/v1/master',q).then(refreshNow).catch(function(){})});return b}
     function hbSlider(key,lab,aria,min,max,step,unit,def){
@@ -3983,11 +4266,173 @@ function renderOut(st){
     var hs=$('health-slot');outs.load=h('p',{class:'hint',id:'load'});hs.appendChild(outs.load);buildHealth(hs)}
   if(st.load){outs.load.textContent='Engine load (measured): headphones '+st.load.head_pct.toFixed(1)+' %, voice chat '+st.load.stream_pct.toFixed(1)+' %, total '+st.load.process_pct.toFixed(1)+' % of one core.'+(st.load.catchups>0?' Latency caught up '+st.load.catchups+' times since launch (after a hiccup, the engine drops the built-up delay instead of keeping it).':'')}
   if(st.audio_health)renderHealth(st);
+  paintProfSel();paintDuck(st);
   outs.sources=st.sources;var allCut=st.sources.length>0&&st.sources.every(function(x){return x.head_mute&&x.stream_mute});outs.cut.setAttribute('aria-pressed',allCut?'true':'false');outs.cut.t.textContent=allCut?'Restore all':'Mute all';outs.cut.setAttribute('aria-label',allCut?'Restore all: headphones, voice chat and stream as before':'Mute all: headphones, voice chat and stream for every source');
   outs.keys.forEach(function(k){var d=toDb(st.written_peak[k]||0);setVMeter(outs[k].i,d);outs[k].v.textContent=dbTxt(d)});
   if(st.master){outs.lim.setAttribute('aria-pressed',st.master.limiter_on?'true':'false');outs.lim.classList.toggle('on',!!st.master.limiter_on);outs.sl.setValue(st.master.limiter_ceiling_db);outs.keys.forEach(function(k){var o=outs.vol[k],d=st.master[o.key];if(typeof d==='number'){o.sl.setValue(d);if(!o.sl.busy())o.v.textContent=fmt(d)+' dB'}});if(!outs.sl.busy())outs.val.textContent=fmt(st.master.limiter_ceiling_db);
     [['bassOn','head_bass_on'],['levelOn','head_level_on']].forEach(function(p){var b=outs.hb[p[0]],on=!!st.master[p[1]];b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on)});
     ['head_bass_db','head_bass_hz','head_level_pct'].forEach(function(k){var o=outs.hb[k],d=st.master[k];if(o&&typeof d==='number'){o.sl.setValue(d);if(!o.sl.busy())o.v.textContent=numTxt(d,o.unit)}})}}
+
+/* ---- ducking : la musique baisse quand tu parles ---- */
+function buildDuck(box){
+  function toggle(key,text,aria){var b=h('button',{class:'btn hbtog',type:'button','aria-pressed':'false','aria-label':aria,text:text});b.addEventListener('click',function(){var q={};q[key]='toggle';send('POST','/v1/master',q).then(refreshNow).catch(function(){})});return b}
+  var dk={sl:{},tracks:{},key:null};
+  function row(key,lab,aria,min,max,step,def,show){
+    var v=h('span',{class:'val'});
+    var sl=slider({min:min,max:max,step:step,value:def,label:aria,onLive:function(x){v.textContent=show(x)},onInput:function(x){var q={};q[key]=x;send('POST','/v1/master',q).catch(function(){})}});
+    sl.addEventListener('dblclick',function(){sl.setValue(def);v.textContent=show(def);var q={};q[key]=def;send('POST','/v1/master',q).catch(function(){})});
+    dk.sl[key]={sl:sl,v:v,show:show};return h('div',{class:'hbrow duckrow'},[h('span',{class:'vlab',text:lab}),sl,v])}
+  dk.on=toggle('duck_on','Lower the music when I talk','Lower the music when I talk');
+  dk.head=toggle('duck_head','In my headphones too','Also lower the music in my headphones');
+  dk.live=h('span',{class:'ducklive',text:'active'});dk.live.hidden=true;
+  dk.state=h('span',{class:'duckstate',text:''});
+  dk.list=h('div',{class:'ducklist',role:'group','aria-label':'Tracks that drop when you talk'});
+  var card=h('details',{class:'card volcard hbcard duckcard',id:'duck-card'},[h('summary',{class:'volh',title:'Music drops by itself when you talk, then comes back.'},[h('span',{text:'Ducking'}),dk.state,dk.live]),
+    dk.on,
+    h('p',{class:'hint',text:'Tracks that drop:'}),dk.list,
+    row('duck_db','Drop','How much it drops (dB)',3,30,1,12,function(x){return '−'+Math.round(x)+' dB'}),
+    row('duck_threshold_db','Threshold','Voice level that triggers it (dB)',-60,-10,1,-35,function(x){return String(Math.round(x)).replace('-','−')+' dB'}),
+    row('duck_release_ms','Recovery','Time to come back up after you speak (seconds)',100,3000,100,600,function(x){return (x/1000).toFixed(1)+' s'}),
+    dk.head,
+    h('p',{class:'hint',text:'If the music doesn’t drop, lower the threshold. If noise triggers it, raise it.'})]);
+  try{if(localStorage.getItem('soriq-open-duck')==='1')card.open=true}catch(e){}
+  card.addEventListener('toggle',function(){try{localStorage.setItem('soriq-open-duck',card.open?'1':'0')}catch(e){}});
+  outs.duck=dk;box.appendChild(card)}
+function paintDuck(st){
+  var dk=outs&&outs.duck,m=st.master;if(!dk||!m)return;
+  [['on','duck_on'],['head','duck_head']].forEach(function(p){var b=dk[p[0]],on=!!m[p[1]];b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on)});
+  dk.state.textContent=m.duck_on?'on':'off';dk.live.hidden=!(m.duck_on&&typeof m.duck_gain==='number'&&m.duck_gain<.9);
+  Object.keys(dk.sl).forEach(function(k){var o=dk.sl[k],v=m[k];if(typeof v==='number'){o.sl.setValue(v);if(!o.sl.busy())o.v.textContent=o.show(v)}});
+  var tr=(st.sources||[]).filter(function(x){return x.kind==='app'||x.kind==='device'||x.kind==='test'});
+  var key=tr.map(function(x){return x.id+':'+x.name}).join('|');
+  if(key!==dk.key){dk.key=key;dk.list.textContent='';dk.tracks={};
+    tr.forEach(function(x){var b=h('button',{class:'btn chip routebtn duckchip',type:'button','aria-pressed':'false','aria-label':'Lower when I talk: '+x.name,text:x.name});
+      b.addEventListener('click',function(){send('POST','/v1/sources/'+x.id+'/sends',{duck:'toggle'}).then(refreshNow).catch(function(){})});dk.tracks[x.id]=b;dk.list.appendChild(b)});
+    if(!tr.length)dk.list.appendChild(h('p',{class:'hint',text:'Add your music in the Mixer first.'}))}
+  tr.forEach(function(x){var b=dk.tracks[x.id];if(!b)return;b.setAttribute('aria-pressed',x.duck?'true':'false');b.classList.toggle('on',!!x.duck)})}
+
+/* ---- profils : des réglages à charger selon le live ---- */
+var prof={list:[],active:'',max:16,ver:0},profBusy=false,profDel='';
+function setProfiles(r){
+  var key=JSON.stringify([r.profiles,r.active]),old=JSON.stringify([prof.list,prof.active]);
+  prof.list=r.profiles||[];prof.active=r.active||'';prof.max=r.max||16;
+  if(key!==old){prof.ver++;setKey=''}}
+function loadProfiles(){if(profBusy||restarting)return;profBusy=true;api('GET','/v1/profiles').then(setProfiles).catch(function(){}).then(function(){profBusy=false})}
+function profCall(path,name,body,done){
+  return api('POST','/v1/profiles/'+path,{name:name},body).then(function(r){setProfiles(r);if(done)toast(done,true);refreshNow()}).catch(function(e){toast('Rejected: '+e.message);throw e})}
+function loadProfile(name){profCall('load',name,null,'Profile “'+name+'” loaded').catch(function(){})}
+function paintProfSel(){
+  var p=outs&&outs.prof;if(!p)return;
+  var key=JSON.stringify([prof.list,prof.active]);if(key===p.key)return;p.key=key;
+  p.card.hidden=!prof.list.length;p.sel.textContent='';
+  if(!prof.active)p.sel.appendChild(h('option',{value:'',text:'Pick a profile'}));
+  prof.list.forEach(function(n){var o=h('option',{value:n,text:n});if(n===prof.active)o.selected=true;p.sel.appendChild(o)})}
+function saveFile(name,text){
+  var a=h('a',{href:URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),download:'Soriq - '+name.replace(/[\\/:*?"<>|]+/g,'-')+'.soriq'});
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}
+function exportProfile(name){api('GET','/v1/profiles/export',{name:name}).then(function(r){saveFile(name||'my settings',r.file);toast('File saved to your downloads',true)}).catch(function(e){toast('Rejected: '+e.message)})}
+function importProfile(file){
+  if(!file)return;
+  if(file.size>262144){toast('File too large for a Soriq profile');return}
+  var base=file.name.replace(/\.(soriq|txt)$/i,'').replace(/\.soriq$/i,'').replace(/^Soriq - /i,'').replace(/ \(\d+\)$/,'').trim().slice(0,28)||'Imported';
+  file.text().then(function(text){
+    var name=base,i=2,have=prof.list.map(function(n){return n.toLowerCase()});while(have.indexOf(name.toLowerCase())>=0)name=base+' '+(i++);
+    profCall('import',name,text,'Profile “'+name+'” added. Click “Load” to apply it.').catch(function(){})})}
+function profPanel(panel,st){
+  var p=h('div',{class:'panel setp',id:'prof-panel'},[sethead(ICO_LAYERS,'Profiles','pink'),h('p',{class:'hint',text:'A profile keeps your volumes, outputs, effects, equalizers, soundboard and ducking. Make one per kind of stream.'})]);
+  prof.list.forEach(function(n,i){
+    var btns;
+    if(profDel===n){
+      var yes=h('button',{class:'btn danger',type:'button',id:'prof-yes-'+i,text:'Yes, delete'}),no=h('button',{class:'btn',type:'button',id:'prof-no-'+i,text:'Cancel'});
+      yes.addEventListener('click',function(){profDel='';profCall('delete',n,null,'Profile deleted').catch(function(){})});
+      no.addEventListener('click',function(){profDel='';setKey='';renderSettings(st)});btns=[yes,no]}
+    else{
+      var load=h('button',{class:'btn primary profload',type:'button',id:'prof-load-'+i,'aria-label':'Load profile '+n,text:'Load'});load.addEventListener('click',function(){loadProfile(n)});
+      var up=h('button',{class:'btn',type:'button',id:'prof-up-'+i,'aria-label':'Update profile '+n+' with your current settings',title:'Replaces this profile with your current settings',text:'Update'});up.addEventListener('click',function(){profCall('save',n,null,'Profile “'+n+'” updated').catch(function(){})});
+      var ex=h('button',{class:'btn',type:'button',id:'prof-ex-'+i,'aria-label':'Export profile '+n,text:'Export'});ex.addEventListener('click',function(){exportProfile(n)});
+      var del=h('button',{class:'btn hkdel',type:'button',id:'prof-del-'+i,'aria-label':'Delete profile '+n,title:'Delete',text:'✕'});del.addEventListener('click',function(){profDel=n;setKey='';renderSettings(st);$('prof-no-'+i).focus()});
+      btns=[load,up,ex,del]}
+    p.appendChild(h('div',{class:'profrow'},[h('div',{class:'profname'},[h('b',{text:n}),n===prof.active?h('small',{text:'Last loaded'}):null]),h('div',{class:'btnrow'},btns)]))});
+  var name=h('input',{type:'text',class:'setsel',id:'prof-name',maxlength:'30',placeholder:'Profile name (Game, Just chatting…)','aria-label':'New profile name',autocomplete:'off'});name.value=profDraft;
+  name.addEventListener('input',function(){profDraft=name.value});
+  var add=h('button',{class:'btn primary',type:'button',id:'prof-add',text:'Save my settings'});
+  function doAdd(){var n=name.value.trim();if(!n){toast('Give the profile a name');name.focus();return}
+    if(prof.list.some(function(x){return x.toLowerCase()===n.toLowerCase()})){toast('That name exists: use “Update” on its row');return}
+    profCall('save',n,null,'Profile “'+n+'” saved').then(function(){profDraft='';setKey=''}).catch(function(){})}
+  add.addEventListener('click',doAdd);name.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doAdd()}});
+  p.appendChild(h('div',{class:'profnew'},[name,add]));
+  panel.appendChild(p);
+  var file=h('input',{type:'file',id:'prof-file',accept:'.soriq,.txt',class:'sr-file','aria-hidden':'true',tabindex:'-1'});file.addEventListener('change',function(){importProfile(file.files[0]);file.value=''});
+  var imp=h('button',{class:'btn',type:'button',id:'prof-import',text:'Import a file'});imp.addEventListener('click',function(){file.click()});
+  var all=h('button',{class:'btn',type:'button',id:'prof-export-now',text:'Export my current settings'});all.addEventListener('click',function(){exportProfile('')});
+  panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_LAYERS,'Share','cyan'),h('p',{class:'hint',text:'Send the file to a friend, or keep it as a backup. Loading a profile never unmutes a mic you muted. VST3 plugins are not part of profiles.'}),h('div',{class:'btnrow'},[imp,all,file])]))}
+var profDraft='';
+
+/* ---- « Pourquoi on ne m’entend pas ? » : écoute 4 secondes, puis cherche la panne ---- */
+var diag=null;
+function closeDiag(){if(!diag)return;var d=diag;diag=null;clearInterval(d.timer);document.removeEventListener('keydown',d.keys,true);d.root.remove();if(d.back&&d.back.focus&&document.contains(d.back))d.back.focus()}
+function openDiag(){
+  if(diag||news||wiz||tour)return;
+  var body=h('div',{class:'newslist diagbody',tabindex:'0','aria-live':'polite'}),foot=h('div',{class:'newsfoot'});
+  var panel=h('div',{class:'newspanel diagpanel',role:'dialog','aria-modal':'true','aria-labelledby':'diag-title'},[h('div',{class:'newshead'},[h('p',{class:'kicker',text:'Diagnosis'}),h('h2',{id:'diag-title',text:'Why can’t they hear me?'})]),body,foot]);
+  var root=h('div',{class:'newswrap'},[panel]);
+  diag={root:root,body:body,foot:foot,back:document.activeElement,keys:trapKeys(panel,closeDiag),timer:0};
+  document.body.appendChild(root);document.addEventListener('keydown',diag.keys,true);listen()}
+function diagFoot(again){
+  var f=diag.foot;f.textContent='';
+  if(again){var r=h('button',{class:'btn',type:'button',id:'diag-again',text:'Run the test again'});r.addEventListener('click',listen);f.appendChild(r)}
+  var c=h('button',{class:'btn news-main',type:'button',id:'diag-close',text:'Close'});c.addEventListener('click',closeDiag);f.appendChild(c);c.focus()}
+function listen(){
+  var d=diag;if(!d)return;clearInterval(d.timer);
+  var bar=h('i'),left=h('b',{class:'diagcount',text:'4'});
+  d.body.textContent='';d.body.appendChild(h('p',{class:'diagsay',text:'Talk normally, as if you were live.'}));d.body.appendChild(h('div',{class:'meter diagmeter','aria-hidden':'true'},[bar]));d.body.appendChild(h('p',{class:'hint'},[h('span',{text:'Listening for '}),left,h('span',{text:' s'})]));
+  diagFoot(false);
+  var seen={input:-120,out:-120,st:null},t0=Date.now(),busy=false;
+  d.timer=setInterval(function(){
+    var el=Date.now()-t0;left.textContent=String(Math.max(1,Math.ceil((4000-el)/1000)));
+    if(el>=4000){clearInterval(d.timer);if(!seen.st){d.body.textContent='';d.body.appendChild(diagItem({bad:true,t:'The engine is not responding',x:'Restart Soriq, then run the test again.'}));diagFoot(true)}else showDiag(seen);return}
+    if(busy)return;busy=true;
+    api('GET','/v1/state').then(function(st){
+      seen.st=st;var mic=(st.sources||[]).filter(function(x){return x.id===0})[0];
+      if(mic){var lv=srcDb(mic);seen.input=Math.max(seen.input,lv);setMeterDb(bar,lv)}
+      if(st.master&&st.master.mic_out>0)seen.out=Math.max(seen.out,toDb(st.master.mic_out))}).catch(function(){}).then(function(){busy=false})},150)}
+/* la liste des pannes trouvées, la plus probable d’abord ; « fix » répare en un clic */
+function diagnose(seen){
+  var st=seen.st,m=st.master||{},r=st.routing||{},lost=st.lost||[],out=[];
+  var mic=(st.sources||[]).filter(function(x){return x.id===0})[0];
+  function isLost(role){return lost.some(function(l){return l.role===role})}
+  function sends(q){return function(){return send('POST','/v1/sources/0/sends',q)}}
+  function master(q){return function(){return send('POST','/v1/master',q)}}
+  function goAudio(){return function(){closeDiag();setTab='audio';setKey='';showPage('reglages',true);return Promise.resolve()}}
+  if(!mic||isLost('mic'))return[{bad:true,t:'Your mic is unplugged',x:'Plug it back in: Soriq picks it up by itself. You can also choose another one.',fix:goAudio(),b:'Choose a mic'}];
+  if(mic.stream_mute)out.push({bad:true,t:'Your mic is muted',x:'Others can’t hear you while your mic’s voice chat mute is on.',fix:sends({stream_mute:0}),b:'Unmute my mic'});
+  if(seen.input<-60){out.push({bad:true,t:'Soriq gets no sound from your mic',x:'Check the mute button on your mic or sound card, its gain, phantom power for an XLR mic, and in Windows: Settings › Privacy › Microphone. Also check the right mic is selected.',fix:goAudio(),b:'Choose the mic'});return out}
+  if(!mic.stream_mute&&mic.stream_db<=-40)out.push({bad:true,t:'Your mic volume is almost at zero',x:'Your mic’s voice chat fader is at '+fmt(mic.stream_db)+' dB.',fix:sends({stream_db:0}),b:'Reset to 0 dB'});
+  if(OBS_ON&&mic.to_stream===false)out.push({bad:true,t:'Your voice is not sent to voice chat',x:'“Voice chat” is unchecked on your mic’s “Sends to” row.',fix:sends({to_stream:1}),b:'Send to voice chat'});
+  if(OBS_ON&&mic.to_obs===false)out.push({bad:true,t:'Your voice is not sent to the stream',x:'“Stream” is unchecked on your mic’s “Sends to” row.',fix:sends({to_obs:1}),b:'Send to stream'});
+  if(typeof m.out_stream_db==='number'&&m.out_stream_db<=-40)out.push({bad:true,t:'The voice chat master volume is almost at zero',x:'It is at '+fmt(m.out_stream_db)+' dB, in the Outputs panel.',fix:master({out_stream_db:0}),b:'Reset to 0 dB'});
+  if(OBS_ON&&typeof m.out_obs_db==='number'&&m.out_obs_db<=-40)out.push({bad:true,t:'The stream master volume is almost at zero',x:'It is at '+fmt(m.out_obs_db)+' dB, in the Outputs panel.',fix:master({out_obs_db:0}),b:'Reset to 0 dB'});
+  if(isLost('stream'))out.push({bad:true,t:'The voice chat output is missing',x:'The voice chat virtual cable is gone. Plug it back or choose another.',fix:goAudio(),b:'Open settings'});
+  else if(r.stream&&!r.obs_device)out.push({bad:true,t:'The voice chat output is not a virtual cable',x:'It is set to “'+r.stream+'”: your friends and your streaming software can’t hear you through it.',fix:goAudio(),b:'Choose a cable'});
+  if(isLost('obs'))out.push({bad:true,t:'The stream output is missing',x:'The 2nd virtual cable is gone. Plug it back or choose another.',fix:goAudio(),b:'Open settings'});
+  if(seen.out<-60&&!isLost('stream')){
+    var f=mic.fx||{};
+    if(f.gate_on&&typeof f.gate_threshold_db==='number'&&seen.input<f.gate_threshold_db+3)out.push({bad:true,t:'The noise gate is cutting your voice',x:'Its threshold ('+fmt(f.gate_threshold_db)+' dB) is higher than your voice ('+fmt(seen.input)+' dB). Lower it on the Voice page, or turn the gate off.',fix:function(){return send('POST','/v1/sources/0/fx',{gate_on:0})},b:'Turn the gate off'});
+    else out.push({bad:true,t:'Your voice comes in, but nothing comes out after the effects',x:'Turn off the Voice page effects and your VST3 plugins one by one to find the culprit.',fix:function(){closeDiag();showPage('voix',true);return Promise.resolve()},b:'Open the Voice page'})}
+  if(seen.input<-40)out.push({bad:false,t:'Your mic signal is very weak',x:'Raise the gain on the mic, your sound card or in Windows sound settings.'});
+  return out}
+function diagItem(it){
+  var box=h('div',{class:'diagitem'+(it.bad?' bad':it.ok?' ok':' warn')},[h('b',{text:it.t}),h('span',{class:'txt',text:it.x})]);
+  if(it.fix){var b=h('button',{class:'btn diagfix',type:'button',text:it.b});b.addEventListener('click',function(){b.disabled=true;it.fix().then(function(){if(!diag)return;b.textContent='Done';refreshNow()}).catch(function(){b.disabled=false})});box.appendChild(b)}
+  return box}
+function showDiag(seen){
+  var d=diag;if(!d)return;var list=diagnose(seen),r=seen.st.routing||{};
+  d.body.textContent='';
+  if(!list.some(function(x){return x.bad})){
+    var where=r.obs?'In Discord, pick “'+(r.obs_device||r.stream)+'” as your mic. In your streaming software, “'+(r.obs_other_end||r.obs)+'”.':'In Discord and your streaming software, pick “'+(r.obs_device||r.stream)+'” as your mic.';
+    d.body.appendChild(diagItem({ok:true,t:'On Soriq’s side, your voice gets through',x:where+' Also check you are not muted over there.'}))}
+  list.forEach(function(it){d.body.appendChild(diagItem(it))});
+  diagFoot(true)}
 
 /* ---- Vue Avancée : tranches, routage, rack d'effets ---- */
 var RACK=[
@@ -4023,16 +4468,16 @@ function miniEq(){
     setFx:function(f){var xs=[X(100),X(1000),X(8000)],ys=[f.eq_low_db||0,f.eq_mid_db||0,f.eq_high_db||0].map(Y);
       c.setAttribute('d','M0 '+ys[0].toFixed(1)+'C'+(xs[0]+20)+' '+ys[0].toFixed(1)+' '+(xs[1]-30)+' '+ys[1].toFixed(1)+' '+xs[1].toFixed(1)+' '+ys[1].toFixed(1)+'S'+(xs[2]-20)+' '+ys[2].toFixed(1)+' '+xs[2].toFixed(1)+' '+ys[2].toFixed(1)+'L200 '+ys[2].toFixed(1));
       dots.forEach(function(e,i){if(i<3){e.setAttribute('cx',xs[i].toFixed(1));e.setAttribute('cy',ys[i].toFixed(1))}else e.style.display='none'});svg.setAttribute('class','eqmini'+(f.eq_on?'':' off'))}}}
-var OBS_ON=false;
+var OBS_ON=false,VOD_ON=false;
 /* « Part vers » : où va cette source, vocal et/ou live. Seulement quand une 2e sortie (live) est configurée. */
 function routeRow(s,suffix){
   var row=h('div',{class:'routerow',role:'group','aria-label':'Destinations for '+s.name+suffix},[h('span',{class:'lab',text:'Sends to'})]);row.b={};
-  [['to_stream','Voice chat','voice chat (Discord, calls, game…)'],['to_obs','Stream','the stream (your streaming software)']].forEach(function(p){
-    var b=h('button',{class:'btn chip routebtn',type:'button','aria-pressed':'true','aria-label':(p[0]==='to_obs'?'Send to stream':'Send to voice chat')+': '+s.name+suffix,title:'Sends this source to '+p[2]+' or not.'+(p[0]==='to_obs'?'':' Headphones are not affected.'),text:p[1]});
+  [['to_stream','Voice chat','voice chat (Discord, calls, game…)','Send to voice chat'],['to_obs','Stream','the stream (your streaming software)','Send to stream'],['to_vod','VOD','the VOD (your replay)','Keep in the VOD']].forEach(function(p){
+    var b=h('button',{class:'btn chip routebtn',type:'button','aria-pressed':'true','aria-label':p[3]+': '+s.name+suffix,title:'Sends this source to '+p[2]+' or not.'+(p[0]==='to_stream'?' Headphones are not affected.':''),text:p[1]});
     b.addEventListener('click',function(){var q={};q[p[0]]='toggle';send('POST','/v1/sources/'+s.id+'/sends',q).then(refreshNow).catch(function(){})});
     row.b[p[0]]=b;row.appendChild(b)});
   row.hidden=true;return row}
-function paintRoute(row,s){if(!row)return;row.hidden=!OBS_ON;['to_stream','to_obs'].forEach(function(k){var on=s[k]!==false,b=row.b[k];b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on)})}
+function paintRoute(row,s){if(!row)return;row.hidden=!(OBS_ON||VOD_ON);row.b.to_obs.hidden=!OBS_ON;row.b.to_vod.hidden=!VOD_ON;row.classList.toggle('three',OBS_ON&&VOD_ON);['to_stream','to_obs','to_vod'].forEach(function(k){var on=s[k]!==false,b=row.b[k];b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on)})}
 function buildAdv(s){
   var a={id:s.id,fx:!!s.fx,samples:null,running:false};
   var meter=h('i'),lvl=h('span',{class:'db',text:'−∞'});a.meter=meter;a.lvl=lvl;
@@ -4264,15 +4709,28 @@ function renderObs(st){
   var sec=$('sec-obs'),r=st.routing;
   if(!r){sec.hidden=true;return}
   sec.hidden=false;
-  var key=JSON.stringify([r,st.sources.map(function(s){return[s.id,s.name,s.orig_name,s.kind,s.stream_mute,Math.round(s.stream_db*2),s.to_stream,s.to_obs]})]);
+  var key=JSON.stringify([r,st.sources.map(function(s){return[s.id,s.name,s.orig_name,s.kind,s.stream_mute,Math.round(s.stream_db*2),s.to_stream,s.to_obs,s.to_vod]})]);
   if(key===obsKey)return;obsKey=key;
   var box=$('obs-body');box.textContent='';
   $('obs-intro').textContent=r.obs?'What your streaming software receives, source by source. “Sends to” (on each card) picks whether a source goes to voice chat, stream or both.':'What your streaming software receives, source by source.';
   var tb=h('tbody');
-  st.sources.forEach(function(s){var o=obsState(s);tb.appendChild(h('tr',{},[h('td',{},[h('span',{class:'otn'},[av(s.name),h('span',{text:s.name})])]),h('td',{text:obsDeviceText(s,r)}),h('td',{class:'st'+(o.off?' off':''),text:o.t})]))});
+  st.sources.forEach(function(s){var o=obsState(s);if(r.vod&&!o.off&&s.to_vod===false)o={t:o.t+' · not in the VOD',off:false};tb.appendChild(h('tr',{},[h('td',{},[h('span',{class:'otn'},[av(s.name),h('span',{text:s.name})])]),h('td',{text:obsDeviceText(s,r)}),h('td',{class:'st'+(o.off?' off':''),text:o.t})]))});
   var panel=box;
   panel.appendChild(h('table',{'aria-label':'Soriq tracks and their device',class:'obstab'},[h('thead',{},[h('tr',{},[h('th',{scope:'col',text:'Soriq track'}),h('th',{scope:'col',text:'Device or app'}),h('th',{scope:'col',text:OBS_ON?'In the stream?':'In voice chat?'})])]),tb]));
-  panel.appendChild(h('p',{class:'hint',text:'Everything arrives mixed on a single input of your streaming software. One input per source is not planned.'}))}
+  panel.appendChild(h('p',{class:'hint',text:'Everything arrives mixed on a single input of your streaming software. One input per source is not planned.'}))
+  panel.appendChild(vodHelp(r))}
+/* VOD sans musique : comment la brancher. La 3e sortie porte le live sans les pistes retirées avec « VOD ». */
+function vodHelp(r){
+  var box=h('div',{class:'vodhelp',id:'vod-help'},[h('h3',{class:'sub',text:'VOD without music'})]);
+  if(!r.vod){box.appendChild(h('p',{class:'hint',text:'For a replay without music, Soriq needs one more virtual cable. Install it, then pick it in Settings › Audio, on the “VOD output” line.'}));
+    var go=h('button',{class:'btn',type:'button',id:'vod-go',text:'Go to Settings › Audio'});go.addEventListener('click',function(){setTab='audio';setKey=''});box.appendChild(go);return box}
+  box.appendChild(h('p',{class:'hint',text:'The VOD gets the stream minus the tracks with “VOD” unchecked (music is unchecked by default). In your streaming software, for example OBS Studio:'}));
+  box.appendChild(h('ol',{class:'hint vodsteps'},[
+    h('li',{text:'Settings › Output: switch to “Advanced” mode and tick “Twitch VOD Track”.'}),
+    h('li',{text:'Add an “Audio Input Capture” source and pick: '+(r.vod_other_end||r.vod)+'.'}),
+    h('li',{text:'Advanced Audio Properties: the stream capture on track 1 only, the VOD capture on track 2 only.'})]));
+  box.appendChild(h('p',{class:'hint',text:'The Twitch VOD track only exists on Twitch.'}));
+  return box}
 
 /* ---- page Voix : la chaîne d'effets du micro, molettes accessibles ---- */
 var KARC=113.1,voiceKey='',voice=null;
@@ -4367,7 +4825,7 @@ function sethead(ic,t,cls){return h('div',{class:'sethead'},[h('span',{class:'si
 function fld(label,value){return h('div',{class:'fld'},[h('dt',{text:label}),h('dd',{text:value||'—',title:value||''})])}
 function deckRow(name,state,ok,ix){return h('div',{class:'deckrow'},[av(name,true),h('div',{},[h('b',{text:name}),h('small',{class:ok?'ok':'',text:state})])])}
 var setTab='audio',appCfg=null,cfgBusy=false,quitAsk=false,cfgVer=0;
-var SET_TABS=[['audio','Audio'],['keys','Shortcuts'],['decks','Decks'],['obs','Stream'],['start','Startup'],['look','Appearance'],['about','About']];
+var SET_TABS=[['audio','Audio'],['profiles','Profiles'],['keys','Shortcuts'],['decks','Decks'],['obs','Stream'],['start','Startup'],['look','Appearance'],['about','About']];
 function loadAppCfg(){if(cfgBusy)return;cfgBusy=true;api('GET','/v1/app/config').then(function(c){appCfg=c}).catch(function(){appCfg=false}).then(function(){cfgBusy=false;cfgVer++;setKey=''})}
 function saveCfg(q){return api('POST','/v1/app/config',q).then(function(c){appCfg=c;return c})}   /* sans reconstruire le panneau : ce que tu viens de taper reste en place */
 function lookGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
@@ -4397,9 +4855,10 @@ var HK_MICRO=[['mic','Mute my mic','Others stop hearing you (voice chat and live
 var HK_FX=[['voice','Voice changer'],['preset:0',VOICE_PRESETS[0][0]],['preset:1',VOICE_PRESETS[1][0]],['preset:2',VOICE_PRESETS[2][0]],['preset:3',VOICE_PRESETS[3][0]],
   ['fx:nr_on','Clear voice (AI)'],['fx:gate_on','Noise gate'],['fx:eq_on','Brighter voice'],['fx:comp_on','Even voice'],['fx:reverb_on','Reverb'],['fx:echo_on','Echo'],
   ['fx:fx_voice_monitor_on','Hear my voice'],['fx:fx_monitor_on','Hear echo and reverb']];
-var HK_TRACK=[['smute','Mute for others'],['hmute','Mute in my headphones'],['hup','Headphone volume up'],['hdown','Headphone volume down'],['sup','Voice chat volume up'],['sdown','Voice chat volume down'],['vocal','Toggle in voice chat'],['live','Toggle on stream'],['solo','Solo in my headphones']];
+var HK_HOLD=[['hold:preset:1',VOICE_PRESETS[1][0]],['hold:preset:2',VOICE_PRESETS[2][0]],['hold:preset:3',VOICE_PRESETS[3][0]],['hold:fx:reverb_on','Reverb'],['hold:fx:echo_on','Echo']];
+var HK_TRACK=[['smute','Mute for others'],['hmute','Mute in my headphones'],['hup','Headphone volume up'],['hdown','Headphone volume down'],['sup','Voice chat volume up'],['sdown','Voice chat volume down'],['vocal','Toggle in voice chat'],['live','Toggle on stream'],['vod','Keep in the VOD or not'],['duck','Lower when I talk: yes or no'],['solo','Solo in my headphones']];
 var HK_OUT=[['out:head_up','Headphone output up'],['out:head_down','Headphone output down'],['out:stream_up','Voice chat output up'],['out:stream_down','Voice chat output down'],['out:obs_up','Stream output up'],['out:obs_down','Stream output down'],
-  ['out:limiter','Limiter'],['out:bass','Headphone bass boost'],['out:level','Headphone loudness leveling']];
+  ['out:duck','Ducking: on or off'],['out:limiter','Limiter'],['out:bass','Headphone bass boost'],['out:level','Headphone loudness leveling']];
 var HK_APP=[['show','Open Soriq','Shows the Soriq window.'],['audio','Restart audio','When a device stops responding.']];
 var hkOpen={micro:true};
 var HK_NAMES={8:'Backspace',9:'Tab',13:'Enter key',19:'Pause',32:'Space',33:'Page Up',34:'Page Down',35:'End',36:'Home',37:'Left Arrow',38:'Up Arrow',39:'Right Arrow',40:'Down Arrow',45:'Insert',46:'Delete',145:'Scroll Lock'};
@@ -4414,8 +4873,8 @@ function hkKeyName(vk,typed){
 function hkMods(m){return (m&2?'Ctrl + ':'')+(m&1?'Alt + ':'')+(m&4?'Shift + ':'')+(m&8?'Win + ':'')}
 function hkLoad(){if(hkBusy)return;hkBusy=true;
   var none=function(){return{}};
-  api('GET','/v1/hotkeys').then(function(k){return Promise.all([api('GET','/v1/pads').catch(none),api('GET','/v1/state').catch(none)]).then(function(r){
-    hkData={items:k.items,obs:!!r[0].obs_on,pads:(r[0].pads||[]).map(function(x){return x.name}),tracks:(r[1].sources||[]).map(function(x){return{name:x.name,mic:x.id===0}})}})})
+  api('GET','/v1/hotkeys').then(function(k){return Promise.all([api('GET','/v1/pads').catch(none),api('GET','/v1/state').catch(none),api('GET','/v1/profiles').catch(none)]).then(function(r){
+    hkData={items:k.items,obs:!!r[0].obs_on,vod:!!(r[1].master&&r[1].master.vod_on),profiles:(r[2]&&r[2].profiles)||[],pads:(r[0].pads||[]).map(function(x){return x.name}),tracks:(r[1].sources||[]).map(function(x){return{name:x.name,mic:x.id===0}})}})})
     .catch(function(){hkData=false}).then(function(){hkBusy=false;hkRedraw()})}
 function hkRedraw(){hkVer++;setKey='';if(hkSt&&page==='reglages')renderSettings(hkSt)}
 function hkStop(){if(!hkCap)return;hkCap=null;clearTimeout(hkTimer);api('POST','/v1/hotkeys/capture',{on:0}).catch(function(){});hkRedraw()}
@@ -4472,6 +4931,7 @@ function hkPanels(panel){
   panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_KEYS,'Keyboard shortcuts','pink'),h('p',{class:'hint',text:'They work even when your game is in front. A key given to Soriq no longer reaches the game: pick a free one, for example F9 to F11 or the numpad.'})]));
   panel.appendChild(hkFold('micro','Mic','',function(row){HK_MICRO.forEach(function(a){row(a[0],a[1],a[2])})}));
   panel.appendChild(hkFold('fx','Voice and effects','Each key turns it on, then off. For a voice preset, a second press brings back your normal voice.',function(row){HK_FX.forEach(function(a){row(a[0],a[1])})}));
+  panel.appendChild(hkFold('hold','While I hold','The voice or effect lasts while the key is held down. Release it and your previous voice comes back.',function(row){HK_HOLD.forEach(function(a){row(a[0],a[1])})}));
   var names=[],mic='';
   hkData.tracks.forEach(function(t){if(names.indexOf(t.name)<0)names.push(t.name);if(t.mic)mic=t.name});
   var here=names.slice();
@@ -4479,7 +4939,7 @@ function hkPanels(panel){
   var total=0,tracks=names.map(function(name,i){
     var d=hkFold('t:'+name,name,here.indexOf(name)<0?'This track is gone.':'',function(row){
       HK_TRACK.forEach(function(op){var action='track:'+op[0]+':'+name;
-        if(!hkBound(action)&&((op[0]==='live'&&!hkData.obs)||(op[0]==='smute'&&name===mic)||here.indexOf(name)<0))return;
+        if(!hkBound(action)&&((op[0]==='live'&&!hkData.obs)||(op[0]==='vod'&&!hkData.vod)||((op[0]==='duck'||op[0]==='vod')&&name===mic)||(op[0]==='smute'&&name===mic)||here.indexOf(name)<0))return;
         row(action,op[1])})},true);
     total+=d.hkCount;return d});
   var all=hkFold('tracks','Tracks','Open a track. Volumes move 2 dB per press, and keep going while you hold the key.',function(row,rows){tracks.forEach(function(d){rows.push(d)})});
@@ -4490,12 +4950,15 @@ function hkPanels(panel){
   panel.appendChild(hkFold('pads','Soundboard',pads.length?'One press plays the sound, a second one stops it.':'Add sounds on the Soundboard page to give them a key.',function(row){
     row('sounds','Stop sounds','Stops every soundboard sound.');
     pads.forEach(function(name){row('pad:'+name,name,hkData.pads.indexOf(name)<0?'This sound is no longer in the soundboard.':'')})}));
+  var profs=hkData.profiles.slice();hkData.items.forEach(function(x){if(x.action.indexOf('profile:')===0&&profs.indexOf(x.action.slice(8))<0)profs.push(x.action.slice(8))});
+  panel.appendChild(hkFold('profiles','Profiles',profs.length?'One press loads the profile.':'Save a profile in Settings › Profiles to give it a key.',function(row){
+    profs.forEach(function(name){row('profile:'+name,name,hkData.profiles.indexOf(name)<0?'This profile no longer exists.':'')})}));
   panel.appendChild(hkFold('app','App','',function(row){HK_APP.forEach(function(a){row(a[0],a[1],a[2])})}))}
 function renderSettings(st){
   var r=st.routing;if(!r)return;
   hkSt=st;
   if(appCfg===null){if(st.app_mode)loadAppCfg();else appCfg=false}
-  var key=JSON.stringify([r,appCfg===null?null:appCfg===false?false:cfgVer,setTab,quitAsk,hkVer]);if(key===setKey)return;setKey=key;
+  var key=JSON.stringify([r,appCfg===null?null:appCfg===false?false:cfgVer,setTab,quitAsk,hkVer,prof.ver,profDel]);if(key===setKey)return;setKey=key;
   var focusId=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#set-body')?document.activeElement.id:'';
   var obsSec=$('sec-obs');$('obs-home').appendChild(obsSec);   /* la fiche OBS vit hors du panneau pour survivre à sa reconstruction */
   var box=$('set-body');box.textContent='';
@@ -4512,21 +4975,23 @@ function renderSettings(st){
     rs.addEventListener('click',function(){$('audio-btn').click()});
     var p=h('div',{class:'panel setp'},[sethead(GLYPH.headset,'Audio','pink')]);
     if(live){
-      var d={micro:appCfg.micro,casque:appCfg.casque,stream:appCfg.stream,stream2:appCfg.stream2||''};
+      var d={micro:appCfg.micro,casque:appCfg.casque,stream:appCfg.stream,stream2:appCfg.stream2||'',stream3:appCfg.stream3||''};
       var save=h('button',{class:'btn primary',type:'button',id:'set-save',text:'Save and restart'});save.disabled=true;
-      function chg(k,v){d[k]=v;save.disabled=(d.micro===appCfg.micro&&d.casque===appCfg.casque&&d.stream===appCfg.stream&&d.stream2===(appCfg.stream2||''))}
-      p.appendChild(h('div',{class:'flds'},[selectRow('Mic',appCfg.capture,appCfg.micro,function(v){chg('micro',v)},'set-micro'),selectRow('Headphone output',appCfg.render,appCfg.casque,function(v){chg('casque',v)},'set-casque',{group:true}),selectRow('Voice chat output (1st cable)',appCfg.render,appCfg.stream,function(v){chg('stream',v)},'set-stream',{group:true}),selectRow('Stream output (2nd cable, optional)',appCfg.render,appCfg.stream2||'',function(v){chg('stream2',v)},'set-stream2',{empty:'None: stream and voice chat get the same mix',group:true})]));
+      function chg(k,v){d[k]=v;save.disabled=(d.micro===appCfg.micro&&d.casque===appCfg.casque&&d.stream===appCfg.stream&&d.stream2===(appCfg.stream2||'')&&d.stream3===(appCfg.stream3||''))}
+      p.appendChild(h('div',{class:'flds'},[selectRow('Mic',appCfg.capture,appCfg.micro,function(v){chg('micro',v)},'set-micro'),selectRow('Headphone output',appCfg.render,appCfg.casque,function(v){chg('casque',v)},'set-casque',{group:true}),selectRow('Voice chat output (1st cable)',appCfg.render,appCfg.stream,function(v){chg('stream',v)},'set-stream',{group:true}),selectRow('Stream output (2nd cable, optional)',appCfg.render,appCfg.stream2||'',function(v){chg('stream2',v)},'set-stream2',{empty:'None: stream and voice chat get the same mix',group:true}),selectRow('VOD output without music (3rd cable, optional)',appCfg.render,appCfg.stream3||'',function(v){chg('stream3',v)},'set-stream3',{empty:'None: the VOD is the same as the stream',group:true})]));
       if(!findCable(appCfg.render))p.appendChild(cableHelp(false,function(){renderSettings(st)}));
       else if(!findCable(appCfg.render,[appCfg.stream,appCfg.casque]))p.appendChild(cableHelp(true,function(){renderSettings(st)}));
       if(r.obs_error)p.appendChild(h('p',{class:'hint warn',id:'set-obs-err',text:'The stream output could not be opened: '+r.obs_error+'. Soriq carries on with a single output (voice chat).'}));
+      if(r.vod_error)p.appendChild(h('p',{class:'hint warn',id:'set-vod-err',text:'The VOD output could not be opened: '+r.vod_error+'. Stream and voice chat work as usual.'}));
       p.appendChild(h('dl',{class:'flds'},r.obs?[fld('Discord mic (input to pick in Discord)',r.obs_device||r.stream),fld('Read by your streaming software',r.obs_other_end||r.obs)]:[fld('Read by your streaming software',r.obs_device)]));
       save.addEventListener('click',function(){save.disabled=true;saveCfg(d).then(function(){toast('Choice saved in soriq.ini: the engine is restarting');askRestart(true);$('restart-yes').click()}).catch(function(e){save.disabled=false;toast('Rejected: '+e.message)})});
       p.appendChild(h('p',{class:'hint',text:'The change applies when the engine restarts (a few seconds). To keep Discord and your streaming software apart, add a 2nd virtual cable: the 1st as “Voice chat output”, the 2nd as “Stream output”.'}));
       p.appendChild(h('div',{class:'btnrow'},[save,rs]))}
     else{
-      p.appendChild(h('dl',{class:'flds'},[fld('Mic',r.mic),fld('Headphone output',r.head),fld('Voice chat output',r.stream)].concat(r.obs?[fld('Stream output',r.obs)]:[]).concat([fld('Read by your streaming software',r.obs?r.obs_other_end:r.obs_device)])));
+      p.appendChild(h('dl',{class:'flds'},[fld('Mic',r.mic),fld('Headphone output',r.head),fld('Voice chat output',r.stream)].concat(r.obs?[fld('Stream output',r.obs)]:[]).concat(r.vod?[fld('VOD output',r.vod)]:[]).concat([fld('Read by your streaming software',r.obs?r.obs_other_end:r.obs_device)])));
       p.appendChild(h('p',{class:'hint',text:'Engine started from a console: choices are made with --mic, --head and --stream. With the installer, you set them here.'}));p.appendChild(rs)}
     panel.appendChild(p);}
+  else if(setTab==='profiles'){profPanel(panel,st)}
   else if(setTab==='keys'){hkPanels(panel)}
   else if(setTab==='obs'){
     if(r)panel.appendChild(obsSec);else panel.appendChild(h('p',{class:'hint',text:'The engine has not reported its output to your streaming software yet.'}));
@@ -4564,7 +5029,7 @@ function renderSettings(st){
   else{
     panel.appendChild(h('div',{class:'panel setp'},[sethead(ICO_INFO,'About','cyan'),
       h('dl',{class:'flds'},[fld('Version',live?'Soriq '+appCfg.version:'—'),fld('Page address','127.0.0.1:'+(location.port||'80')),fld('Settings file',live?appCfg.ini_path:'—')]),
-      h('p',{class:'hint',text:'Your audio and settings stay on your PC. The only internet connection asks GitHub whether a new version exists. You can edit the settings file by hand (notification area icon › Open folder).'})]));
+      h('p',{class:'hint',text:'Your audio and settings stay on your PC. Soriq goes online for two things: asking GitHub whether a new version exists, and downloading it when you click “Install update”. You can edit the settings file by hand (notification area icon › Open folder).'})]));
     if(live){
       var nb=h('button',{class:'btn',type:'button',id:'set-news',text:'See what’s new'});nb.addEventListener('click',function(){openWhatsNew(appCfg.version,'',true)});
       var cb=h('button',{class:'btn',type:'button',id:'set-check',text:'Check now'}),msg=h('span',{class:'hint',id:'set-checkmsg',role:'status'});
@@ -4670,13 +5135,13 @@ function trapKeys(panel,onEsc){
   return function(e){
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onEsc();return}
     if(e.key!=='Tab')return;
-    var f=[].slice.call(panel.querySelectorAll('button:not([disabled]),select:not([disabled]),a[href]'));if(!f.length)return;
+    var f=[].slice.call(panel.querySelectorAll('button:not([disabled]),select:not([disabled]),a[href]'));if(!f.length){e.preventDefault();return}
     var first=f[0],last=f[f.length-1];
     if(!panel.contains(document.activeElement)){e.preventDefault();first.focus()}
     else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
 /* ---- v0.66 : « Quoi de neuf » après une mise à jour, et alerte quand une nouvelle version sort sur GitHub ---- */
-var NOTES=[{"v": "0.69", "items": [{"type": "new", "title": "Global keyboard shortcuts", "text": "One key is enough, even while your game is in front: push to talk or hold to mute, voice and effects, every track, output volumes, soundboard. Set them in Settings, Shortcuts tab."}, {"type": "new", "title": "Device popups", "text": "A Soriq-coloured message at the bottom right of the screen when a device is unplugged, comes back or appears. Hidden from screen capture."}, {"type": "new", "title": "Automatic reconnection", "text": "Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet."}, {"type": "new", "title": "Unplugged device alert", "text": "A banner tells you which device is missing, on every page."}]}, {"v": "0.66", "items": [{"type": "new", "title": "What’s new window", "text": "After each update, Soriq shows you what changed. You can open it again in Settings, About."}, {"type": "new", "title": "New version alert", "text": "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq speaks English", "text": "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
+var NOTES=[{"v": "0.70", "items": [{"type": "new", "title": "One-click update", "text": "When a new version is out, Soriq can download it, install it and restart with your settings, once you confirm."}, {"type": "new", "title": "Music ducks when you talk", "text": "Turn ducking on in the Outputs panel, pick the tracks and set how much they drop."}, {"type": "new", "title": "Profiles", "text": "One set of settings per kind of stream, loaded with a click or a key. In Settings, Profiles."}, {"type": "new", "title": "Export and share", "text": "A profile or your current settings fit in one file you can send or keep as a backup."}, {"type": "new", "title": "Hold a key for a voice effect", "text": "Voice, reverb or echo for as long as you hold the key. In Settings, Shortcuts."}, {"type": "new", "title": "VOD without music", "text": "A third output, using one more virtual cable, for a replay without the music."}, {"type": "new", "title": "Why can’t they hear me?", "text": "One button listens to your mic for 4 seconds, finds the problem and offers the fix."}]}, {"v": "0.69", "items": [{"type": "new", "title": "Global keyboard shortcuts", "text": "One key is enough, even while your game is in front: push to talk or hold to mute, voice and effects, every track, output volumes, soundboard. Set them in Settings, Shortcuts tab."}, {"type": "new", "title": "Device popups", "text": "A Soriq-coloured message at the bottom right of the screen when a device is unplugged, comes back or appears. Hidden from screen capture."}, {"type": "new", "title": "Automatic reconnection", "text": "Mic or headset unplugged mid-stream? Plug it back in and Soriq picks it up on its own. Everything else keeps running in the meantime. Soriq also starts when it isn’t plugged in yet."}, {"type": "new", "title": "Unplugged device alert", "text": "A banner tells you which device is missing, on every page."}]}, {"v": "0.66", "items": [{"type": "new", "title": "What’s new window", "text": "After each update, Soriq shows you what changed. You can open it again in Settings, About."}, {"type": "new", "title": "New version alert", "text": "When a release is out, Soriq tells you when it opens and gives you the link. You can turn this check off in Settings, About."}]}, {"v": "0.65", "items": [{"type": "new", "title": "Soriq speaks English", "text": "The app, the installer and the tray menu are available in English. The switch at the top right changes the language."}]}];   /* rempli par tools/embed_ui.py à partir de app/notes.json */
 var RELEASES_URL='https:'+'//github.com/Mickog91/soriq/releases';
 var LATEST_API='https:'+'//api.github.com/repos/Mickog91/soriq/releases/latest';
 var news=null,upd=null;
@@ -4693,7 +5158,7 @@ function parseNotes(body){
     out.push({type:/^(nouveau|new)/.test(tag)?'new':/^(corr|fix)/.test(tag)?'fix':'better',title:k[2].trim().slice(0,200),text:k[3].trim().slice(0,600)})});
   return out}
 function newsTag(t){return h('span',{class:'newstag '+t,text:t==='new'?'New':t==='fix'?'Fix':'Improved'})}
-function closeNews(){if(!news)return;var n=news;news=null;document.removeEventListener('keydown',n.keys,true);n.root.remove();if(n.back&&n.back.focus&&document.contains(n.back))n.back.focus();if(n.onClose)n.onClose()}
+function closeNews(){if(!news||news.locked)return;var n=news;news=null;document.removeEventListener('keydown',n.keys,true);n.root.remove();if(n.back&&n.back.focus&&document.contains(n.back))n.back.focus();if(n.onClose)n.onClose()}
 function openNews(o){
   if(news||wiz||tour)return false;
   var list=h('div',{class:'newslist',tabindex:'0','aria-label':'List of changes'});
@@ -4701,7 +5166,8 @@ function openNews(o){
     if(g.head)list.appendChild(h('h3',{class:'newsver',text:g.head}));
     g.items.forEach(function(it){list.appendChild(h('div',{class:'newsitem'},[newsTag(it.type),h('div',{},[h('b',{text:it.title}),it.text?h('span',{class:'txt',text:it.text}):null])]))})});
   var foot=h('div',{class:'newsfoot'});
-  if(o.link){
+  if(o.link&&o.install)updateFoot(foot,o,'offer');
+  else if(o.link){
     var later=h('button',{class:'btn',type:'button',id:'news-later',text:'Later'});later.addEventListener('click',closeNews);foot.appendChild(later);
     var dl=h('a',{class:'btn news-main',id:'news-dl',href:o.link,target:'_blank',rel:'noopener noreferrer',text:'Download the update'});dl.addEventListener('click',function(){setTimeout(closeNews,0)});foot.appendChild(dl)}
   else{var ok=h('button',{class:'btn news-main',type:'button',id:'news-ok',text:'Got it'});ok.addEventListener('click',closeNews);foot.appendChild(ok)}
@@ -4713,6 +5179,50 @@ function openNews(o){
   document.addEventListener('keydown',news.keys,true);
   (foot.querySelector('.news-main')||foot.firstChild).focus();
   return true}
+/* mise à jour depuis l'application : proposer, confirmer (le son est coupé), télécharger, installer, puis recharger la page */
+function updateFoot(foot,o,step,text){
+  foot.textContent='';
+  var msg=null,bar=null;
+  function say(t){msg=h('p',{class:'upmsg',id:'up-msg',role:'status',tabindex:'-1',text:t});foot.appendChild(msg)}
+  function btn(id,label,main,fn){var b=h('button',{class:'btn'+(main?' news-main':''),type:'button',id:id,text:label});b.addEventListener('click',fn);foot.appendChild(b);return b}
+  function link(label){var a=h('a',{class:'btn',id:'news-dl',href:o.link,target:'_blank',rel:'noopener noreferrer',text:label});a.addEventListener('click',function(){setTimeout(closeNews,0)});foot.appendChild(a)}
+  if(step==='offer'){btn('news-later','Later',false,closeNews);link('Download page');
+    btn('up-go','Install update',true,function(){updateFoot(foot,o,'confirm');$('up-no').focus()})}
+  else if(step==='confirm'){say('Soriq’s audio stops while it installs, then it restarts by itself. If you are live, wait until you finish.');
+    btn('up-no','Cancel',false,function(){updateFoot(foot,o,'offer');$('up-go').focus()});
+    btn('up-yes','Yes, install',true,function(){runUpdate(foot,o)})}
+  else if(step==='busy'){say(text);bar=h('progress',{class:'upbar',id:'up-bar',max:'100','aria-label':'Update progress'});foot.appendChild(bar);msg.focus()}
+  else if(step==='failed'){say(text);btn('news-later','Close',false,closeNews);link('Download page');
+    btn('up-retry','Try again',true,function(){runUpdate(foot,o)}).focus()}
+  else{say(text);btn('news-later','Close',false,closeNews).focus()}
+  return {msg:msg,bar:bar}}
+function runUpdate(foot,o){
+  if(!news)return;
+  news.locked=true;
+  var ui=updateFoot(foot,o,'busy','Downloading…'),last=0,misses=0;
+  function fail(t){if(!news)return;news.locked=false;updateFoot(foot,o,'failed',t)}
+  function install(){ui.msg.textContent='Installing… Soriq restarts by itself.';ui.bar.value=100;restarting=true;restartNote('Updating…');updateWait(foot,o)}
+  function poll(){api('GET','/v1/app/update').then(function(s){
+    misses=0;
+    if(s.state==='download'){last=s.percent;ui.bar.value=s.percent;ui.msg.textContent='Downloading… '+s.percent+' %';setTimeout(poll,400)}
+    else if(s.state==='install')install();
+    else fail(s.message||'The update did not complete.')
+  }).catch(function(){
+    if(++misses<6){setTimeout(poll,500);return}
+    if(last===100)install();else fail('The engine stopped answering. Restart Soriq, then try again.')})}
+  api('POST','/v1/app/update',{v:o.version}).then(poll).catch(function(e){fail(e.message)})}
+function updateWait(foot,o){
+  var t0=Date.now();
+  function lost(step,text){restarting=false;if(news){news.locked=false;updateFoot(foot,o,step,text)}}
+  (function poll(){
+    if(Date.now()-t0>90000){lost('lost','Soriq is not coming back. Open it from the desktop shortcut or the Start menu.');return}
+    fetch('/v1/app/update',{headers:{'X-Soriq-Token':TOKEN},cache:'no-store',credentials:'omit'}).then(function(r){
+      if(r.status===401){location.reload();return}   /* nouveau jeton : le Soriq mis à jour a pris la place */
+      return r.json().then(function(s){
+        if(s.state==='failed')lost('failed',s.message);
+        else if(s.state==='idle')location.reload();
+        else setTimeout(poll,500)})
+    }).catch(function(){setTimeout(poll,500)})})()}
 /* les nouveautés de la version installée. since vide : seulement la version actuelle ; all : tout l’historique (bouton des Réglages) */
 function openWhatsNew(cur,since,all,onClose){
   var vs=NOTES.filter(function(n){return verNum(n.v)<=verNum(cur)&&(all||(since?verNum(n.v)>verNum(since):n.v===cur))});
@@ -4722,7 +5232,7 @@ function openWhatsNew(cur,since,all,onClose){
 function openUpdate(){
   if(!upd||!appCfg)return;
   openNews({kicker:'New version',title:'Soriq '+upd.v+' is available',sub:'You have version '+appCfg.version+'. The installer keeps your settings.',
-    link:RELEASES_URL+'/tag/v'+upd.v,
+    link:RELEASES_URL+'/tag/v'+upd.v,install:appCfg.maj_auto===true,version:upd.v,
     groups:[{head:'',items:upd.items.length?upd.items:[{type:'better',title:'Details on the download page',text:''}]}],
     onClose:function(){saveCfg({maj_vue:upd.v}).then(function(){setKey=''}).catch(function(){})}})}
 /* demande à GitHub la dernière version publiée. auto : ouvre la fenêtre si cette version n’a pas encore été montrée */
@@ -4938,8 +5448,10 @@ var navSeen=0;
 function goNav(n){if(!n||n.id===navSeen)return;navSeen=n.id;if(n.ms<15000){setTab='audio';setKey='';showPage('reglages',true)}}   /* clic sur un popup « nouveau périphérique » */
 function tick(){
   if(busy||restarting)return;busy=true;var t0=Date.now();
-  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);goNav(st.nav);OBS_ON=!!(st.master&&st.master.obs_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
+  api('GET','/v1/state').then(function(st){setConn(true);renderLost(st.lost);goNav(st.nav);OBS_ON=!!(st.master&&st.master.obs_on);VOD_ON=!!(st.master&&st.master.vod_on);if(t0>=autoStamp)renderAuto(st.auto_add);if(t0>=waitStamp){renderWaiting(st.waiting)}if(t0>=vstStamp)renderVst(st.vst||null,false);renderObs(st);renderSettings(st);renderVoice(st);renderOut(st);if(wiz)wiz.update(st);maybeAssistant(st);if(page==='sources')renderActive(st.sources);if(view==='adv')renderAdv(st);else renderSources(st.sources)}).catch(function(e){if(String(e.message)!=='401')setConn(false)}).then(function(){busy=false});}
 function refreshNow(){tick()}
+$('why-btn2').addEventListener('click',openDiag);
+loadProfiles();setInterval(loadProfiles,1500);
 var padBusy=false;
 function refreshPads(force){if(padBusy&&!force)return;padBusy=true;api('GET','/v1/pads').then(function(r){renderPads(r)}).catch(function(){}).then(function(){padBusy=false})}
 setInterval(tick,100);
@@ -4974,5 +5486,5 @@ showPage(location.hash.replace('#','')||'mixeur',false);
 </body>
 </html>
 )SORIQUI";
-static const char* const kCspEn = "default-src 'none'; script-src 'sha256-z1cXafT2Qbegltf6n+uwcsmi1qz9ruV8BD09rRxmokg='; style-src 'sha256-57uYuS3NuVzuw6+vpeUOOA0w7/acKJwyeDDDGVTshiA='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+static const char* const kCspEn = "default-src 'none'; script-src 'sha256-U2hTFHr0zPwFzxbKapGh1F2NtizGQm7Vy686NOFsDeM='; style-src 'sha256-my6H6dyzeBqhFP51QI04DXfsmJAhhtO4uIF3/ZNWlZQ='; img-src data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 }  // namespace soriq::ui

@@ -2,6 +2,19 @@
   "_lisez_moi": "Notes de version : la fenêtre « Quoi de neuf » de l'application et le texte de la release GitHub viennent d'ici. À chaque nouvelle version, ajouter une entrée EN HAUT puis relancer engine/tools/embed_ui.py. type : new, better ou fix.",
   "versions": [
     {
+      "v": "0.70",
+      "date": "2026-12-29",
+      "items": [
+        {"type": "new", "fr": ["Mise à jour en un clic", "Quand une nouvelle version sort, Soriq peut la télécharger, l’installer et redémarrer avec tes réglages, après ton accord."], "en": ["One-click update", "When a new version is out, Soriq can download it, install it and restart with your settings, once you confirm."]},
+        {"type": "new", "fr": ["La musique baisse quand tu parles", "C’est le ducking. Allume-le dans le bloc Sorties, choisis les pistes concernées, règle la force de la baisse."], "en": ["Music ducks when you talk", "Turn ducking on in the Outputs panel, pick the tracks and set how much they drop."]},
+        {"type": "new", "fr": ["Profils", "Un jeu de réglages par type de live, à charger d’un clic ou avec une touche. Dans Réglages, Profils."], "en": ["Profiles", "One set of settings per kind of stream, loaded with a click or a key. In Settings, Profiles."]},
+        {"type": "new", "fr": ["Exporter et partager", "Un profil ou tes réglages actuels tiennent dans un fichier que tu peux envoyer ou garder en sauvegarde."], "en": ["Export and share", "A profile or your current settings fit in one file you can send or keep as a backup."]},
+        {"type": "new", "fr": ["Effet de voix sur touche maintenue", "Voix, réverb ou écho tant que tu gardes la touche. Dans Réglages, Raccourcis."], "en": ["Hold a key for a voice effect", "Voice, reverb or echo for as long as you hold the key. In Settings, Shortcuts."]},
+        {"type": "new", "fr": ["VOD sans musique", "Une 3e sortie, avec un câble virtuel de plus, pour une rediffusion sans la musique."], "en": ["VOD without music", "A third output, using one more virtual cable, for a replay without the music."]},
+        {"type": "new", "fr": ["Pourquoi on ne m’entend pas ?", "Un bouton écoute ton micro 4 secondes, cherche la panne et te propose la réparation."], "en": ["Why can’t they hear me?", "One button listens to your mic for 4 seconds, finds the problem and offers the fix."]}
+      ]
+    },
+    {
       "v": "0.69",
       "date": "2026-12-28",
       "items": [

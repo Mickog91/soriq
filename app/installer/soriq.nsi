@@ -3,7 +3,7 @@
 ; soriq-reglages.txt) sont écrits à côté du programme, donc le dossier doit rester inscriptible.
 Unicode true
 !ifndef VERSION
-  !define VERSION "0.70"
+  !define VERSION "0.71"
 !endif
 !ifndef EXE
   !define EXE "Soriq.exe"
@@ -175,7 +175,7 @@ FunctionEnd
 
 Function .onInstSuccess
   ${If} $UpdateMode == 1
-    Exec '"$INSTDIR\Soriq.exe"'
+    Exec '"$INSTDIR\Soriq.exe" --apres-maj'
   ${EndIf}
 FunctionEnd
 ; Échec en cours de mise à jour : on ne laisse pas la personne sans Soriq.

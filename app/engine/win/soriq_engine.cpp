@@ -182,7 +182,7 @@ static const char* windowsNoThrottle() {
 
 static const char* gThrottleMsg = "";
 static std::atomic<bool> gRestartRequested{false};   // la page (ou le deck) a demandé « Redémarrer le moteur audio » : le moteur s'arrête proprement, puis se relance lui-même
-static const char* const kSoriqVersion = "0.70";   // la même que installer/soriq.nsi et win/soriq.rc
+static const char* const kSoriqVersion = "0.71";   // la même que installer/soriq.nsi et win/soriq.rc
 static std::atomic<bool> gQuitRequested{false};        // mode application : « Quitter » dans le menu de la zone de notification
 static bool (*gWindowMaximize)() = nullptr;                  // renseigné par le mode application (appmode.hpp) : agrandit la fenêtre de l'interface
 static std::atomic<unsigned> gNavId{0}; static std::atomic<DWORD> gNavTick{0};   // clic sur un popup « nouveau périphérique » : la page ouvre les Réglages

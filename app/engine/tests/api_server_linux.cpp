@@ -90,10 +90,10 @@ int main(int argc, char** argv) {
         // mise à jour factice : téléchargement lent d'un faux installeur ; SORIQ_FAKE_UPDATE=bad donne un fichier qui ne correspond pas
         static std::unique_ptr<soriq::update::Updater> updater;
         {
-            soriq::update::Env ue; ue.current = "0.70"; ue.graceMs = 1500;
+            soriq::update::Env ue; ue.current = "0.71"; ue.graceMs = 1500;
             ue.fetch = [](const std::string& url, uint64_t, std::string& out, const std::function<bool(uint64_t, uint64_t)>& progress) {
                 const std::string setup = "MZ" + std::string(1000, 'x'); const char* mode = std::getenv("SORIQ_FAKE_UPDATE");
-                if (url.find("SHA256SUMS") != std::string::npos) { out = soriq::update::sha256(setup) + "  Soriq-Setup-0.71.exe\n"; return true; }
+                if (url.find("SHA256SUMS") != std::string::npos) { out = soriq::update::sha256(setup) + "  Soriq-Setup-0.72.exe\n"; return true; }
                 for (int i = 1; i <= 20; ++i) { std::this_thread::sleep_for(std::chrono::milliseconds(150)); if (!progress(static_cast<uint64_t>(i) * 5, 100)) return false; }
                 out = mode && std::string(mode) == "bad" ? setup + "!" : setup; return true; };
             ue.install = [](const std::string& n, const std::string&) { std::printf("installeur lance : %s\n", n.c_str()); std::fflush(stdout); const char* mode = std::getenv("SORIQ_FAKE_UPDATE"); return !(mode && std::string(mode) == "blocked"); };
@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
             std::lock_guard<std::mutex> g(cfgMx);
             auto list = [](const std::vector<std::string>& v) { std::string j = "["; for (size_t i = 0; i < v.size(); ++i) j += (i ? ",\"" : "\"") + http::jsonEscape(v[i]) + "\""; return j + "]"; };
             return "{\"micro\":\"" + http::jsonEscape(cfg["micro"]) + "\",\"casque\":\"" + http::jsonEscape(cfg["casque"]) + "\",\"stream\":\"" + http::jsonEscape(cfg["stream"]) + "\",\"stream2\":\"" + http::jsonEscape(cfg["stream2"]) + "\",\"stream3\":\"" + http::jsonEscape(cfg["stream3"]) + "\",\"port\":" + cfg["port"] + ",\"auto_open\":" + (cfg["auto_open"] == "1" ? "true" : "false") +
-                   ",\"autostart\":" + (cfg["autostart"] == "1" ? "true" : "false") + ",\"maj_auto\":true,\"assistant_fait\":" + (cfg["assistant_fait"] == "1" ? "true" : "false") + ",\"ini_path\":\"C:\\\\Users\\\\toi\\\\AppData\\\\Local\\\\Programs\\\\Soriq\\\\soriq.ini\",\"capture\":" + list(fakeCaps) + ",\"render\":" + list([&] { std::vector<std::string> v; int k = 0; for (const auto& n : fakeRens) { if (n.rfind("CABLE", 0) == 0 && ++k > cableMode.load()) continue; v.push_back(n); } return v; }()) + ",\"notes_vues\":\"" + cfg["notes_vues"] + "\",\"maj_vue\":\"" + cfg["maj_vue"] + "\",\"verif_maj\":" + (cfg["verif_maj"] == "0" ? "false" : "true") + ",\"version\":\"0.70\"}";
+                   ",\"autostart\":" + (cfg["autostart"] == "1" ? "true" : "false") + ",\"maj_auto\":true,\"assistant_fait\":" + (cfg["assistant_fait"] == "1" ? "true" : "false") + ",\"ini_path\":\"C:\\\\Users\\\\toi\\\\AppData\\\\Local\\\\Programs\\\\Soriq\\\\soriq.ini\",\"capture\":" + list(fakeCaps) + ",\"render\":" + list([&] { std::vector<std::string> v; int k = 0; for (const auto& n : fakeRens) { if (n.rfind("CABLE", 0) == 0 && ++k > cableMode.load()) continue; v.push_back(n); } return v; }()) + ",\"notes_vues\":\"" + cfg["notes_vues"] + "\",\"maj_vue\":\"" + cfg["maj_vue"] + "\",\"verif_maj\":" + (cfg["verif_maj"] == "0" ? "false" : "true") + ",\"version\":\"0.71\"}";
         };
         dir.appConfigSet = [](const std::map<std::string, std::string>& q) -> std::string {
             std::lock_guard<std::mutex> g(cfgMx);

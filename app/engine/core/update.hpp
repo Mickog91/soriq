@@ -95,7 +95,7 @@ struct Env {
     std::function<bool(const std::string& url, uint64_t max, std::string& out, const std::function<bool(uint64_t, uint64_t)>& progress)> fetch;
     std::function<bool(const std::string& name, const std::string& data)> install;   // écrit l'installeur et le lance ; vrai s'il a démarré
     std::function<void()> quit;          // ferme Soriq pour que l'installeur remplace le programme
-    int graceMs = 1500;                  // le temps que la page lise « install » avant que le moteur parte
+    int graceMs = 2500;                  // le temps de lire à l’écran que la fenêtre va se fermer, avant que le moteur parte
 };
 
 class Updater {

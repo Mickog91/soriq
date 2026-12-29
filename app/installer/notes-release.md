@@ -2,22 +2,12 @@ Soriq, la console de mixage pour streamers (Windows 11, ou Windows 10 version 20
 
 <!-- notes:debut (généré depuis app/notes.json) -->
 ## Nouveautés
-- **Nouveau · Mise à jour en un clic** : Quand une nouvelle version sort, Soriq peut la télécharger, l’installer et redémarrer avec tes réglages, après ton accord.
-- **Nouveau · La musique baisse quand tu parles** : C’est le ducking. Allume-le dans le bloc Sorties, choisis les pistes concernées, règle la force de la baisse.
-- **Nouveau · Profils** : Un jeu de réglages par type de live, à charger d’un clic ou avec une touche. Dans Réglages, Profils.
-- **Nouveau · Exporter et partager** : Un profil ou tes réglages actuels tiennent dans un fichier que tu peux envoyer ou garder en sauvegarde.
-- **Nouveau · Effet de voix sur touche maintenue** : Voix, réverb ou écho tant que tu gardes la touche. Dans Réglages, Raccourcis.
-- **Nouveau · VOD sans musique** : Une 3e sortie, avec un câble virtuel de plus, pour une rediffusion sans la musique.
-- **Nouveau · Pourquoi on ne m’entend pas ?** : Un bouton écoute ton micro 4 secondes, cherche la panne et te propose la réparation.
+- **Amélioration · Mise à jour plus claire** : Un écran montre les étapes, la fenêtre se ferme puis se rouvre toute seule et te confirme que c’est installé.
+- **Correctif · La bonne fenêtre au premier plan** : Avec une page web parlant de Soriq ouverte, Soriq pouvait la mettre devant à la place de sa propre fenêtre.
 
 ## What’s new
-- **New · One-click update**: When a new version is out, Soriq can download it, install it and restart with your settings, once you confirm.
-- **New · Music ducks when you talk**: Turn ducking on in the Outputs panel, pick the tracks and set how much they drop.
-- **New · Profiles**: One set of settings per kind of stream, loaded with a click or a key. In Settings, Profiles.
-- **New · Export and share**: A profile or your current settings fit in one file you can send or keep as a backup.
-- **New · Hold a key for a voice effect**: Voice, reverb or echo for as long as you hold the key. In Settings, Shortcuts.
-- **New · VOD without music**: A third output, using one more virtual cable, for a replay without the music.
-- **New · Why can’t they hear me?**: One button listens to your mic for 4 seconds, finds the problem and offers the fix.
+- **Improved · Clearer updates**: A screen shows each step, the window closes, reopens by itself and confirms the update is installed.
+- **Fixed · The right window comes to the front**: With a web page about Soriq open, Soriq could bring it forward instead of its own window.
 <!-- notes:fin -->
 
 ## Installer

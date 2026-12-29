@@ -2,6 +2,14 @@
   "_lisez_moi": "Notes de version : la fenêtre « Quoi de neuf » de l'application et le texte de la release GitHub viennent d'ici. À chaque nouvelle version, ajouter une entrée EN HAUT puis relancer engine/tools/embed_ui.py. type : new, better ou fix.",
   "versions": [
     {
+      "v": "0.71",
+      "date": "2026-12-29",
+      "items": [
+        {"type": "better", "fr": ["Mise à jour plus claire", "Un écran montre les étapes, la fenêtre se ferme puis se rouvre toute seule et te confirme que c’est installé."], "en": ["Clearer updates", "A screen shows each step, the window closes, reopens by itself and confirms the update is installed."]},
+        {"type": "fix", "fr": ["La bonne fenêtre au premier plan", "Avec une page web parlant de Soriq ouverte, Soriq pouvait la mettre devant à la place de sa propre fenêtre."], "en": ["The right window comes to the front", "With a web page about Soriq open, Soriq could bring it forward instead of its own window."]}
+      ]
+    },
+    {
       "v": "0.70",
       "date": "2026-12-29",
       "items": [

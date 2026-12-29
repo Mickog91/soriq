@@ -86,18 +86,7 @@ static bool waitPort(int port, int maxMs) {
 }
 static int gUiPort = 17900;
 // ---- fenêtre de l'interface : on la retrouve par sa classe (Edge/Chrome) et son titre ----
-struct UiFind { int port; HWND found; };
-static BOOL CALLBACK findUiProc(HWND h, LPARAM lp) {
-    UiFind* c = reinterpret_cast<UiFind*>(lp);
-    if (!IsWindowVisible(h)) return TRUE;
-    wchar_t cls[64] = {0}; GetClassNameW(h, cls, 63);
-    if (wcscmp(cls, L"Chrome_WidgetWin_1") != 0) return TRUE;
-    wchar_t t[256] = {0}; GetWindowTextW(h, t, 255);
-    const std::wstring ti = t;
-    if (ti.find(L"Soriq") != std::wstring::npos || ti.find(L"127.0.0.1:" + std::to_wstring(c->port)) != std::wstring::npos) { c->found = h; return FALSE; }
-    return TRUE;
-}
-static HWND findUiWindow(int port) { UiFind c{port, nullptr}; EnumWindows(findUiProc, reinterpret_cast<LPARAM>(&c)); return c.found; }
+#include "uiwindow.hpp"   // retrouver (et fermer) la fenêtre de l’interface
 // Windows 10+ : le processus est « per-monitor DPI aware » (manifeste). Filet de sécurité si le manifeste manquait : on le demande à l'exécution.
 static void makeDpiAware() {
     HMODULE u = GetModuleHandleW(L"user32.dll"); if (!u) return;
@@ -146,7 +135,7 @@ static bool maximizeUiWindow() {
 static volatile LONG gUiLaunchTick = 0;
 // fromTray : ouverte depuis l'icône près de l'horloge (sans animation d'ouverture) ; sinon depuis le bureau / au lancement (avec animation).
 // Une fenêtre Soriq déjà ouverte (ou en cours d'ouverture) est simplement ramenée devant : pas de doublon.
-static void openUi(int port, bool fromTray = false) {
+static void openUi(int port, bool fromTray = false, bool updated = false) {
     const HWND ex = findUiWindow(port);
     if (ex) {
         if (IsIconic(ex)) ShowWindow(ex, SW_RESTORE);
@@ -157,7 +146,7 @@ static void openUi(int port, bool fromTray = false) {
     if (last != 0 && static_cast<LONG>(now - last) < 8000 && static_cast<LONG>(now - last) >= 0) return;   // Edge est en train d'ouvrir la fenêtre
     InterlockedExchange(&gUiLaunchTick, now ? now : 1);
     const std::wstring url = L"http://127.0.0.1:" + std::to_wstring(port) + L"/";
-    const std::wstring arg = L"--app=" + url + (fromTray ? L"?app=1&tray=1" : L"?app=1");   // app=1 : la page sait qu'elle est dans la fenêtre Soriq ; tray=1 : pas d'animation
+    const std::wstring arg = L"--app=" + url + (updated ? L"?app=1&maj=1" : fromTray ? L"?app=1&tray=1" : L"?app=1");   // app=1 : la page sait qu'elle est dans la fenêtre Soriq ; tray=1 : pas d'animation ; maj=1 : elle annonce la mise à jour faite
     HINSTANCE r = ShellExecuteW(nullptr, L"open", L"msedge.exe", arg.c_str(), nullptr, SW_SHOWNORMAL);
     if ((INT_PTR)r <= 32) { ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL); return; }   // pas d'Edge : navigateur par défaut
     HANDLE t = CreateThread(nullptr, 0, placeUiThread, reinterpret_cast<LPVOID>(static_cast<INT_PTR>(port)), 0, nullptr);
@@ -420,6 +409,7 @@ static int appMainInner() {
     gAppConfigGet = [] { return configJson(); }; gAppConfigSet = [](const std::map<std::string, std::string>& q) { return configSet(q); };
     popupwin::gOpen = [](bool settings) { if (settings) { gNavTick = GetTickCount(); ++gNavId; } openUi(gUiPort, true); };
     const bool silent = silentLaunch();
+    const bool updated = std::wcsstr(GetCommandLineW(), L"--apres-maj") != nullptr;   // lancé par l'installeur après « Installer la mise à jour »
     const bool openWindow = iniFirst(cfg, "ouvrir_fenetre") != "0" && !silent;
     std::printf("Soriq démarre.\n  micro  : %s\n  casque : %s\n  stream : %s\n  port   : %d\n", ea.mic.c_str(), ea.head.c_str(), ea.stream.c_str(), ea.apiPort); std::fflush(stdout);
 
@@ -428,7 +418,10 @@ static int appMainInner() {
         std::printf("soriq.ini : micro, casque ou stream manquant (aucun périphérique audio détecté ?).\n");
     } else {
         HANDLE tray = CreateThread(nullptr, 0, trayThread, (restarted || silent) ? nullptr : reinterpret_cast<LPVOID>(1), 0, nullptr);
-        std::thread opener([&] { if (!restarted && openWindow && waitPort(ea.apiPort, 20000)) openUi(ea.apiPort); });
+        std::thread opener([&] {
+            if (restarted || !(openWindow || updated) || !waitPort(ea.apiPort, 20000)) return;
+            if (updated) closeUiWindows(ea.apiPort, 5000);   // la fenêtre restée de l'ancienne version se ferme, une neuve s'ouvre et le dit
+            openUi(ea.apiPort, false, updated); });
         popupwin::start();
         rc = engineMain(en, ea);
         gStop = true;
